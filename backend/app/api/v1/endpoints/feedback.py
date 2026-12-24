@@ -1,0 +1,67 @@
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import get_db
+from app.models.feedback import Feedback
+from app.schemas.feedback import FeedbackCreate, FeedbackResponse, FeedbackUpdate
+
+router = APIRouter()
+
+
+@router.get("", response_model=list[FeedbackResponse])
+async def list_feedback(
+    status_filter: str | None = Query(default=None, alias="status"),
+    category: str | None = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: AsyncSession = Depends(get_db),
+) -> list[Feedback]:
+    statement = select(Feedback).order_by(Feedback.created_at.desc())
+    if status_filter:
+        statement = statement.where(Feedback.status == status_filter)
+    if category:
+        statement = statement.where(Feedback.category == category)
+    result = await db.execute(statement.limit(limit).offset(offset))
+    return list(result.scalars().all())
+
+
+@router.post("", response_model=FeedbackResponse, status_code=status.HTTP_201_CREATED)
+async def create_feedback(payload: FeedbackCreate, db: AsyncSession = Depends(get_db)) -> Feedback:
+    feedback = Feedback(**payload.model_dump())
+    db.add(feedback)
+    await db.commit()
+    await db.refresh(feedback)
+    return feedback
+
+
+@router.get("/{feedback_id}", response_model=FeedbackResponse)
+async def get_feedback(feedback_id: int, db: AsyncSession = Depends(get_db)) -> Feedback:
+    feedback = await db.get(Feedback, feedback_id)
+    if feedback is None:
+        raise HTTPException(status_code=404, detail="Feedback not found")
+    return feedback
+
+
+@router.patch("/{feedback_id}", response_model=FeedbackResponse)
+async def update_feedback(
+    feedback_id: int,
+    payload: FeedbackUpdate,
+    db: AsyncSession = Depends(get_db),
+) -> Feedback:
+    feedback = await db.get(Feedback, feedback_id)
+    if feedback is None:
+        raise HTTPException(status_code=404, detail="Feedback not found")
+    feedback.status = payload.status
+    await db.commit()
+    await db.refresh(feedback)
+    return feedback
+
+
+@router.delete("/{feedback_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_feedback(feedback_id: int, db: AsyncSession = Depends(get_db)) -> None:
+    feedback = await db.get(Feedback, feedback_id)
+    if feedback is None:
+        raise HTTPException(status_code=404, detail="Feedback not found")
+    await db.delete(feedback)
+    await db.commit()

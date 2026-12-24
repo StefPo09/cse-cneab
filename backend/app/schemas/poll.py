@@ -1,0 +1,50 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class PollOptionCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+
+
+class PollOptionResponse(PollOptionCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    vote_count: int
+
+
+class PollCreate(BaseModel):
+    question: str = Field(min_length=1, max_length=300)
+    description: str | None = None
+    status: str = Field(default="draft", pattern=r"^(draft|open|closed|archived)$")
+    opens_at: datetime | None = None
+    closes_at: datetime | None = None
+    options: list[PollOptionCreate] = Field(min_length=2, max_length=20)
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        if self.opens_at and self.closes_at and self.closes_at < self.opens_at:
+            raise ValueError("closes_at must be after opens_at")
+        return self
+
+
+class PollUpdate(BaseModel):
+    question: str | None = Field(default=None, min_length=1, max_length=300)
+    description: str | None = None
+    status: str | None = Field(default=None, pattern=r"^(draft|open|closed|archived)$")
+    opens_at: datetime | None = None
+    closes_at: datetime | None = None
+
+
+class PollResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    question: str
+    description: str | None
+    status: str
+    opens_at: datetime | None
+    closes_at: datetime | None
+    created_at: datetime
+    options: list[PollOptionResponse]

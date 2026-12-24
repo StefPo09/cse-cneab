@@ -1,0 +1,71 @@
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.db import get_db
+from app.models.event import Event
+from app.schemas.event import EventCreate, EventResponse, EventUpdate
+
+router = APIRouter()
+
+
+@router.get("", response_model=list[EventResponse])
+async def list_events(
+    status_filter: str | None = Query(default=None, alias="status"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    db: AsyncSession = Depends(get_db),
+) -> list[Event]:
+    statement = select(Event).order_by(Event.starts_at.desc())
+    if status_filter:
+        statement = statement.where(Event.status == status_filter)
+    result = await db.execute(statement.limit(limit).offset(offset))
+    return list(result.scalars().all())
+
+
+@router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
+async def create_event(payload: EventCreate, db: AsyncSession = Depends(get_db)) -> Event:
+    existing = await db.execute(select(Event.id).where(Event.slug == payload.slug))
+    if existing.scalar_one_or_none() is not None:
+        raise HTTPException(status_code=409, detail="Event slug already exists")
+    event = Event(**payload.model_dump())
+    db.add(event)
+    await db.commit()
+    await db.refresh(event)
+    return event
+
+
+@router.get("/{event_id}", response_model=EventResponse)
+async def get_event(event_id: int, db: AsyncSession = Depends(get_db)) -> Event:
+    event = await db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    return event
+
+
+@router.patch("/{event_id}", response_model=EventResponse)
+async def update_event(event_id: int, payload: EventUpdate, db: AsyncSession = Depends(get_db)) -> Event:
+    event = await db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    updates = payload.model_dump(exclude_unset=True)
+    if "slug" in updates:
+        existing = await db.execute(select(Event.id).where(Event.slug == updates["slug"], Event.id != event_id))
+        if existing.scalar_one_or_none() is not None:
+            raise HTTPException(status_code=409, detail="Event slug already exists")
+    for key, value in updates.items():
+        setattr(event, key, value)
+    if event.ends_at is not None and event.ends_at < event.starts_at:
+        raise HTTPException(status_code=422, detail="ends_at must be after starts_at")
+    await db.commit()
+    await db.refresh(event)
+    return event
+
+
+@router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_event(event_id: int, db: AsyncSession = Depends(get_db)) -> None:
+    event = await db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    await db.delete(event)
+    await db.commit()
