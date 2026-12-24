@@ -38,7 +38,7 @@ export function TeamGrid() {
   if (members.length === 0) {
     return (
       <p className="text-center text-sm text-text-secondary">
-        Membrii echipei CSE vor fi prezentați aici în curând.
+        Membrii Biroului Executiv vor fi prezentați aici în curând.
       </p>
     );
   }

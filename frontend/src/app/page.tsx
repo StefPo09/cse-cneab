@@ -1,6 +1,8 @@
 import { CommunityFeed } from "@/components/community-feed";
 import { FeedbackForm } from "@/components/feedback-form";
 import { TeamGrid } from "@/components/team-grid";
+import Image from "next/image";
+import Link from "next/link";
 
 const pillars = [
   {
@@ -52,18 +54,20 @@ export default function Home() {
             className="flex items-center gap-3"
             aria-label="CSE CNEAB - Acasă"
           >
-            <span
-              aria-hidden="true"
-              className="flex size-12 items-center justify-center rounded-full border-2 border-brand-gold font-serif text-sm font-bold text-brand-navy"
-            >
-              CSE
-            </span>
+            <Image
+              src="/cse-cneab-logo.png"
+              alt="Sigla oficială CSE CNEAB"
+              width={72}
+              height={72}
+              priority
+              className="size-[72px] object-contain"
+            />
             <span className="leading-tight">
-              <span className="block font-serif text-xl font-bold tracking-wide text-brand-navy">
-                CNEAB
+              <span className="block font-serif text-lg font-bold text-brand-navy sm:text-xl">
+                Consiliul Școlar al Elevilor
               </span>
               <span className="mt-1 block text-[11px] text-text-secondary">
-                Consiliul Școlar al Elevilor
+                CNEAB · Brașov
               </span>
             </span>
           </a>
@@ -78,9 +82,9 @@ export default function Home() {
             <a className="site-nav-link" href="#noutati">
               Noutăți
             </a>
-            <a className="site-nav-link" href="#echipa">
+            <Link className="site-nav-link" href="/echipa">
               Echipa
-            </a>
+            </Link>
             <a className="site-nav-link" href="#contact">
               Contact
             </a>
@@ -103,9 +107,9 @@ export default function Home() {
             <a className="site-nav-link" href="#noutati">
               Noutăți
             </a>
-            <a className="site-nav-link" href="#echipa">
+            <Link className="site-nav-link" href="/echipa">
               Echipa
-            </a>
+            </Link>
             <a className="site-nav-link" href="#contact">
               Contact
             </a>
@@ -226,7 +230,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             eyebrow="Reprezentanții elevilor"
-            title="Echipa CSE CNEAB"
+            title="Biroul Executiv (BEx)"
           />
           <p className="mx-auto mt-5 max-w-2xl text-center text-[15px] leading-7 text-text-secondary">
             Cunoaște elevii care reprezintă comunitatea școlară și lucrează
@@ -234,6 +238,14 @@ export default function Home() {
           </p>
           <div className="mt-10">
             <TeamGrid />
+          </div>
+          <div className="mt-8 text-center">
+            <Link
+              href="/echipa"
+              className="inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
+            >
+              Vezi pagina Biroului Executiv <span aria-hidden="true">→</span>
+            </Link>
           </div>
         </div>
       </section>
