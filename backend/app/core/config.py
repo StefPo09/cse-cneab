@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import EmailStr, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,22 +19,53 @@ class Settings(BaseSettings):
     auth_secret_key: str | None = None
     admin_username: str | None = None
     admin_password: str | None = None
+    admin_email: EmailStr | None = None
     bex_1_username: str | None = None
     bex_1_password: str | None = None
     bex_1_name: str = "Munteanu Iustinian"
+    bex_1_email: EmailStr | None = None
     bex_2_username: str | None = None
     bex_2_password: str | None = None
     bex_2_name: str = "Ster Briana"
+    bex_2_email: EmailStr | None = None
     bex_3_username: str | None = None
     bex_3_password: str | None = None
     bex_3_name: str = "Hardalau Darius"
+    bex_3_email: EmailStr | None = None
     bex_4_username: str | None = None
     bex_4_password: str | None = None
     bex_4_name: str = "Udrea Matei"
+    bex_4_email: EmailStr | None = None
     bex_5_username: str | None = None
     bex_5_password: str | None = None
     bex_5_name: str = "Briciu Alessia"
+    bex_5_email: EmailStr | None = None
     session_ttl_seconds: int = Field(default=28800, ge=300, le=43200)
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: EmailStr | None = None
+    smtp_use_ssl: bool = False
+    smtp_starttls: bool = True
+    smtp_timeout_seconds: float = Field(default=10, ge=1, le=60)
+    frontend_url: str = "http://localhost:3000"
+
+    @field_validator(
+        "admin_email",
+        "bex_1_email",
+        "bex_2_email",
+        "bex_3_email",
+        "bex_4_email",
+        "bex_5_email",
+        "smtp_from_email",
+        mode="before",
+    )
+    @classmethod
+    def empty_email_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
 
 settings = Settings()

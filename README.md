@@ -65,6 +65,18 @@ secretarul executiv pot adăuga evenimente. Președintele poate edita prezentare
 semnate și cu expirare; API-ul aplică permisiunile independent de interfață.
 Panoul reîmprospătează notificările la fiecare 30 de secunde.
 
+### Notificări prin e-mail
+
+Completează `ADMIN_EMAIL` și `BEX_1_EMAIL` până la `BEX_5_EMAIL` în
+`backend/.env`, apoi configurează serverul SMTP folosit de furnizorul tău:
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` și
+`SMTP_FROM_EMAIL`. În mod obișnuit se folosește STARTTLS pe portul 587; pentru
+SSL implicit pe portul 465 setează `SMTP_USE_SSL=true` și
+`SMTP_STARTTLS=false`. `FRONTEND_URL` controlează linkul din mesaj. E-mailurile
+se trimit după salvarea sesizării sau a evenimentului; dacă SMTP-ul nu este
+configurat ori nu răspunde, notificarea rămâne în panou și eroarea este
+înregistrată în logul backend-ului.
+
 ## PostgreSQL
 
 Dacă Docker este disponibil:

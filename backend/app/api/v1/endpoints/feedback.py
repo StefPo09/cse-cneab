@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
+from app.core.email import feedback_email_message, send_staff_email
 from app.core.notifications import add_staff_notifications
 from app.models.feedback import Feedback
 from app.schemas.feedback import FeedbackCreate, FeedbackResponse, FeedbackUpdate
@@ -30,10 +31,14 @@ async def list_feedback(
 
 
 @router.post("", response_model=FeedbackResponse, status_code=status.HTTP_201_CREATED)
-async def create_feedback(payload: FeedbackCreate, db: AsyncSession = Depends(get_db)) -> Feedback:
+async def create_feedback(
+    payload: FeedbackCreate,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+) -> Feedback:
     feedback = Feedback(**payload.model_dump())
     db.add(feedback)
-    add_staff_notifications(
+    recipients = add_staff_notifications(
         db,
         title="Sesizare nouă",
         message=f"A fost trimis un mesaj nou la categoria „{feedback.category}”.",
@@ -41,6 +46,14 @@ async def create_feedback(payload: FeedbackCreate, db: AsyncSession = Depends(ge
     )
     await db.commit()
     await db.refresh(feedback)
+    if recipients:
+        subject, message = feedback_email_message(feedback.category)
+        background_tasks.add_task(
+            send_staff_email,
+            recipients,
+            subject=subject,
+            message=message,
+        )
     return feedback
 
 

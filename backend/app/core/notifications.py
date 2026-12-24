@@ -10,8 +10,9 @@ def add_staff_notifications(
     title: str,
     message: str,
     href: str,
-) -> None:
-    for account in configured_accounts():
+) -> list[str]:
+    accounts = configured_accounts()
+    for account in accounts:
         db.add(
             Notification(
                 username=account.username,
@@ -20,3 +21,4 @@ def add_staff_notifications(
                 href=href,
             )
         )
+    return [account.email for account in accounts if account.email]

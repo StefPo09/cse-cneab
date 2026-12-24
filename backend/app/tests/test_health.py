@@ -290,3 +290,57 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
         },
     ).status_code == 200
     assert admin.delete(f"/api/v1/feedback/{submitted.json()['id']}").status_code == 204
+
+
+def test_feedback_and_event_notifications_schedule_email(
+    login_client,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.api.v1.endpoints import events as events_endpoint
+    from app.api.v1.endpoints import feedback as feedback_endpoint
+
+    addresses = ["admin@example.test"] + [
+        f"bex{index}@example.test" for index in range(1, 6)
+    ]
+    monkeypatch.setattr(settings, "admin_email", addresses[0])
+    for index, address in enumerate(addresses[1:], start=1):
+        monkeypatch.setattr(settings, f"bex_{index}_email", address)
+
+    scheduled: list[tuple[list[str], str, str]] = []
+
+    def capture_email(
+        recipients: list[str],
+        *,
+        subject: str,
+        message: str,
+    ) -> None:
+        scheduled.append((recipients, subject, message))
+
+    monkeypatch.setattr(feedback_endpoint, "send_staff_email", capture_email)
+    monkeypatch.setattr(events_endpoint, "send_staff_email", capture_email)
+
+    feedback = client.post(
+        "/api/v1/feedback",
+        json={"category": "propunere", "message": "O propunere nouă."},
+    )
+    assert feedback.status_code == 201
+    assert scheduled[-1][0] == addresses
+    assert "Sesizare nouă" in scheduled[-1][1]
+    assert "/admin/login" in scheduled[-1][2]
+
+    admin = login_client()
+    event = admin.post(
+        "/api/v1/events",
+        json={
+            "title": "Eveniment notificat",
+            "slug": "eveniment-notificat",
+            "description": "Eveniment creat pentru verificare.",
+            "starts_at": "2035-05-10T10:00:00",
+        },
+    )
+    assert event.status_code == 201
+    assert scheduled[-1][0] == addresses
+    assert "Eveniment notificat" in scheduled[-1][1]
+
+    assert admin.delete(f"/api/v1/events/{event.json()['id']}").status_code == 204
+    assert admin.delete(f"/api/v1/feedback/{feedback.json()['id']}").status_code == 204

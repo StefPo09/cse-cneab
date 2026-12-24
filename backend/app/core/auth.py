@@ -24,6 +24,7 @@ class Account:
     display_name: str
     role: Literal["admin", "president", "vice_president", "secretary"]
     member_name: str | None = None
+    email: str | None = None
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ def configured_accounts() -> list[Account]:
             password=settings.admin_password or "",
             display_name="Administrator",
             role="admin",
+            email=str(settings.admin_email) if settings.admin_email else None,
         ),
         Account(
             username=settings.bex_1_username or "",
@@ -84,6 +86,7 @@ def configured_accounts() -> list[Account]:
             display_name=settings.bex_1_name,
             role="president",
             member_name=settings.bex_1_name,
+            email=str(settings.bex_1_email) if settings.bex_1_email else None,
         ),
         Account(
             username=settings.bex_2_username or "",
@@ -91,6 +94,7 @@ def configured_accounts() -> list[Account]:
             display_name=settings.bex_2_name,
             role="vice_president",
             member_name=settings.bex_2_name,
+            email=str(settings.bex_2_email) if settings.bex_2_email else None,
         ),
         Account(
             username=settings.bex_3_username or "",
@@ -98,6 +102,7 @@ def configured_accounts() -> list[Account]:
             display_name=settings.bex_3_name,
             role="vice_president",
             member_name=settings.bex_3_name,
+            email=str(settings.bex_3_email) if settings.bex_3_email else None,
         ),
         Account(
             username=settings.bex_4_username or "",
@@ -105,6 +110,7 @@ def configured_accounts() -> list[Account]:
             display_name=settings.bex_4_name,
             role="vice_president",
             member_name=settings.bex_4_name,
+            email=str(settings.bex_4_email) if settings.bex_4_email else None,
         ),
         Account(
             username=settings.bex_5_username or "",
@@ -112,6 +118,7 @@ def configured_accounts() -> list[Account]:
             display_name=settings.bex_5_name,
             role="secretary",
             member_name=settings.bex_5_name,
+            email=str(settings.bex_5_email) if settings.bex_5_email else None,
         ),
     ]
 
