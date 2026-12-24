@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
+from app.core.notifications import add_staff_notifications
 from app.models.post import Post
 from app.schemas.post import PostCreate, PostResponse, PostUpdate
 
@@ -14,46 +16,76 @@ async def list_posts(
     status_filter: str | None = Query(default=None, alias="status"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    user: CurrentUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[Post]:
     statement = select(Post).order_by(Post.published_at.desc(), Post.created_at.desc())
     if status_filter:
         statement = statement.where(Post.status == status_filter)
+    if user is None or user.role != "admin":
+        statement = statement.where(Post.status == "published")
     result = await db.execute(statement.limit(limit).offset(offset))
     return list(result.scalars().all())
 
 
 @router.post("", response_model=PostResponse, status_code=status.HTTP_201_CREATED)
-async def create_post(payload: PostCreate, db: AsyncSession = Depends(get_db)) -> Post:
+async def create_post(
+    payload: PostCreate,
+    user: CurrentUser = Depends(require_roles("admin")),
+    db: AsyncSession = Depends(get_db),
+) -> Post:
     existing = await db.execute(select(Post.id).where(Post.slug == payload.slug))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Post slug already exists")
     post = Post(**payload.model_dump())
     db.add(post)
+    add_staff_notifications(
+        db,
+        title="Noutate nouă",
+        message=f"A fost adăugat articolul „{post.title}”.",
+        href="/admin#continut",
+    )
     await db.commit()
     await db.refresh(post)
     return post
 
 
 @router.get("/{post_id}", response_model=PostResponse)
-async def get_post(post_id: int, db: AsyncSession = Depends(get_db)) -> Post:
+async def get_post(
+    post_id: int,
+    user: CurrentUser | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Post:
     post = await db.get(Post, post_id)
     if post is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+    if post.status != "published" and (user is None or user.role != "admin"):
         raise HTTPException(status_code=404, detail="Post not found")
     return post
 
 
 @router.get("/by-slug/{slug}", response_model=PostResponse)
-async def get_post_by_slug(slug: str, db: AsyncSession = Depends(get_db)) -> Post:
+async def get_post_by_slug(
+    slug: str,
+    user: CurrentUser | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Post:
     result = await db.execute(select(Post).where(Post.slug == slug))
     post = result.scalar_one_or_none()
     if post is None:
+        raise HTTPException(status_code=404, detail="Post not found")
+    if post.status != "published" and (user is None or user.role != "admin"):
         raise HTTPException(status_code=404, detail="Post not found")
     return post
 
 
 @router.patch("/{post_id}", response_model=PostResponse)
-async def update_post(post_id: int, payload: PostUpdate, db: AsyncSession = Depends(get_db)) -> Post:
+async def update_post(
+    post_id: int,
+    payload: PostUpdate,
+    user: CurrentUser = Depends(require_roles("admin")),
+    db: AsyncSession = Depends(get_db),
+) -> Post:
     post = await db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")
@@ -70,7 +102,11 @@ async def update_post(post_id: int, payload: PostUpdate, db: AsyncSession = Depe
 
 
 @router.delete("/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_post(post_id: int, db: AsyncSession = Depends(get_db)) -> None:
+async def delete_post(
+    post_id: int,
+    user: CurrentUser = Depends(require_roles("admin")),
+    db: AsyncSession = Depends(get_db),
+) -> None:
     post = await db.get(Post, post_id)
     if post is None:
         raise HTTPException(status_code=404, detail="Post not found")

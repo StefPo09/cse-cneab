@@ -1,8 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
+from app.core.email import event_email_message, send_staff_email
+from app.core.notifications import add_staff_notifications
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventResponse, EventUpdate
 
@@ -14,37 +17,70 @@ async def list_events(
     status_filter: str | None = Query(default=None, alias="status"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    user: CurrentUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[Event]:
     statement = select(Event).order_by(Event.starts_at.desc())
     if status_filter:
         statement = statement.where(Event.status == status_filter)
+    if user is None or user.role != "admin":
+        statement = statement.where(Event.status == "published")
     result = await db.execute(statement.limit(limit).offset(offset))
     return list(result.scalars().all())
 
 
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
-async def create_event(payload: EventCreate, db: AsyncSession = Depends(get_db)) -> Event:
+async def create_event(
+    payload: EventCreate,
+    background_tasks: BackgroundTasks,
+    user: CurrentUser = Depends(require_roles("admin", "president", "secretary")),
+    db: AsyncSession = Depends(get_db),
+) -> Event:
     existing = await db.execute(select(Event.id).where(Event.slug == payload.slug))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Event slug already exists")
     event = Event(**payload.model_dump())
     db.add(event)
+    recipients = add_staff_notifications(
+        db,
+        title="Eveniment nou",
+        message=f"A fost adăugat evenimentul „{event.title}”.",
+        href="/evenimente",
+    )
     await db.commit()
     await db.refresh(event)
+    if recipients:
+        subject, message = event_email_message(event.title)
+        background_tasks.add_task(
+            send_staff_email,
+            recipients,
+            subject=subject,
+            message=message,
+        )
     return event
 
 
 @router.get("/{event_id}", response_model=EventResponse)
-async def get_event(event_id: int, db: AsyncSession = Depends(get_db)) -> Event:
+async def get_event(
+    event_id: int,
+    user: CurrentUser | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Event:
     event = await db.get(Event, event_id)
     if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if event.status != "published" and (user is None or user.role != "admin"):
         raise HTTPException(status_code=404, detail="Event not found")
     return event
 
 
 @router.patch("/{event_id}", response_model=EventResponse)
-async def update_event(event_id: int, payload: EventUpdate, db: AsyncSession = Depends(get_db)) -> Event:
+async def update_event(
+    event_id: int,
+    payload: EventUpdate,
+    user: CurrentUser = Depends(require_roles("admin")),
+    db: AsyncSession = Depends(get_db),
+) -> Event:
     event = await db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
@@ -63,7 +99,11 @@ async def update_event(event_id: int, payload: EventUpdate, db: AsyncSession = D
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_event(event_id: int, db: AsyncSession = Depends(get_db)) -> None:
+async def delete_event(
+    event_id: int,
+    user: CurrentUser = Depends(require_roles("admin")),
+    db: AsyncSession = Depends(get_db),
+) -> None:
     event = await db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")

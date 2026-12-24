@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+
+import { adminLogin } from "@/lib/api";
+
+export function AdminLoginForm() {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmitting(true);
+    setError("");
+    const formData = new FormData(event.currentTarget);
+
+    try {
+      await adminLogin(
+        String(formData.get("username") ?? "").trim(),
+        String(formData.get("password") ?? ""),
+      );
+      router.replace("/admin");
+      router.refresh();
+    } catch (loginError) {
+      setError(
+        loginError instanceof Error
+          ? loginError.message
+          : "Autentificarea nu a reușit. Încearcă din nou.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="w-full max-w-md border border-border-subtle bg-bg-surface p-7 shadow-[0_8px_32px_rgba(15,39,68,0.08)] sm:p-9">
+      <Link
+        href="/"
+        className="text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
+      >
+        ← Înapoi la site
+      </Link>
+      <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
+        CSE CNEAB · acces echipă
+      </p>
+      <h1 className="mt-2 font-serif text-3xl font-bold text-brand-navy">
+        Autentificare
+      </h1>
+      <p className="mt-3 text-sm leading-6 text-text-secondary">
+        Intră în panoul securizat pentru administratori și membrii BEx.
+      </p>
+
+      <form onSubmit={handleSubmit} className="mt-7 grid gap-5">
+        <label className="grid gap-1.5 text-sm font-medium text-text-primary">
+          Nume de utilizator
+          <input
+            name="username"
+            type="text"
+            autoComplete="username"
+            required
+            maxLength={150}
+            className="border border-border-subtle bg-bg-page px-3.5 py-3 outline-none transition focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
+          />
+        </label>
+        <label className="grid gap-1.5 text-sm font-medium text-text-primary">
+          Parolă
+          <input
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            maxLength={256}
+            className="border border-border-subtle bg-bg-page px-3.5 py-3 outline-none transition focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
+          />
+        </label>
+        {error && (
+          <p role="alert" className="text-sm leading-6 text-alert-red">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="bg-brand-emerald px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-navy disabled:cursor-wait disabled:opacity-60"
+        >
+          {submitting ? "Se verifică..." : "Intră în panou"}
+        </button>
+      </form>
+    </section>
+  );
+}

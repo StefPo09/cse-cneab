@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { TeamGrid } from "@/components/team-grid";
+import { TeamPresentationCopy } from "@/components/team-presentation-copy";
 
 export const metadata: Metadata = {
   title: "Biroul Executiv (BEx) | CSE CNEAB",
@@ -85,17 +86,7 @@ export default function TeamPage() {
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
             Despre BEx
           </p>
-          <div className="mt-3 grid gap-5 md:grid-cols-[0.7fr_1.3fr] md:gap-12">
-            <h2 className="font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
-              Reprezentare, coordonare și inițiativă.
-            </h2>
-            <p className="text-[15px] leading-8 text-text-secondary">
-              Biroul Executiv (BEx) este echipa care coordonează activitatea
-              Consiliului Școlar al Elevilor și susține reprezentarea elevilor
-              în comunitatea Colegiului. Membrii și funcțiile afișate mai jos
-              sunt cele publicate de CSE CNEAB.
-            </p>
-          </div>
+          <TeamPresentationCopy />
         </div>
       </section>
 

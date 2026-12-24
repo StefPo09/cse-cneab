@@ -1,5 +1,56 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+export type User = {
+  username: string;
+  display_name: string;
+  role: "admin" | "president" | "vice_president" | "secretary";
+  member_id: number | null;
+};
+
+export type StaffNotification = {
+  id: number;
+  title: string;
+  message: string;
+  href: string | null;
+  created_at: string;
+  read_at: string | null;
+};
+
+export type Feedback = {
+  id: number;
+  name: string | null;
+  email: string | null;
+  category: string;
+  message: string;
+  status: "new" | "reviewed" | "resolved" | "archived";
+  created_at: string;
+};
+
+export type TeamPresentation = {
+  title: string;
+  description: string;
+  updated_at: string;
+};
+
+export type AdminDocument = {
+  id: number;
+  title: string;
+  description: string | null;
+  category: string;
+  file_url: string;
+  file_name: string | null;
+  is_public: boolean;
+  published_at: string;
+};
+
+export type AdminPoll = {
+  id: number;
+  question: string;
+  description: string | null;
+  status: "draft" | "open" | "closed" | "archived";
+  options: { id: number; text: string; vote_count: number }[];
+};
+
 export type HealthResponse = {
   status: string;
   database: string;
@@ -12,6 +63,8 @@ export type Post = {
   slug: string;
   published_at: string | null;
   created_at: string;
+  content: string;
+  status: "draft" | "published" | "archived";
 };
 
 export type Event = {
@@ -21,6 +74,8 @@ export type Event = {
   location: string | null;
   starts_at: string;
   ends_at: string | null;
+  slug?: string;
+  status?: string;
 };
 
 export type FeedbackInput = {
@@ -39,6 +94,242 @@ export type TeamMember = {
   display_order: number;
   is_active: boolean;
 };
+
+export type PostInput = {
+  title: string;
+  slug: string;
+  excerpt?: string | null;
+  content: string;
+  status: "draft" | "published" | "archived";
+  cover_image_url?: string | null;
+  published_at?: string | null;
+};
+
+export type EventInput = {
+  title: string;
+  slug: string;
+  description: string;
+  location?: string | null;
+  starts_at: string;
+  ends_at?: string | null;
+  status: "draft" | "published" | "cancelled" | "archived";
+};
+
+export type DocumentInput = {
+  title: string;
+  description?: string | null;
+  category: string;
+  file_url: string;
+  file_name?: string | null;
+  is_public: boolean;
+};
+
+async function adminRequest<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const response = await fetch(`${API_URL}/api/v1${path}`, {
+    ...init,
+    cache: "no-store",
+    credentials: "include",
+    headers: {
+      ...(init.body ? { "Content-Type": "application/json" } : {}),
+      ...init.headers,
+    },
+  });
+  if (!response.ok) {
+    let message = "Operația nu a reușit.";
+    try {
+      const body = (await response.json()) as { detail?: string };
+      if (body.detail) message = body.detail;
+    } catch {
+      message = `Eroare de server (${response.status}).`;
+    }
+    throw new Error(message);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+export function adminLogin(username: string, password: string): Promise<User> {
+  return adminRequest<User>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
+}
+
+export function getCurrentUser(): Promise<User> {
+  return adminRequest<User>("/auth/me");
+}
+
+export function adminLogout(): Promise<void> {
+  return adminRequest<void>("/auth/logout", { method: "POST" });
+}
+
+export function getStaffNotifications(): Promise<StaffNotification[]> {
+  return adminRequest<StaffNotification[]>("/notifications");
+}
+
+export function markNotificationRead(id: number): Promise<StaffNotification> {
+  return adminRequest<StaffNotification>(`/notifications/${id}/read`, {
+    method: "POST",
+  });
+}
+
+export function getFeedback(): Promise<Feedback[]> {
+  return adminRequest<Feedback[]>("/feedback?limit=100");
+}
+
+export function updateFeedback(
+  id: number,
+  status: Feedback["status"],
+): Promise<Feedback> {
+  return adminRequest<Feedback>(`/feedback/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function deleteFeedback(id: number): Promise<void> {
+  return adminRequest<void>(`/feedback/${id}`, { method: "DELETE" });
+}
+
+export function createEvent(event: EventInput): Promise<Event> {
+  return adminRequest<Event>("/events", {
+    method: "POST",
+    body: JSON.stringify(event),
+  });
+}
+
+export function getAdminEvents(): Promise<Event[]> {
+  return adminRequest<Event[]>("/events?limit=100");
+}
+
+export function updateAdminEvent(
+  id: number,
+  event: Partial<EventInput>,
+): Promise<Event> {
+  return adminRequest<Event>(`/events/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(event),
+  });
+}
+
+export function deleteAdminEvent(id: number): Promise<void> {
+  return adminRequest<void>(`/events/${id}`, { method: "DELETE" });
+}
+
+export function getTeamPresentation(): Promise<TeamPresentation> {
+  return adminRequest<TeamPresentation>("/team-presentation");
+}
+
+export function updateTeamPresentation(
+  presentation: Pick<TeamPresentation, "title" | "description">,
+): Promise<TeamPresentation> {
+  return adminRequest<TeamPresentation>("/team-presentation", {
+    method: "PUT",
+    body: JSON.stringify(presentation),
+  });
+}
+
+export function getAdminTeamMembers(): Promise<TeamMember[]> {
+  return adminRequest<TeamMember[]>("/team-members?limit=100");
+}
+
+export function updateTeamMember(
+  id: number,
+  updates: Partial<
+    Pick<
+      TeamMember,
+      "name" | "bio" | "position" | "photo_url" | "display_order" | "is_active"
+    >
+  >,
+): Promise<TeamMember> {
+  return adminRequest<TeamMember>(`/team-members/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export function createPost(post: PostInput): Promise<Post> {
+  return adminRequest<Post>("/posts", {
+    method: "POST",
+    body: JSON.stringify(post),
+  });
+}
+
+export function getAdminPosts(): Promise<Post[]> {
+  return adminRequest<Post[]>("/posts?limit=100");
+}
+
+export function deleteAdminPost(id: number): Promise<void> {
+  return adminRequest<void>(`/posts/${id}`, { method: "DELETE" });
+}
+
+export function updateAdminPost(
+  id: number,
+  post: Partial<PostInput>,
+): Promise<Post> {
+  return adminRequest<Post>(`/posts/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(post),
+  });
+}
+
+export function createDocument(document: DocumentInput): Promise<AdminDocument> {
+  return adminRequest<AdminDocument>("/documents", {
+    method: "POST",
+    body: JSON.stringify(document),
+  });
+}
+
+export function getAdminDocuments(): Promise<AdminDocument[]> {
+  return adminRequest<AdminDocument[]>("/documents?public_only=false&limit=100");
+}
+
+export function updateAdminDocument(
+  id: number,
+  document: Partial<DocumentInput>,
+): Promise<AdminDocument> {
+  return adminRequest<AdminDocument>(`/documents/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(document),
+  });
+}
+
+export function deleteAdminDocument(id: number): Promise<void> {
+  return adminRequest<void>(`/documents/${id}`, { method: "DELETE" });
+}
+
+export function createPoll(poll: {
+  question: string;
+  description?: string;
+  options: { text: string }[];
+  status: "draft" | "open";
+}): Promise<AdminPoll> {
+  return adminRequest<AdminPoll>("/polls", {
+    method: "POST",
+    body: JSON.stringify(poll),
+  });
+}
+
+export function getAdminPolls(): Promise<AdminPoll[]> {
+  return adminRequest<AdminPoll[]>("/polls?limit=100");
+}
+
+export function updateAdminPoll(
+  id: number,
+  poll: { question?: string; description?: string | null; status?: AdminPoll["status"] },
+): Promise<AdminPoll> {
+  return adminRequest<AdminPoll>(`/polls/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(poll),
+  });
+}
+
+export function deleteAdminPoll(id: number): Promise<void> {
+  return adminRequest<void>(`/polls/${id}`, { method: "DELETE" });
+}
 
 export async function getHealth(): Promise<HealthResponse | null> {
   try {

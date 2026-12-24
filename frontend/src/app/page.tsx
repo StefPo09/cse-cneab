@@ -88,6 +88,9 @@ export default function Home() {
             <Link className="site-nav-link" href="/echipa">
               Echipa
             </Link>
+            <Link className="site-nav-link" href="/admin/login">
+              Autentificare
+            </Link>
             <a className="site-nav-link" href="#contact">
               Contact
             </a>
@@ -115,6 +118,9 @@ export default function Home() {
             </Link>
             <Link className="site-nav-link" href="/echipa">
               Echipa
+            </Link>
+            <Link className="site-nav-link" href="/admin/login">
+              Autentificare
             </Link>
             <a className="site-nav-link" href="#contact">
               Contact
@@ -288,7 +294,10 @@ export default function Home() {
               Colegiul Național Economic „Andrei Bârseanu” · Brașov
             </p>
           </div>
-          <nav aria-label="Navigare subsol" className="flex gap-5 text-white/75">
+          <nav
+            aria-label="Navigare subsol"
+            className="flex flex-wrap gap-5 text-white/75"
+          >
             <a className="transition hover:text-white" href="#despre">
               Despre CSE
             </a>
@@ -301,6 +310,12 @@ export default function Home() {
             <a className="transition hover:text-white" href="#trimite-idee">
               Contact
             </a>
+            <Link
+              className="transition hover:text-white"
+              href="/admin/login"
+            >
+              Acces echipă
+            </Link>
           </nav>
           <a className="text-white/75 transition hover:text-white" href="#top">
             Înapoi sus ↑
