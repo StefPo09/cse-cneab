@@ -83,3 +83,8 @@ def test_bex_members_are_listed_in_requested_order() -> None:
         ("Briciu Alessia", "Secretar Executiv"),
     ]
     assert all(member["photo_url"] is None for member in response.json())
+
+    profile = client.get(f"/api/v1/team-members/{response.json()[0]['id']}")
+    assert profile.status_code == 200
+    assert profile.json()["name"] == "Munteanu Iustinian"
+    assert profile.json()["position"] == "Președinte"

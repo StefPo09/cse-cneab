@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 
 import { getActiveTeamMembers, type TeamMember } from "@/lib/api";
+import { PortraitPlaceholder } from "@/components/portrait-placeholder";
 
 export function TeamGrid() {
   const [members, setMembers] = useState<TeamMember[] | null>(null);
@@ -47,8 +49,10 @@ export function TeamGrid() {
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
       {members.map((member) => (
-        <article
+        <Link
           key={member.id}
+          href={`/echipa/${member.id}`}
+          aria-label={`Vezi biografia lui ${member.name}`}
           className="border border-border-subtle bg-bg-surface text-center transition-shadow hover:shadow-lg"
         >
           <div className="relative aspect-[4/5] overflow-hidden border-b border-border-subtle bg-bg-page">
@@ -62,25 +66,7 @@ export function TeamGrid() {
                 className="object-cover"
               />
             ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-3 text-text-secondary">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 48 48"
-                  fill="none"
-                  className="size-12 text-brand-navy/40"
-                >
-                  <circle cx="24" cy="16" r="8" fill="currentColor" />
-                  <path
-                    d="M8 42c0-8.837 7.163-16 16-16s16 7.163 16 16"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeWidth="4"
-                  />
-                </svg>
-                <span className="text-xs font-medium uppercase tracking-wider">
-                  Fotografie în curând
-                </span>
-              </div>
+              <PortraitPlaceholder />
             )}
           </div>
           <div className="px-4 py-5">
@@ -88,13 +74,16 @@ export function TeamGrid() {
               {member.name}
             </h3>
             <p className="mt-1 text-sm text-text-secondary">{member.position}</p>
+            <span className="mt-3 inline-block text-xs font-semibold text-brand-emerald">
+              Vezi biografia →
+            </span>
             {member.bio && (
               <p className="mt-3 line-clamp-3 text-sm leading-6 text-text-secondary">
                 {member.bio}
               </p>
             )}
           </div>
-        </article>
+        </Link>
       ))}
     </div>
   );

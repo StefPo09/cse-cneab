@@ -37,6 +37,7 @@ export type TeamMember = {
   bio: string | null;
   photo_url: string | null;
   display_order: number;
+  is_active: boolean;
 };
 
 export async function getHealth(): Promise<HealthResponse | null> {
@@ -77,6 +78,22 @@ export function getUpcomingEvents(): Promise<Event[] | null> {
 
 export function getActiveTeamMembers(): Promise<TeamMember[] | null> {
   return getPublicItems<TeamMember>("/api/v1/team-members?active_only=true&limit=12");
+}
+
+export function getTeamMember(memberId: number): Promise<TeamMember | null> {
+  return getPublicItem<TeamMember>(`/api/v1/team-members/${memberId}`);
+}
+
+async function getPublicItem<T>(path: string): Promise<T | null> {
+  try {
+    const response = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+    if (!response.ok) {
+      return null;
+    }
+    return response.json();
+  } catch {
+    return null;
+  }
 }
 
 export async function submitFeedback(feedback: FeedbackInput): Promise<void> {
