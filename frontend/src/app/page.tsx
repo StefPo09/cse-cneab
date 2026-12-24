@@ -88,6 +88,9 @@ export default function Home() {
             <Link className="site-nav-link" href="/echipa">
               Echipa
             </Link>
+            <Link className="site-nav-link" href="/admin/login">
+              Autentificare
+            </Link>
             <a className="site-nav-link" href="#contact">
               Contact
             </a>
@@ -115,6 +118,9 @@ export default function Home() {
             </Link>
             <Link className="site-nav-link" href="/echipa">
               Echipa
+            </Link>
+            <Link className="site-nav-link" href="/admin/login">
+              Autentificare
             </Link>
             <a className="site-nav-link" href="#contact">
               Contact
