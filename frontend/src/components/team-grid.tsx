@@ -45,7 +45,7 @@ export function TeamGrid() {
   }
 
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
       {members.map((member) => (
         <article
           key={member.id}
