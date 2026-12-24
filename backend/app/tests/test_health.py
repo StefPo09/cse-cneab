@@ -88,3 +88,27 @@ def test_bex_members_are_listed_in_requested_order() -> None:
     assert profile.status_code == 200
     assert profile.json()["name"] == "Munteanu Iustinian"
     assert profile.json()["position"] == "Președinte"
+
+
+def test_published_events_can_be_listed() -> None:
+    created = client.post(
+        "/api/v1/events",
+        json={
+            "title": "Activitate de test",
+            "slug": "activitate-de-test",
+            "description": "Descriere pentru test.",
+            "location": "Brașov",
+            "starts_at": "2035-05-10T10:00:00",
+            "status": "published",
+        },
+    )
+
+    assert created.status_code == 201
+    event_id = created.json()["id"]
+
+    listed = client.get("/api/v1/events?status=published")
+    assert listed.status_code == 200
+    assert any(event["id"] == event_id for event in listed.json())
+
+    deleted = client.delete(f"/api/v1/events/{event_id}")
+    assert deleted.status_code == 204

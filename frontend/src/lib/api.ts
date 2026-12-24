@@ -72,7 +72,7 @@ export function getLatestPosts(): Promise<Post[] | null> {
   return getPublicItems<Post>("/api/v1/posts?status=published&limit=3");
 }
 
-export function getUpcomingEvents(): Promise<Event[] | null> {
+export function getPublishedEvents(): Promise<Event[] | null> {
   return getPublicItems<Event>("/api/v1/events?status=published&limit=100");
 }
 

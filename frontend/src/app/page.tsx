@@ -82,6 +82,9 @@ export default function Home() {
             <a className="site-nav-link" href="#noutati">
               Noutăți
             </a>
+            <Link className="site-nav-link" href="/evenimente">
+              Evenimente
+            </Link>
             <Link className="site-nav-link" href="/echipa">
               Echipa
             </Link>
@@ -99,7 +102,7 @@ export default function Home() {
 
           <nav
             aria-label="Navigare mobilă"
-            className="order-3 flex w-full justify-center gap-6 border-t border-border-subtle pt-3 md:hidden"
+            className="order-3 flex w-full flex-wrap justify-center gap-x-4 gap-y-2 border-t border-border-subtle pt-3 md:hidden"
           >
             <a className="site-nav-link" href="#despre">
               Despre CSE
@@ -107,6 +110,9 @@ export default function Home() {
             <a className="site-nav-link" href="#noutati">
               Noutăți
             </a>
+            <Link className="site-nav-link" href="/evenimente">
+              Evenimente
+            </Link>
             <Link className="site-nav-link" href="/echipa">
               Echipa
             </Link>
@@ -289,6 +295,9 @@ export default function Home() {
             <a className="transition hover:text-white" href="#noutati">
               Noutăți
             </a>
+            <Link className="transition hover:text-white" href="/evenimente">
+              Evenimente
+            </Link>
             <a className="transition hover:text-white" href="#trimite-idee">
               Contact
             </a>

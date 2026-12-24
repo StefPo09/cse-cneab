@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import {
   getLatestPosts,
-  getUpcomingEvents,
+  getPublishedEvents,
   type Event,
   type Post,
 } from "@/lib/api";
@@ -25,7 +26,10 @@ function formatDate(value: string): string {
 function getUpcoming(events: Event[]): Event[] {
   const now = Date.now();
   return events
-    .filter((event) => new Date(event.starts_at).getTime() >= now)
+    .filter((event) => {
+      const relevantDate = event.ends_at ?? event.starts_at;
+      return new Date(relevantDate).getTime() >= now;
+    })
     .sort(
       (first, second) =>
         new Date(first.starts_at).getTime() -
@@ -49,7 +53,7 @@ export function CommunityFeed() {
   useEffect(() => {
     let isMounted = true;
 
-    Promise.all([getLatestPosts(), getUpcomingEvents()]).then(
+    Promise.all([getLatestPosts(), getPublishedEvents()]).then(
       ([posts, events]) => {
         if (isMounted) {
           setFeed({ posts, events });
@@ -177,6 +181,14 @@ export function CommunityFeed() {
             </div>
           )}
         </section>
+      </div>
+      <div className="mt-8 text-center">
+        <Link
+          href="/evenimente"
+          className="inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
+        >
+          Toate evenimentele <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </div>
   );
