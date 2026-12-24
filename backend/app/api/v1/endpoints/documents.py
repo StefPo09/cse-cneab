@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
+from app.core.notifications import add_staff_notifications
 from app.models.document import Document
 from app.schemas.document import DocumentCreate, DocumentResponse, DocumentUpdate
 
@@ -15,33 +17,50 @@ async def list_documents(
     public_only: bool = True,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    user: CurrentUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[Document]:
     statement = select(Document).order_by(Document.published_at.desc(), Document.created_at.desc())
     if category:
         statement = statement.where(Document.category == category)
-    if public_only:
+    if public_only or user is None or user.role != "admin":
         statement = statement.where(Document.is_public.is_(True))
     result = await db.execute(statement.limit(limit).offset(offset))
     return list(result.scalars().all())
 
 
 @router.post("", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
-async def create_document(payload: DocumentCreate, db: AsyncSession = Depends(get_db)) -> Document:
+async def create_document(
+    payload: DocumentCreate,
+    user: CurrentUser = Depends(require_roles("admin")),
+    db: AsyncSession = Depends(get_db),
+) -> Document:
     values = payload.model_dump()
     if values["published_at"] is None:
         values.pop("published_at")
     document = Document(**values)
     db.add(document)
+    add_staff_notifications(
+        db,
+        title="Document nou",
+        message=f"A fost adăugat documentul „{document.title}”.",
+        href="/admin#continut",
+    )
     await db.commit()
     await db.refresh(document)
     return document
 
 
 @router.get("/{document_id}", response_model=DocumentResponse)
-async def get_document(document_id: int, db: AsyncSession = Depends(get_db)) -> Document:
+async def get_document(
+    document_id: int,
+    user: CurrentUser | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Document:
     document = await db.get(Document, document_id)
     if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if not document.is_public and (user is None or user.role != "admin"):
         raise HTTPException(status_code=404, detail="Document not found")
     return document
 
@@ -50,6 +69,7 @@ async def get_document(document_id: int, db: AsyncSession = Depends(get_db)) -> 
 async def update_document(
     document_id: int,
     payload: DocumentUpdate,
+    user: CurrentUser = Depends(require_roles("admin")),
     db: AsyncSession = Depends(get_db),
 ) -> Document:
     document = await db.get(Document, document_id)
@@ -63,7 +83,11 @@ async def update_document(
 
 
 @router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_document(document_id: int, db: AsyncSession = Depends(get_db)) -> None:
+async def delete_document(
+    document_id: int,
+    user: CurrentUser = Depends(require_roles("admin")),
+    db: AsyncSession = Depends(get_db),
+) -> None:
     document = await db.get(Document, document_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")

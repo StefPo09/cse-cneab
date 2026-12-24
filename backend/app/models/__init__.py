@@ -4,17 +4,21 @@ from app.core.db import Base
 from app.models.document import Document
 from app.models.event import Event
 from app.models.feedback import Feedback
+from app.models.notification import Notification
 from app.models.poll import Poll, PollOption
 from app.models.post import Post
 from app.models.team_member import TeamMember
+from app.models.team_presentation import TeamPresentation
 
 __all__ = [
     "Base",
     "Document",
     "Event",
     "Feedback",
+    "Notification",
     "Poll",
     "PollOption",
     "Post",
     "TeamMember",
+    "TeamPresentation",
 ]

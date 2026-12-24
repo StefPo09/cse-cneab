@@ -1,0 +1,43 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { getTeamPresentation } from "@/lib/api";
+
+const defaultPresentation = {
+  title: "Reprezentare, coordonare și inițiativă.",
+  description:
+    "Biroul Executiv (BEx) este echipa care coordonează activitatea Consiliului Școlar al Elevilor și susține reprezentarea elevilor în comunitatea Colegiului. Membrii și funcțiile afișate mai jos sunt cele publicate de CSE CNEAB.",
+};
+
+export function TeamPresentationCopy() {
+  const [presentation, setPresentation] = useState(defaultPresentation);
+  const [unavailable, setUnavailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getTeamPresentation()
+      .then((nextPresentation) => {
+        if (active) setPresentation(nextPresentation);
+      })
+      .catch(() => {
+        if (active) setUnavailable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <div className="mt-3 grid gap-5 md:grid-cols-[0.7fr_1.3fr] md:gap-12">
+      <h2 className="font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
+        {presentation.title}
+      </h2>
+      <p className="whitespace-pre-line text-[15px] leading-8 text-text-secondary">
+        {unavailable
+          ? "Prezentarea BEx nu este disponibilă momentan."
+          : presentation.description}
+      </p>
+    </div>
+  );
+}

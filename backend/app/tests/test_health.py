@@ -1,9 +1,45 @@
+import pytest
 from fastapi.testclient import TestClient
 
+from app.core.config import settings
 from app.main import app
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def configure_test_auth(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "auth_secret_key", "test-session-secret-key-that-is-long-enough")
+    monkeypatch.setattr(settings, "admin_username", "admin-test")
+    monkeypatch.setattr(settings, "admin_password", "admin-test-password-123")
+    for index, (username, name) in enumerate(
+        (
+            ("president-test", "Munteanu Iustinian"),
+            ("vice1-test", "Ster Briana"),
+            ("vice2-test", "Hardalau Darius"),
+            ("vice3-test", "Udrea Matei"),
+            ("secretary-test", "Briciu Alessia"),
+        ),
+        start=1,
+    ):
+        monkeypatch.setattr(settings, f"bex_{index}_username", username)
+        monkeypatch.setattr(settings, f"bex_{index}_password", f"bex-test-password-{index}-long")
+        monkeypatch.setattr(settings, f"bex_{index}_name", name)
+
+
+@pytest.fixture
+def login_client():
+    def login(username: str = "admin-test", password: str = "admin-test-password-123"):
+        authenticated = TestClient(app)
+        response = authenticated.post(
+            "/api/v1/auth/login",
+            json={"username": username, "password": password},
+        )
+        assert response.status_code == 200
+        return authenticated
+
+    return login
 
 
 def test_health_endpoint() -> None:
@@ -13,8 +49,9 @@ def test_health_endpoint() -> None:
     assert response.json()["status"] == "ok"
 
 
-def test_team_member_crud() -> None:
-    created = client.post(
+def test_team_member_crud(login_client) -> None:
+    admin = login_client()
+    created = admin.post(
         "/api/v1/team-members",
         json={"name": "Test Elev", "position": "Membru", "is_active": True},
     )
@@ -22,16 +59,17 @@ def test_team_member_crud() -> None:
     assert created.status_code == 201
     member = created.json()
 
-    listed = client.get("/api/v1/team-members?active_only=true")
+    listed = admin.get("/api/v1/team-members?active_only=true")
     assert listed.status_code == 200
     assert any(item["id"] == member["id"] for item in listed.json())
 
-    deleted = client.delete(f"/api/v1/team-members/{member['id']}")
+    deleted = admin.delete(f"/api/v1/team-members/{member['id']}")
     assert deleted.status_code == 204
 
 
-def test_poll_create_and_vote() -> None:
-    created = client.post(
+def test_poll_create_and_vote(login_client) -> None:
+    admin = login_client()
+    created = admin.post(
         "/api/v1/polls",
         json={
             "question": "Care activitate preferi?",
@@ -48,11 +86,11 @@ def test_poll_create_and_vote() -> None:
     assert voted.status_code == 200
     assert voted.json()["options"][0]["vote_count"] == 1
 
-    deleted = client.delete(f"/api/v1/polls/{poll['id']}")
+    deleted = admin.delete(f"/api/v1/polls/{poll['id']}")
     assert deleted.status_code == 204
 
 
-def test_feedback_submission() -> None:
+def test_feedback_submission(login_client) -> None:
     response = client.post(
         "/api/v1/feedback",
         json={
@@ -67,7 +105,8 @@ def test_feedback_submission() -> None:
     assert response.json()["status"] == "new"
     assert response.json()["category"] == "activitati"
 
-    deleted = client.delete(f"/api/v1/feedback/{response.json()['id']}")
+    admin = login_client()
+    deleted = admin.delete(f"/api/v1/feedback/{response.json()['id']}")
     assert deleted.status_code == 204
 
 
@@ -90,8 +129,9 @@ def test_bex_members_are_listed_in_requested_order() -> None:
     assert profile.json()["position"] == "Președinte"
 
 
-def test_published_events_can_be_listed() -> None:
-    created = client.post(
+def test_published_events_can_be_listed(login_client) -> None:
+    admin = login_client()
+    created = admin.post(
         "/api/v1/events",
         json={
             "title": "Activitate de test",
@@ -106,9 +146,147 @@ def test_published_events_can_be_listed() -> None:
     assert created.status_code == 201
     event_id = created.json()["id"]
 
-    listed = client.get("/api/v1/events?status=published")
+    listed = admin.get("/api/v1/events?status=published")
     assert listed.status_code == 200
     assert any(event["id"] == event_id for event in listed.json())
 
-    deleted = client.delete(f"/api/v1/events/{event_id}")
+    deleted = admin.delete(f"/api/v1/events/{event_id}")
     assert deleted.status_code == 204
+
+
+def test_role_permissions_and_staff_notifications(login_client) -> None:
+    anonymous = client.post(
+        "/api/v1/events",
+        json={
+            "title": "Nepermis",
+            "slug": "nepermis",
+            "description": "Nu trebuie creat.",
+            "starts_at": "2035-05-10T10:00:00",
+        },
+    )
+    assert anonymous.status_code == 401
+    assert client.post(
+        "/api/v1/posts",
+        json={
+            "title": "Articol neautorizat",
+            "slug": "articol-neautorizat",
+            "content": "Nu trebuie creat.",
+        },
+    ).status_code == 401
+
+    president = login_client("president-test", "bex-test-password-1-long")
+    secretary = login_client("secretary-test", "bex-test-password-5-long")
+    vice_president = login_client("vice1-test", "bex-test-password-2-long")
+    admin = login_client()
+
+    event_payload = {
+        "title": "Eveniment BEx",
+        "slug": "eveniment-bex",
+        "description": "Activitate pentru elevi.",
+        "starts_at": "2035-05-10T10:00:00",
+    }
+    created_events = []
+    created_by_president = president.post("/api/v1/events", json=event_payload)
+    assert created_by_president.status_code == 201
+    created_events.append(created_by_president.json())
+    event_payload["slug"] = "eveniment-secretar"
+    created_by_secretary = secretary.post("/api/v1/events", json=event_payload)
+    assert created_by_secretary.status_code == 201
+    created_events.append(created_by_secretary.json())
+    event_payload["slug"] = "eveniment-vice"
+    assert vice_president.post("/api/v1/events", json=event_payload).status_code == 403
+
+    members = client.get("/api/v1/team-members?active_only=true").json()
+    president_member = members[0]
+    vice_member = members[1]
+    assert president_member["name"] == "Munteanu Iustinian"
+    assert vice_member["name"] == "Ster Briana"
+    original_bio = president_member["bio"]
+    original_presentation = president.get("/api/v1/team-presentation").json()
+    cross_origin_update = president.patch(
+        f"/api/v1/team-members/{president_member['id']}",
+        json={"bio": "Cerere cu origine neautorizată."},
+        headers={"Origin": "https://example.invalid"},
+    )
+    assert cross_origin_update.status_code == 403
+
+    own_bio = president.patch(
+        f"/api/v1/team-members/{president_member['id']}",
+        json={"bio": "Biografia actualizată."},
+    )
+    assert own_bio.status_code == 200
+    other_bio = president.patch(
+        f"/api/v1/team-members/{vice_member['id']}",
+        json={"bio": "Nu poate fi modificată."},
+    )
+    assert other_bio.status_code == 403
+
+    updated_presentation = president.put(
+        "/api/v1/team-presentation",
+        json={
+            "title": "Prezentare actualizată",
+            "description": "Text introductiv.",
+        },
+    )
+    assert updated_presentation.status_code == 200
+    assert vice_president.put(
+        "/api/v1/team-presentation",
+        json={"title": "Interzis", "description": "Interzis."},
+    ).status_code == 403
+
+    submitted = client.post(
+        "/api/v1/feedback",
+        json={
+            "category": "propunere",
+            "message": "Propunere pentru o activitate.",
+        },
+    )
+    assert submitted.status_code == 201
+    assert client.get("/api/v1/feedback").status_code == 401
+    assert client.get("/api/v1/notifications").status_code == 401
+    notifications = president.get("/api/v1/notifications")
+    assert notifications.status_code == 200
+    president_notification = next(
+        item for item in notifications.json() if item["title"] == "Sesizare nouă"
+    )
+    vice_notifications = vice_president.get("/api/v1/notifications").json()
+    vice_notification = next(
+        item for item in vice_notifications if item["title"] == "Sesizare nouă"
+    )
+    assert president.post(
+        f"/api/v1/notifications/{president_notification['id']}/read"
+    ).status_code == 200
+    assert vice_president.post(
+        f"/api/v1/notifications/{president_notification['id']}/read"
+    ).status_code == 404
+    assert vice_notification["read_at"] is None
+
+    draft_post = admin.post(
+        "/api/v1/posts",
+        json={
+            "title": "Ciornă privată",
+            "slug": "ciorna-privata",
+            "content": "Conținut pentru test.",
+            "status": "draft",
+        },
+    )
+    assert draft_post.status_code == 201
+    assert client.get("/api/v1/posts?status=draft").json() == []
+    assert client.get(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 404
+    assert admin.get(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 200
+    assert admin.delete(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 204
+
+    for event in created_events:
+        assert admin.delete(f"/api/v1/events/{event['id']}").status_code == 204
+    assert admin.patch(
+        f"/api/v1/team-members/{president_member['id']}",
+        json={"bio": original_bio},
+    ).status_code == 200
+    assert admin.put(
+        "/api/v1/team-presentation",
+        json={
+            "title": original_presentation["title"],
+            "description": original_presentation["description"],
+        },
+    ).status_code == 200
+    assert admin.delete(f"/api/v1/feedback/{submitted.json()['id']}").status_code == 204

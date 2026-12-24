@@ -44,3 +44,66 @@ body {
 .site-nav-link:hover {
   color: var(--color-brand-emerald);
 }
+
+.admin-nav-link {
+  display: block;
+  padding: 0.65rem 0.75rem;
+  color: var(--color-text-secondary);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.admin-nav-link:hover {
+  background: var(--color-bg-page);
+  color: var(--color-brand-emerald);
+}
+
+.admin-input {
+  width: 100%;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-bg-page);
+  padding: 0.7rem 0.8rem;
+  font-weight: 400;
+  outline: none;
+}
+
+.admin-input:focus {
+  border-color: var(--color-brand-emerald);
+  box-shadow: 0 0 0 2px rgb(14 122 86 / 15%);
+}
+
+.admin-primary-button,
+.admin-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-brand-emerald);
+  padding: 0.7rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.admin-primary-button {
+  background: var(--color-brand-emerald);
+  color: white;
+}
+
+.admin-primary-button:hover {
+  background: var(--color-brand-navy);
+}
+
+.admin-secondary-button {
+  background: transparent;
+  color: var(--color-brand-emerald);
+}
+
+.admin-secondary-button:hover {
+  background: var(--color-brand-emerald);
+  color: white;
+}
+
+.admin-primary-button:disabled,
+.admin-secondary-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

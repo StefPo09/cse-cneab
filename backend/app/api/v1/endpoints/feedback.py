@@ -2,7 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
+from app.core.notifications import add_staff_notifications
 from app.models.feedback import Feedback
 from app.schemas.feedback import FeedbackCreate, FeedbackResponse, FeedbackUpdate
 
@@ -15,6 +17,7 @@ async def list_feedback(
     category: str | None = None,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
+    user: CurrentUser = Depends(require_roles("admin", "president", "vice_president", "secretary")),
     db: AsyncSession = Depends(get_db),
 ) -> list[Feedback]:
     statement = select(Feedback).order_by(Feedback.created_at.desc())
@@ -30,13 +33,23 @@ async def list_feedback(
 async def create_feedback(payload: FeedbackCreate, db: AsyncSession = Depends(get_db)) -> Feedback:
     feedback = Feedback(**payload.model_dump())
     db.add(feedback)
+    add_staff_notifications(
+        db,
+        title="Sesizare nouă",
+        message=f"A fost trimis un mesaj nou la categoria „{feedback.category}”.",
+        href="/admin#sesizari",
+    )
     await db.commit()
     await db.refresh(feedback)
     return feedback
 
 
 @router.get("/{feedback_id}", response_model=FeedbackResponse)
-async def get_feedback(feedback_id: int, db: AsyncSession = Depends(get_db)) -> Feedback:
+async def get_feedback(
+    feedback_id: int,
+    user: CurrentUser = Depends(require_roles("admin", "president", "vice_president", "secretary")),
+    db: AsyncSession = Depends(get_db),
+) -> Feedback:
     feedback = await db.get(Feedback, feedback_id)
     if feedback is None:
         raise HTTPException(status_code=404, detail="Feedback not found")
@@ -47,6 +60,7 @@ async def get_feedback(feedback_id: int, db: AsyncSession = Depends(get_db)) -> 
 async def update_feedback(
     feedback_id: int,
     payload: FeedbackUpdate,
+    user: CurrentUser = Depends(require_roles("admin", "president", "vice_president", "secretary")),
     db: AsyncSession = Depends(get_db),
 ) -> Feedback:
     feedback = await db.get(Feedback, feedback_id)
@@ -59,7 +73,11 @@ async def update_feedback(
 
 
 @router.delete("/{feedback_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_feedback(feedback_id: int, db: AsyncSession = Depends(get_db)) -> None:
+async def delete_feedback(
+    feedback_id: int,
+    user: CurrentUser = Depends(require_roles("admin")),
+    db: AsyncSession = Depends(get_db),
+) -> None:
     feedback = await db.get(Feedback, feedback_id)
     if feedback is None:
         raise HTTPException(status_code=404, detail="Feedback not found")
