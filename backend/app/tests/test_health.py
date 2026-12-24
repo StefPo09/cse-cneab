@@ -1,0 +1,52 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+
+client = TestClient(app)
+
+
+def test_health_endpoint() -> None:
+    response = client.get("/api/v1/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_team_member_crud() -> None:
+    created = client.post(
+        "/api/v1/team-members",
+        json={"name": "Test Elev", "position": "Membru", "is_active": True},
+    )
+
+    assert created.status_code == 201
+    member = created.json()
+
+    listed = client.get("/api/v1/team-members?active_only=true")
+    assert listed.status_code == 200
+    assert any(item["id"] == member["id"] for item in listed.json())
+
+    deleted = client.delete(f"/api/v1/team-members/{member['id']}")
+    assert deleted.status_code == 204
+
+
+def test_poll_create_and_vote() -> None:
+    created = client.post(
+        "/api/v1/polls",
+        json={
+            "question": "Care activitate preferi?",
+            "status": "open",
+            "options": [{"text": "Atelier"}, {"text": "Concurs"}],
+        },
+    )
+
+    assert created.status_code == 201
+    poll = created.json()
+    option_id = poll["options"][0]["id"]
+
+    voted = client.post(f"/api/v1/polls/{poll['id']}/options/{option_id}/vote")
+    assert voted.status_code == 200
+    assert voted.json()["options"][0]["vote_count"] == 1
+
+    deleted = client.delete(f"/api/v1/polls/{poll['id']}")
+    assert deleted.status_code == 204
