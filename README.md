@@ -10,17 +10,23 @@ Platforma pentru Consiliul Școlar al Elevilor de la Colegiul Național Economic
 
 ## Pornire rapidă cu SQLite
 
-```powershell
+În Git Bash:
+
+```bash
 cd backend
-Copy-Item .env.example .env
-uv run uvicorn app.main:app --reload
+rm -rf .venv
+python -m venv .venv
+source .venv/Scripts/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python run.py
 ```
 
 În alt terminal:
 
-```powershell
+```bash
 cd frontend
-Copy-Item .env.local.example .env.local
+npm install
 npm run dev
 ```
 
