@@ -33,6 +33,7 @@ npm run dev
 - Frontend: http://localhost:3000
 - API: http://localhost:8000
 - Documentație API: http://localhost:8000/docs
+- Backend-ul aplică automat migrările și încarcă membrii BEx la prima pornire.
 
 ## PostgreSQL
 

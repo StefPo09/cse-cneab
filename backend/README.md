@@ -12,4 +12,4 @@ python -m pip install -r requirements.txt
 python run.py
 ```
 
-API-ul va fi disponibil la http://localhost:8000, iar documentația la http://localhost:8000/docs.
+La pornire, `run.py` aplică automat migrările bazei de date. API-ul va fi disponibil la http://localhost:8000, iar documentația la http://localhost:8000/docs.

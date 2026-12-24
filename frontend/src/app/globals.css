@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8fafc;
+  --foreground: #0f172a;
 }
 
 @theme inline {
+  --color-brand-navy: #0f2744;
+  --color-brand-emerald: #0e7a56;
+  --color-brand-gold: #c6922a;
+  --color-bg-page: #f8fafc;
+  --color-bg-surface: #ffffff;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #475569;
+  --color-border-subtle: #e2e8f0;
+  --color-alert-red: #c81e1e;
+  --color-alert-red-bg: #fef2f2;
+  --color-alert-red-border: #fecaca;
+  --color-status-info: #1d4ed8;
+  --color-status-info-bg: #eff6ff;
+  --color-status-warning: #b45309;
+  --color-status-warning-bg: #fffbeb;
+  --color-status-success: #0e7a56;
+  --color-status-success-bg: #ecfdf5;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+.site-nav-link {
+  color: var(--color-brand-navy);
+  font-size: 0.875rem;
+  transition: color 160ms ease;
+}
+
+.site-nav-link:hover {
+  color: var(--color-brand-emerald);
 }
