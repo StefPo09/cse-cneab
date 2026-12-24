@@ -35,6 +35,7 @@ export type TeamMember = {
   name: string;
   position: string;
   bio: string | null;
+  photo_url: string | null;
   display_order: number;
 };
 

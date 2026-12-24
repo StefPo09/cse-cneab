@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 
 import { getActiveTeamMembers, type TeamMember } from "@/lib/api";
 
@@ -45,25 +46,42 @@ export function TeamGrid() {
 
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-      {members.map((member, index) => (
+      {members.map((member) => (
         <article
           key={member.id}
           className="border border-border-subtle bg-bg-surface text-center transition-shadow hover:shadow-lg"
         >
-          <div
-            className={`flex aspect-[4/3] items-center justify-center text-5xl font-semibold text-white ${
-              ["bg-brand-navy", "bg-brand-emerald", "bg-brand-gold", "bg-text-secondary"][
-                index % 4
-              ]
-            }`}
-            aria-hidden="true"
-          >
-            {member.name
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((part) => part[0])
-              .join("")
-              .toLocaleUpperCase("ro-RO")}
+          <div className="relative aspect-[4/5] overflow-hidden border-b border-border-subtle bg-bg-page">
+            {member.photo_url ? (
+              <Image
+                src={member.photo_url}
+                alt={`Fotografie portret: ${member.name}`}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                unoptimized
+                className="object-cover"
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-3 text-text-secondary">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  className="size-12 text-brand-navy/40"
+                >
+                  <circle cx="24" cy="16" r="8" fill="currentColor" />
+                  <path
+                    d="M8 42c0-8.837 7.163-16 16-16s16 7.163 16 16"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeWidth="4"
+                  />
+                </svg>
+                <span className="text-xs font-medium uppercase tracking-wider">
+                  Fotografie în curând
+                </span>
+              </div>
+            )}
           </div>
           <div className="px-4 py-5">
             <h3 className="font-serif text-xl font-semibold text-brand-navy">

@@ -69,3 +69,17 @@ def test_feedback_submission() -> None:
 
     deleted = client.delete(f"/api/v1/feedback/{response.json()['id']}")
     assert deleted.status_code == 204
+
+
+def test_bex_members_are_listed_in_requested_order() -> None:
+    response = client.get("/api/v1/team-members?active_only=true")
+
+    assert response.status_code == 200
+    assert [(member["name"], member["position"]) for member in response.json()] == [
+        ("Munteanu Iustinian", "Președinte"),
+        ("Ster Briana", "Vicepreședinte"),
+        ("Hardalau Darius", "Vicepreședinte"),
+        ("Udrea Matei", "Vicepreședinte"),
+        ("Briciu Alessia", "Secretar Executiv"),
+    ]
+    assert all(member["photo_url"] is None for member in response.json())
