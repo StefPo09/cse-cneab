@@ -1,20 +1,324 @@
-import { HealthStatus } from "@/components/health-status";
+import { CommunityFeed } from "@/components/community-feed";
+import { FeedbackForm } from "@/components/feedback-form";
+import { TeamGrid } from "@/components/team-grid";
+
+const pillars = [
+  {
+    icon: "◉",
+    title: "Reprezentare",
+    description:
+      "Dăm mai departe vocea elevilor și susținem un dialog deschis în comunitatea școlii.",
+  },
+  {
+    icon: "✦",
+    title: "Inițiativă",
+    description:
+      "Încurajăm ideile care pot deveni proiecte, activități și experiențe pentru elevi.",
+  },
+  {
+    icon: "⇄",
+    title: "Implicare",
+    description:
+      "Construim punți între elevi, profesori și conducerea Colegiului.",
+  },
+];
+
+const principles = [
+  {
+    title: "Deviză",
+    text: "Ascultăm. Reprezentăm. Construim împreună.",
+  },
+  {
+    title: "Valori",
+    text: "Respect, responsabilitate, colaborare și inițiativă.",
+  },
+  {
+    title: "Misiune",
+    text: "Să reprezentăm interesele elevilor și să încurajăm participarea lor la viața școlii.",
+  },
+  {
+    title: "Viziune",
+    text: "O comunitate în care fiecare elev se simte ascultat și poate contribui.",
+  },
+];
 
 export default function Home() {
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <section className="w-full max-w-2xl text-center">
-        <p className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-blue-700">
-          Colegiul Național Economic „Andrei Bârseanu”
-        </p>
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          Consiliul Școlar al Elevilor
-        </h1>
-        <p className="mx-auto mt-5 max-w-xl text-lg text-zinc-600">
-          Platforma pentru vocea elevilor, proiectele CSE și comunicarea cu comunitatea școlară.
-        </p>
-        <HealthStatus />
+    <main id="top" className="overflow-hidden bg-bg-page text-text-primary">
+      <header className="border-b border-border-subtle bg-bg-surface">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
+          <a
+            href="#top"
+            className="flex items-center gap-3"
+            aria-label="CSE CNEAB - Acasă"
+          >
+            <span
+              aria-hidden="true"
+              className="flex size-12 items-center justify-center rounded-full border-2 border-brand-gold font-serif text-sm font-bold text-brand-navy"
+            >
+              CSE
+            </span>
+            <span className="leading-tight">
+              <span className="block font-serif text-xl font-bold tracking-wide text-brand-navy">
+                CNEAB
+              </span>
+              <span className="mt-1 block text-[11px] text-text-secondary">
+                Consiliul Școlar al Elevilor
+              </span>
+            </span>
+          </a>
+
+          <nav
+            aria-label="Navigare principală"
+            className="hidden items-center gap-7 md:flex"
+          >
+            <a className="site-nav-link" href="#despre">
+              Despre CSE
+            </a>
+            <a className="site-nav-link" href="#noutati">
+              Noutăți
+            </a>
+            <a className="site-nav-link" href="#echipa">
+              Echipa
+            </a>
+            <a className="site-nav-link" href="#contact">
+              Contact
+            </a>
+          </nav>
+
+          <a
+            href="#trimite-idee"
+            className="rounded-sm bg-brand-emerald px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-navy"
+          >
+            Trimite o idee <span aria-hidden="true">↗</span>
+          </a>
+
+          <nav
+            aria-label="Navigare mobilă"
+            className="order-3 flex w-full justify-center gap-6 border-t border-border-subtle pt-3 md:hidden"
+          >
+            <a className="site-nav-link" href="#despre">
+              Despre CSE
+            </a>
+            <a className="site-nav-link" href="#noutati">
+              Noutăți
+            </a>
+            <a className="site-nav-link" href="#echipa">
+              Echipa
+            </a>
+            <a className="site-nav-link" href="#contact">
+              Contact
+            </a>
+          </nav>
+        </div>
+      </header>
+
+      <section
+        className="relative flex min-h-[440px] items-center justify-center bg-brand-navy bg-cover bg-center px-6 py-20 text-center text-white sm:min-h-[520px]"
+        style={{
+          backgroundImage:
+            "linear-gradient(rgba(15,39,68,0.76),rgba(15,39,68,0.76)),url('https://cneab.ro/wp/wp-content/uploads/2023/09/sediul-principal-1.jpeg')",
+        }}
+        aria-labelledby="hero-heading"
+      >
+        <div className="relative z-10 mx-auto max-w-4xl">
+          <p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold">
+            Colegiul Național Economic „Andrei Bârseanu” · Brașov
+          </p>
+          <h1
+            id="hero-heading"
+            className="font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl"
+          >
+            Consiliul Școlar al Elevilor
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/90 sm:text-lg">
+            Reprezentăm vocea elevilor. Ascultăm ideile. Ne implicăm în
+            comunitatea CNEAB.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <a
+              href="#despre"
+              className="rounded-sm bg-brand-emerald px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-brand-navy"
+            >
+              Despre consiliu <span aria-hidden="true">→</span>
+            </a>
+            <a
+              href="#trimite-idee"
+              className="rounded-sm border border-white/70 px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-brand-navy"
+            >
+              Implică-te
+            </a>
+          </div>
+        </div>
       </section>
+
+      <section id="despre" className="scroll-mt-6 bg-bg-page px-5 py-16 md:py-20">
+        <div className="mx-auto max-w-7xl">
+          <SectionHeading
+            eyebrow="Despre consiliu"
+            title="Vocea elevilor, în centrul comunității"
+          />
+          <p className="mx-auto mt-5 max-w-3xl text-center text-[15px] leading-8 text-text-secondary">
+            Consiliul Școlar al Elevilor de la CNEAB este format din elevi care
+            își asumă să reprezinte colegii, să aducă ideile lor în discuție și
+            să contribuie la o viață școlară mai activă și mai apropiată de
+            nevoile comunității.
+          </p>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {pillars.map((pillar) => (
+              <article
+                key={pillar.title}
+                className="bg-bg-surface px-7 py-8 text-center shadow-[0_2px_16px_rgba(15,39,68,0.06)]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="mx-auto flex size-[68px] items-center justify-center rounded-full border border-border-subtle bg-bg-page text-3xl text-brand-emerald"
+                >
+                  {pillar.icon}
+                </span>
+                <h2 className="mt-5 font-serif text-2xl font-semibold text-brand-navy">
+                  {pillar.title}
+                </h2>
+                <p className="mt-3 text-[15px] leading-7 text-text-secondary">
+                  {pillar.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="noutati" className="scroll-mt-6 bg-bg-surface">
+        <CommunityFeed />
+      </section>
+
+      <section className="relative bg-brand-navy px-5 py-16 text-white md:py-20">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(14,122,86,0.2),transparent_55%)]" />
+        <div className="relative mx-auto max-w-7xl">
+          <SectionHeading
+            eyebrow="Cine suntem"
+            title="Viziune · Misiune · Valori · Deviză"
+            light
+          />
+          <div className="mt-10 grid gap-0 sm:grid-cols-2 lg:grid-cols-4">
+            {principles.map((principle) => (
+              <article
+                key={principle.title}
+                className="border-t border-white/20 px-5 py-6 text-center first:border-t-0 sm:border-t-0 sm:border-l sm:first:border-l-0"
+              >
+                <h3 className="font-serif text-2xl font-semibold text-brand-gold">
+                  {principle.title}
+                </h3>
+                <p className="mx-auto mt-3 max-w-xs text-sm leading-7 text-white/85">
+                  {principle.text}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="echipa"
+        className="scroll-mt-6 bg-bg-page px-5 py-16 md:py-20"
+      >
+        <div className="mx-auto max-w-7xl">
+          <SectionHeading
+            eyebrow="Reprezentanții elevilor"
+            title="Echipa CSE CNEAB"
+          />
+          <p className="mx-auto mt-5 max-w-2xl text-center text-[15px] leading-7 text-text-secondary">
+            Cunoaște elevii care reprezintă comunitatea școlară și lucrează
+            pentru a transforma ideile în inițiative.
+          </p>
+          <div className="mt-10">
+            <TeamGrid />
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="trimite-idee"
+        className="scroll-mt-6 bg-bg-surface px-5 py-16 md:py-20"
+      >
+        <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <div className="pt-2">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
+              Fă-te auzit
+            </p>
+            <h2 className="mt-3 font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
+              Schimbarea începe cu o idee.
+            </h2>
+            <p className="mt-4 max-w-md text-[15px] leading-7 text-text-secondary">
+              Ai o propunere, o întrebare sau o sugestie pentru comunitatea
+              școlii? Scrie-ne. Fiecare mesaj este un punct bun de pornire.
+            </p>
+          </div>
+          <FeedbackForm />
+        </div>
+      </section>
+
+      <footer
+        id="contact"
+        className="scroll-mt-6 bg-brand-navy px-5 py-8 text-white"
+      >
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-serif text-lg font-bold">CSE CNEAB</p>
+            <p className="mt-1 text-white/65">
+              Colegiul Național Economic „Andrei Bârseanu” · Brașov
+            </p>
+          </div>
+          <nav aria-label="Navigare subsol" className="flex gap-5 text-white/75">
+            <a className="transition hover:text-white" href="#despre">
+              Despre CSE
+            </a>
+            <a className="transition hover:text-white" href="#noutati">
+              Noutăți
+            </a>
+            <a className="transition hover:text-white" href="#trimite-idee">
+              Contact
+            </a>
+          </nav>
+          <a className="text-white/75 transition hover:text-white" href="#top">
+            Înapoi sus ↑
+          </a>
+        </div>
+      </footer>
     </main>
+  );
+}
+
+function SectionHeading({
+  eyebrow,
+  title,
+  light = false,
+}: {
+  eyebrow: string;
+  title: string;
+  light?: boolean;
+}) {
+  return (
+    <div className="text-center">
+      <p
+        className={`text-xs font-bold uppercase tracking-[0.2em] ${
+          light ? "text-brand-gold" : "text-brand-emerald"
+        }`}
+      >
+        {eyebrow}
+      </p>
+      <h2
+        className={`mt-2 font-serif text-3xl font-bold leading-tight sm:text-4xl ${
+          light ? "text-white" : "text-brand-navy"
+        }`}
+      >
+        {title}
+      </h2>
+      <span
+        aria-hidden="true"
+        className="mx-auto mt-4 block h-[3px] w-14 bg-brand-emerald"
+      />
+    </div>
   );
 }

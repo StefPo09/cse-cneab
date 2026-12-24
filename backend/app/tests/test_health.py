@@ -50,3 +50,22 @@ def test_poll_create_and_vote() -> None:
 
     deleted = client.delete(f"/api/v1/polls/{poll['id']}")
     assert deleted.status_code == 204
+
+
+def test_feedback_submission() -> None:
+    response = client.post(
+        "/api/v1/feedback",
+        json={
+            "name": "Elev Test",
+            "email": "elev@example.com",
+            "category": "activitati",
+            "message": "Aș vrea să propun o activitate pentru colegi.",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["status"] == "new"
+    assert response.json()["category"] == "activitati"
+
+    deleted = client.delete(f"/api/v1/feedback/{response.json()['id']}")
+    assert deleted.status_code == 204
