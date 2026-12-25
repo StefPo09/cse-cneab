@@ -1360,6 +1360,11 @@ function AdminContentSection({
                         {poll.description}
                       </p>
                     )}
+                    {poll.closes_at && (
+                      <p className="mt-2 text-xs text-text-secondary">
+                        Se închide la: {formatDate(poll.closes_at)}
+                      </p>
+                    )}
                     <ul className="mt-3 grid gap-2">
                       {poll.options.map((option) => {
                         const percentage =
@@ -1434,9 +1439,13 @@ function AdminContentSection({
             <Field label="Deschide la (opțional)">
               <input name="opens_at" type="datetime-local" className="admin-input" />
             </Field>
-            <Field label="Închide la (opțional)">
+            <Field label="Data și ora închiderii (opțional)">
               <input name="closes_at" type="datetime-local" className="admin-input" />
             </Field>
+            <p className="text-xs text-text-secondary">
+              După această oră, sondajul nu va mai accepta voturi. Dacă lași
+              câmpul necompletat, închiderea trebuie făcută manual.
+            </p>
             <label className="flex items-center gap-2 text-sm">
               <input name="is_open" type="checkbox" />
               Deschide sondajul imediat
@@ -1513,7 +1522,7 @@ function AdminContentSection({
                       className="admin-input"
                     />
                   </Field>
-                  <Field label="Închide la (opțional)">
+                  <Field label="Data și ora închiderii (opțional)">
                     <input
                       name="closes_at"
                       type="datetime-local"

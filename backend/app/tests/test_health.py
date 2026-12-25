@@ -223,8 +223,29 @@ def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> 
         f"{scheduled.json()['options'][0]['id']}/vote"
     ).status_code == 409
 
+    expired = admin.post(
+        "/api/v1/polls",
+        json={
+            "question": "Sondaj închis automat",
+            "status": "open",
+            "closes_at": "2000-01-01T00:00:00Z",
+            "options": [{"text": "Prima opțiune"}, {"text": "A doua opțiune"}],
+        },
+    )
+    assert expired.status_code == 201
+    expired_poll = expired.json()
+    assert expired_poll["closes_at"] is not None
+    assert expired_poll["id"] not in {
+        item["id"] for item in different_ip_browser.get("/api/v1/polls").json()
+    }
+    assert different_ip_browser.post(
+        f"/api/v1/polls/{expired_poll['id']}/options/"
+        f"{expired_poll['options'][0]['id']}/vote"
+    ).status_code == 409
+
     assert admin.delete(f"/api/v1/polls/{poll['id']}").status_code == 204
     assert admin.delete(f"/api/v1/polls/{scheduled.json()['id']}").status_code == 204
+    assert admin.delete(f"/api/v1/polls/{expired_poll['id']}").status_code == 204
 
 
 def test_feedback_submission(login_client) -> None:
