@@ -137,14 +137,22 @@ export function PublicPolls() {
                       return (
                         <label
                           key={option.id}
-                          className="grid cursor-pointer gap-2 border border-border-subtle px-4 py-3 has-[:disabled]:cursor-default"
+                          className={`grid cursor-pointer gap-2 border px-4 py-3 has-[:disabled]:cursor-default ${
+                            poll.has_voted && poll.voted_option_id === option.id
+                              ? "border-brand-emerald bg-brand-emerald/5"
+                              : "border-border-subtle"
+                          }`}
                         >
                           <span className="flex items-center gap-3">
                             <input
                               type="radio"
                               name={`poll-${poll.id}`}
                               value={option.id}
-                              checked={selected[poll.id] === option.id}
+                              checked={
+                                poll.has_voted
+                                  ? poll.voted_option_id === option.id
+                                  : selected[poll.id] === option.id
+                              }
                               onChange={() =>
                                 setSelected((current) => ({
                                   ...current,
@@ -163,6 +171,12 @@ export function PublicPolls() {
                               </span>
                             )}
                           </span>
+                          {poll.has_voted &&
+                            poll.voted_option_id === option.id && (
+                              <span className="text-xs font-semibold text-brand-emerald">
+                                Votul tău
+                              </span>
+                            )}
                           {poll.has_voted && (
                             <span
                               aria-hidden="true"

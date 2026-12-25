@@ -56,4 +56,5 @@ class PollResponse(BaseModel):
     closes_at: datetime | None
     created_at: datetime
     has_voted: bool = False
+    voted_option_id: int | None = None
     options: list[PollOptionResponse]

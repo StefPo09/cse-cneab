@@ -87,7 +87,10 @@ def test_poll_create_and_vote(login_client) -> None:
     voter = TestClient(app, client=("192.0.2.10", 5000))
     voted = voter.post(f"/api/v1/polls/{poll['id']}/options/{option_id}/vote")
     assert voted.status_code == 200
-    assert voted.json()["options"][0]["vote_count"] == 1
+    assert next(
+        option for option in voted.json()["options"] if option["id"] == option_id
+    )["vote_count"] == 1
+    assert voted.json()["voted_option_id"] == option_id
 
     deleted = admin.delete(f"/api/v1/polls/{poll['id']}")
     assert deleted.status_code == 204
@@ -121,7 +124,10 @@ def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> 
     )
     assert first_vote.status_code == 200
     assert first_vote.json()["has_voted"] is True
-    assert first_vote.json()["options"][0]["vote_count"] == 1
+    assert first_vote.json()["voted_option_id"] == option_id
+    assert next(
+        option for option in first_vote.json()["options"] if option["id"] == option_id
+    )["vote_count"] == 1
 
     second_browser = TestClient(app, client=("192.0.2.20", 5001))
     assert second_browser.post(
@@ -129,11 +135,20 @@ def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> 
     ).status_code == 409
 
     different_ip_browser = TestClient(app, client=("198.51.100.20", 5000))
+    different_ip_polls = different_ip_browser.get("/api/v1/polls").json()
+    different_ip_poll = next(
+        item for item in different_ip_polls if item["id"] == poll["id"]
+    )
+    assert different_ip_poll["has_voted"] is False
+    assert different_ip_poll["voted_option_id"] is None
     second_vote = different_ip_browser.post(
         f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
     )
     assert second_vote.status_code == 200
-    assert second_vote.json()["options"][0]["vote_count"] == 2
+    assert second_vote.json()["voted_option_id"] == option_id
+    assert next(
+        option for option in second_vote.json()["options"] if option["id"] == option_id
+    )["vote_count"] == 2
     first_browser_polls = first_browser.get("/api/v1/polls").json()
     assert next(item for item in first_browser_polls if item["id"] == poll["id"])[
         "has_voted"

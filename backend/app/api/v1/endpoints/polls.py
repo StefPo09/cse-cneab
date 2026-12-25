@@ -4,7 +4,7 @@ import ipaddress
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -74,15 +74,20 @@ async def poll_response(
 ) -> PollResponse:
     response = PollResponse.model_validate(poll)
     if voter_ip_hash:
-        vote = await db.scalar(
-            select(PollVote.id)
+        option_id = await db.scalar(
+            select(PollVote.option_id)
             .where(
                 PollVote.poll_id == poll.id,
                 PollVote.voter_ip_hash == voter_ip_hash,
             )
             .limit(1)
         )
-        response = response.model_copy(update={"has_voted": vote is not None})
+        response = response.model_copy(
+            update={
+                "has_voted": option_id is not None,
+                "voted_option_id": option_id,
+            }
+        )
     return response
 
 
@@ -257,5 +262,7 @@ async def delete_poll(
     poll = await db.get(Poll, poll_id)
     if poll is None:
         raise HTTPException(status_code=404, detail="Poll not found")
+    await db.execute(delete(PollVote).where(PollVote.poll_id == poll_id))
+    await db.execute(delete(PollOption).where(PollOption.poll_id == poll_id))
     await db.delete(poll)
     await db.commit()

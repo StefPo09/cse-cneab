@@ -51,6 +51,7 @@ export type AdminPoll = {
   opens_at: string | null;
   closes_at: string | null;
   has_voted: boolean;
+  voted_option_id: number | null;
   options: { id: number; text: string; vote_count: number }[];
 };
 
