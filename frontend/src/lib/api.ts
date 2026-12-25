@@ -1,5 +1,3 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
 export type User = {
   username: string;
   display_name: string;
@@ -132,7 +130,7 @@ async function adminRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${API_URL}/api/v1${path}`, {
+  const response = await fetch(`/api/v1${path}`, {
     ...init,
     cache: "no-store",
     credentials: "include",
@@ -351,13 +349,10 @@ export function voteOnPoll(
   pollId: number,
   optionId: number,
 ): Promise<AdminPoll> {
-  return fetch(
-    `${API_URL}/api/v1/polls/${pollId}/options/${optionId}/vote`,
-    {
-      method: "POST",
-      cache: "no-store",
-    },
-  ).then(async (response) => {
+  return fetch(`/api/v1/polls/${pollId}/options/${optionId}/vote`, {
+    method: "POST",
+    cache: "no-store",
+  }).then(async (response) => {
     if (!response.ok) {
       let message = "Nu am putut înregistra votul.";
       try {
@@ -380,7 +375,7 @@ export function getPublicDocuments(): Promise<AdminDocument[] | null> {
 
 export async function getHealth(): Promise<HealthResponse | null> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/health`, {
+    const response = await fetch("/api/v1/health", {
       cache: "no-store",
     });
 
@@ -399,7 +394,7 @@ async function getPublicItems<T>(
   init: RequestInit = {},
 ): Promise<T[] | null> {
   try {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await fetch(path, {
       cache: "no-store",
       ...init,
     });
@@ -430,7 +425,7 @@ export function getTeamMember(memberId: number): Promise<TeamMember | null> {
 
 async function getPublicItem<T>(path: string): Promise<T | null> {
   try {
-    const response = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+    const response = await fetch(path, { cache: "no-store" });
     if (!response.ok) {
       return null;
     }
@@ -441,7 +436,7 @@ async function getPublicItem<T>(path: string): Promise<T | null> {
 }
 
 export async function submitFeedback(feedback: FeedbackInput): Promise<void> {
-  const response = await fetch(`${API_URL}/api/v1/feedback`, {
+  const response = await fetch("/api/v1/feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(feedback),

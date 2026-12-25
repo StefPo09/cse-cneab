@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -8,6 +8,7 @@ from app.core.auth import (
     authenticate,
     create_session_token,
     get_current_user,
+    validate_request_origin,
 )
 from app.core.config import settings
 from app.core.db import get_db
@@ -29,9 +30,11 @@ def to_response(user: CurrentUser) -> UserResponse:
 @router.post("/login", response_model=UserResponse)
 async def login(
     payload: LoginRequest,
+    request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
+    validate_request_origin(request)
     account = authenticate(payload.username, payload.password)
     if account is None:
         raise HTTPException(
@@ -78,7 +81,8 @@ async def get_me(user: CurrentUser = Depends(get_current_user)) -> UserResponse:
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
-async def logout(response: Response) -> None:
+async def logout(request: Request, response: Response) -> None:
+    validate_request_origin(request)
     response.delete_cookie(
         key=SESSION_COOKIE,
         httponly=True,

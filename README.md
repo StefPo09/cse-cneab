@@ -35,6 +35,18 @@ npm run dev
 - Documentație API: http://localhost:8000/docs
 - Backend-ul aplică automat migrările și încarcă membrii BEx la prima pornire.
 
+## Health checks și loguri
+
+- `GET /api/v1/health/live` verifică dacă procesul API răspunde, fără să depindă
+  de baza de date.
+- `GET /api/v1/health/ready` verifică și conexiunea la baza de date. Folosește
+  acest endpoint pentru verificările de disponibilitate.
+- `GET /api/v1/health` rămâne alias pentru readiness și este folosit de
+  interfața site-ului.
+
+Backend-ul înregistrează erorile HTTP 5xx și excepțiile cu metoda, calea și
+durata cererii; nu înregistrează parole, cookie-uri sau corpul cererii.
+
 ## Conturi pentru panoul de administrare
 
 Panoul este disponibil la http://localhost:3000/admin/login. Înainte de
@@ -54,7 +66,8 @@ la `BEX_5_*`. Conturile BEx sunt asociate, în această ordine, cu președintele
 cei trei vicepreședinți și secretarul executiv. Parolele și cheia rămân doar în
 fișierul local `backend/.env`, ignorat de Git. În producție setează
 `ENVIRONMENT=production` și configurează `CORS_ORIGINS` cu originea reală a
-frontend-ului. Dacă numele membrilor se schimbă, actualizează și variabila
+frontend-ului; loginul și logoutul resping cererile cu o origine neautorizată.
+Dacă numele membrilor se schimbă, actualizează și variabila
 corespunzătoare `BEX_N_NAME`; repornește backend-ul după orice modificare a
 conturilor sau a cheii de sesiune.
 
@@ -102,3 +115,40 @@ Apoi setează în `backend/.env`:
 ```text
 DATABASE_URL=postgresql+asyncpg://cse:cse_password@localhost:5432/cse_cneab
 ```
+
+## Deployment
+
+Frontendul Next.js este servit în production pe `0.0.0.0:3005` prin
+`npm run start`; `npm run dev` păstrează portul local 3000. Construiește din
+`frontend/` cu `npm run build`. Setează `BACKEND_URL` pentru adresa la care
+procesul Next.js poate accesa FastAPI (implicit `http://127.0.0.1:8000`).
+API-ul browserului folosește căi relative `/api/v1/*`, iar Next.js le
+proxy-uiește către backend. Înainte de build, instalează dependențele cu
+`npm ci`.
+
+Pe backend configurează `ENVIRONMENT=production`,
+`CORS_ORIGINS=["https://cse-cneab.adv.ro"]` și
+`FRONTEND_URL=https://cse-cneab.adv.ro` în `backend/.env`. Păstrează TLS la
+proxy-ul sau platforma existentă.
+
+Nu există configurație de reverse proxy sau process manager în repository.
+Adaugă o regulă/vhost separată doar pentru `cse-cneab.adv.ro`, cu destinația
+`http://127.0.0.1:3005`; nu modifica vhost-urile `parkshare.adv.ro` sau
+`faith.adv.ro`. Dacă hostul folosește Nginx, următoarea locație se adaugă în
+vhost-ul TLS existent pentru domeniul CSE:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:3005;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Real-IP $remote_addr;
+}
+```
+
+Dacă hostul folosește alt proxy/platformă, configurează echivalentul acestei
+reguli numai pentru domeniul CSE. Configurația TLS, DNS-ul și pornirea automată
+după reboot rămân pași la nivel de host; nu au fost schimbate aici.
