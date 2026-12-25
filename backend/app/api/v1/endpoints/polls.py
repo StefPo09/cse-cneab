@@ -22,6 +22,7 @@ from app.models.poll import Poll, PollOption, PollVote
 from app.schemas.poll import PollCreate, PollResponse, PollUpdate
 
 router = APIRouter()
+POLL_MANAGER_ROLES = ("admin", "president", "vice_president", "secretary")
 
 
 def as_utc(value: datetime) -> datetime:
@@ -103,7 +104,8 @@ async def list_polls(
     statement = select(Poll).options(selectinload(Poll.options)).order_by(Poll.created_at.desc())
     if status_filter:
         statement = statement.where(Poll.status == status_filter)
-    if user is None or user.role != "admin":
+    poll_manager = user is not None and user.role in POLL_MANAGER_ROLES
+    if not poll_manager:
         statement = statement.where(Poll.status == "open")
     result = await db.execute(statement.limit(limit).offset(offset))
     voter_ip_hash = client_ip_hash(request)
@@ -111,14 +113,14 @@ async def list_polls(
     return [
         await poll_response(poll, db, voter_ip_hash)
         for poll in polls
-        if (user is not None and user.role == "admin") or poll_is_open(poll)
+        if poll_manager or poll_is_open(poll)
     ]
 
 
 @router.post("", response_model=PollResponse, status_code=status.HTTP_201_CREATED)
 async def create_poll(
     payload: PollCreate,
-    user: CurrentUser = Depends(require_roles("admin")),
+    user: CurrentUser = Depends(require_roles(*POLL_MANAGER_ROLES)),
     db: AsyncSession = Depends(get_db),
 ) -> Poll:
     options = [option.model_dump() for option in payload.options]
@@ -157,7 +159,9 @@ async def get_poll(
     poll = result.scalar_one_or_none()
     if poll is None:
         raise HTTPException(status_code=404, detail="Poll not found")
-    if not poll_is_open(poll) and (user is None or user.role != "admin"):
+    if not poll_is_open(poll) and (
+        user is None or user.role not in POLL_MANAGER_ROLES
+    ):
         raise HTTPException(status_code=404, detail="Poll not found")
     return await poll_response(
         poll,

@@ -212,6 +212,30 @@ export function AdminDashboard() {
     return () => window.clearInterval(interval);
   }, [user]);
 
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const interval = window.setInterval(() => {
+      getAdminPolls()
+        .then((polls) => {
+          if (active) setData((current) => ({ ...current, polls }));
+        })
+        .catch((pollError: unknown) => {
+          if (active) {
+            setError(
+              pollError instanceof Error
+                ? pollError.message
+                : "Nu am putut actualiza voturile sondajelor.",
+            );
+          }
+        });
+    }, 5000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [user]);
+
   async function runAction(
     action: () => Promise<unknown>,
     success: string,
@@ -260,6 +284,11 @@ export function AdminDashboard() {
   }
 
   const isAdmin = user.role === "admin";
+  const canManagePolls =
+    isAdmin ||
+    user.role === "president" ||
+    user.role === "vice_president" ||
+    user.role === "secretary";
   const canCreateEvents = isAdmin || user.role === "president" || user.role === "secretary";
   const canManagePresentation = isAdmin || user.role === "president";
   const ownMember = data.members.find((member) => member.id === user.member_id);
@@ -333,6 +362,11 @@ export function AdminDashboard() {
             {isAdmin && (
               <a className="admin-nav-link" href="#continut">
                 Conținut site
+              </a>
+            )}
+            {canManagePolls && !isAdmin && (
+              <a className="admin-nav-link" href="#continut">
+                Sondaje
               </a>
             )}
           </nav>
@@ -821,12 +855,13 @@ export function AdminDashboard() {
             </section>
           )}
 
-          {isAdmin && (
+          {canManagePolls && (
             <AdminContentSection
               busy={busy}
               posts={data.posts}
               documents={data.documents}
               polls={data.polls}
+              isAdmin={isAdmin}
               onAction={runAction}
             />
           )}
@@ -987,12 +1022,14 @@ function AdminContentSection({
   posts,
   documents,
   polls,
+  isAdmin,
   onAction,
 }: {
   busy: boolean;
   posts: Post[];
   documents: AdminDocument[];
   polls: AdminPoll[];
+  isAdmin: boolean;
   onAction: (action: () => Promise<unknown>, success: string) => Promise<boolean>;
 }) {
   return (
@@ -1000,8 +1037,18 @@ function AdminContentSection({
       id="continut"
       className="scroll-mt-6 border border-border-subtle bg-bg-surface p-5 sm:p-7"
     >
-      <SectionTitle eyebrow="Doar administrator" title="Conținut site" />
+      <SectionTitle
+        eyebrow={isAdmin ? "Administrator" : "Biroul Executiv"}
+        title={isAdmin ? "Conținut site" : "Sondaje"}
+        count={
+          !isAdmin
+            ? polls.filter((poll) => poll.status === "open").length
+            : undefined
+        }
+      />
       <div className="mt-6 grid gap-8">
+        {isAdmin && (
+          <>
         <div>
           <h3 className="font-semibold text-brand-navy">Noutăți și articole</h3>
           <form
@@ -1277,8 +1324,74 @@ function AdminContentSection({
           </div>
         </div>
 
+          </>
+        )}
         <div className="border-t border-border-subtle pt-6">
-          <h3 className="font-semibold text-brand-navy">Sondaj</h3>
+          <h3 className="font-semibold text-brand-navy">Sondaje</h3>
+          <p className="mt-2 text-sm text-text-secondary">
+            Rezultatele se actualizează automat la fiecare 5 secunde.
+          </p>
+          {polls.length === 0 ? (
+            <p className="mt-4 text-sm text-text-secondary">
+              Nu există sondaje încă.
+            </p>
+          ) : (
+            <div className="mt-4 grid gap-3">
+              {polls.map((poll) => {
+                const totalVotes = poll.options.reduce(
+                  (sum, option) => sum + option.vote_count,
+                  0,
+                );
+                return (
+                  <article
+                    key={poll.id}
+                    className="border border-border-subtle px-3 py-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="font-semibold text-brand-navy">
+                        {poll.question}
+                      </h4>
+                      <span className="text-xs text-text-secondary">
+                        {poll.status}
+                      </span>
+                    </div>
+                    {poll.description && (
+                      <p className="mt-1 text-sm text-text-secondary">
+                        {poll.description}
+                      </p>
+                    )}
+                    <ul className="mt-3 grid gap-2">
+                      {poll.options.map((option) => {
+                        const percentage =
+                          totalVotes === 0
+                            ? 0
+                            : Math.round((option.vote_count / totalVotes) * 100);
+                        return (
+                          <li key={option.id} className="text-sm">
+                            <div className="flex justify-between gap-3">
+                              <span>{option.text}</span>
+                              <span className="font-semibold">
+                                {option.vote_count} ({percentage}%)
+                              </span>
+                            </div>
+                            <div className="mt-1 h-2 bg-bg-page">
+                              <div
+                                className="h-full bg-brand-navy"
+                                style={{ width: `${percentage}%` }}
+                              />
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className="mt-2 text-xs text-text-secondary">
+                      Total voturi: {totalVotes}
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
           <form
             className="mt-4 grid gap-3"
             onSubmit={async (event) => {
@@ -1333,7 +1446,7 @@ function AdminContentSection({
             </button>
           </form>
           <div className="mt-4 grid gap-2">
-            {polls.map((poll) => (
+            {isAdmin && polls.map((poll) => (
               <details
                 key={poll.id}
                 className="border border-border-subtle px-3 py-3"

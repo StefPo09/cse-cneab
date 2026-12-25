@@ -91,9 +91,60 @@ def test_poll_create_and_vote(login_client) -> None:
         option for option in voted.json()["options"] if option["id"] == option_id
     )["vote_count"] == 1
     assert voted.json()["voted_option_id"] == option_id
+    admin_poll = next(
+        item
+        for item in admin.get("/api/v1/polls?limit=100").json()
+        if item["id"] == poll["id"]
+    )
+    assert admin_poll["options"][0]["vote_count"] == 1
 
     deleted = admin.delete(f"/api/v1/polls/{poll['id']}")
     assert deleted.status_code == 204
+
+
+def test_bex_roles_can_create_polls_and_view_vote_totals(login_client) -> None:
+    from fastapi.testclient import TestClient
+
+    admin = login_client()
+    bex_accounts = (
+        ("president-test", "bex-test-password-1-long"),
+        ("vice1-test", "bex-test-password-2-long"),
+        ("secretary-test", "bex-test-password-5-long"),
+    )
+
+    for index, (username, password) in enumerate(bex_accounts, start=1):
+        manager = login_client(username, password)
+        created = manager.post(
+            "/api/v1/polls",
+            json={
+                "question": f"Sondaj BEx {index}",
+                "status": "open",
+                "options": [{"text": "Da"}, {"text": "Nu"}],
+            },
+        )
+        assert created.status_code == 201
+        poll = created.json()
+        selected_option = poll["options"][0]["id"]
+
+        voter = TestClient(app, client=(f"203.0.113.{index}", 5000))
+        voted = voter.post(
+            f"/api/v1/polls/{poll['id']}/options/{selected_option}/vote"
+        )
+        assert voted.status_code == 200
+
+        visible_poll = next(
+            item
+            for item in manager.get("/api/v1/polls?limit=100").json()
+            if item["id"] == poll["id"]
+        )
+        assert visible_poll["options"][0]["vote_count"] == 1
+
+        updated = manager.patch(
+            f"/api/v1/polls/{poll['id']}",
+            json={"question": "Modificare nepermisă"},
+        )
+        assert updated.status_code == 403
+        assert admin.delete(f"/api/v1/polls/{poll['id']}").status_code == 204
 
 
 def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> None:
