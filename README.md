@@ -65,6 +65,18 @@ secretarul executiv pot adăuga evenimente. Președintele poate edita prezentare
 semnate și cu expirare; API-ul aplică permisiunile independent de interfață.
 Panoul reîmprospătează notificările la fiecare 30 de secunde.
 
+### Sondaje, feedback și documente
+
+Elevii pot trimite feedback din formularul de pe pagina principală, pot
+participa la sondajele deschise din `/sondaje` și pot consulta documentele
+publice din `/documente`. Echipa gestionează feedback-ul, sondajele și
+documentele din panoul de administrare. Documentele publice folosesc linkuri
+HTTPS sau HTTP către fișiere găzduite. Votul este anonim și limitat la un vot
+per adresă IP. Baza de date păstrează un HMAC al adresei IP folosind cheia
+`AUTH_SECRET_KEY`, nu adresa brută; persoanele care folosesc aceeași rețea
+publică partajează limita de vot. În cazul unui reverse proxy, configurează
+Uvicorn să accepte antetele proxy numai de la adrese proxy de încredere.
+
 ### Notificări prin e-mail
 
 Completează `ADMIN_EMAIL` și `BEX_1_EMAIL` până la `BEX_5_EMAIL` în

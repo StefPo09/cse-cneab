@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -24,9 +24,17 @@ class PollCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_dates(self):
-        if self.opens_at and self.closes_at and self.closes_at < self.opens_at:
+        if (
+            self.opens_at
+            and self.closes_at
+            and _as_utc(self.closes_at) < _as_utc(self.opens_at)
+        ):
             raise ValueError("closes_at must be after opens_at")
         return self
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
 
 
 class PollUpdate(BaseModel):
@@ -47,4 +55,6 @@ class PollResponse(BaseModel):
     opens_at: datetime | None
     closes_at: datetime | None
     created_at: datetime
+    has_voted: bool = False
+    voted_option_id: int | None = None
     options: list[PollOptionResponse]

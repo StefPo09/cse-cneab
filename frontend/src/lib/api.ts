@@ -48,6 +48,10 @@ export type AdminPoll = {
   question: string;
   description: string | null;
   status: "draft" | "open" | "closed" | "archived";
+  opens_at: string | null;
+  closes_at: string | null;
+  has_voted: boolean;
+  voted_option_id: number | null;
   options: { id: number; text: string; vote_count: number }[];
 };
 
@@ -303,9 +307,11 @@ export function deleteAdminDocument(id: number): Promise<void> {
 
 export function createPoll(poll: {
   question: string;
-  description?: string;
+  description?: string | null;
   options: { text: string }[];
   status: "draft" | "open";
+  opens_at?: string | null;
+  closes_at?: string | null;
 }): Promise<AdminPoll> {
   return adminRequest<AdminPoll>("/polls", {
     method: "POST",
@@ -319,7 +325,13 @@ export function getAdminPolls(): Promise<AdminPoll[]> {
 
 export function updateAdminPoll(
   id: number,
-  poll: { question?: string; description?: string | null; status?: AdminPoll["status"] },
+  poll: {
+    question?: string;
+    description?: string | null;
+    status?: AdminPoll["status"];
+    opens_at?: string | null;
+    closes_at?: string | null;
+  },
 ): Promise<AdminPoll> {
   return adminRequest<AdminPoll>(`/polls/${id}`, {
     method: "PATCH",
@@ -329,6 +341,41 @@ export function updateAdminPoll(
 
 export function deleteAdminPoll(id: number): Promise<void> {
   return adminRequest<void>(`/polls/${id}`, { method: "DELETE" });
+}
+
+export function getOpenPolls(): Promise<AdminPoll[] | null> {
+  return getPublicItems<AdminPoll>("/api/v1/polls?limit=100");
+}
+
+export function voteOnPoll(
+  pollId: number,
+  optionId: number,
+): Promise<AdminPoll> {
+  return fetch(
+    `${API_URL}/api/v1/polls/${pollId}/options/${optionId}/vote`,
+    {
+      method: "POST",
+      cache: "no-store",
+    },
+  ).then(async (response) => {
+    if (!response.ok) {
+      let message = "Nu am putut înregistra votul.";
+      try {
+        const body = (await response.json()) as { detail?: string };
+        if (body.detail) message = body.detail;
+      } catch {
+        message = `Eroare de server (${response.status}).`;
+      }
+      throw new Error(message);
+    }
+    return response.json() as Promise<AdminPoll>;
+  });
+}
+
+export function getPublicDocuments(): Promise<AdminDocument[] | null> {
+  return getPublicItems<AdminDocument>(
+    "/api/v1/documents?public_only=true&limit=100",
+  );
 }
 
 export async function getHealth(): Promise<HealthResponse | null> {
@@ -347,9 +394,15 @@ export async function getHealth(): Promise<HealthResponse | null> {
   }
 }
 
-async function getPublicItems<T>(path: string): Promise<T[] | null> {
+async function getPublicItems<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T[] | null> {
   try {
-    const response = await fetch(`${API_URL}${path}`, { cache: "no-store" });
+    const response = await fetch(`${API_URL}${path}`, {
+      cache: "no-store",
+      ...init,
+    });
     if (!response.ok) {
       return null;
     }

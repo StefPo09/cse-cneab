@@ -74,7 +74,7 @@ export default function Home() {
 
           <nav
             aria-label="Navigare principală"
-            className="hidden items-center gap-7 md:flex"
+            className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-2 md:flex lg:gap-x-6"
           >
             <a className="site-nav-link" href="#despre">
               Despre CSE
@@ -87,6 +87,12 @@ export default function Home() {
             </Link>
             <Link className="site-nav-link" href="/echipa">
               Echipa
+            </Link>
+            <Link className="site-nav-link" href="/sondaje">
+              Sondaje
+            </Link>
+            <Link className="site-nav-link" href="/documente">
+              Documente
             </Link>
             <Link className="site-nav-link" href="/admin/login">
               Autentificare
@@ -118,6 +124,12 @@ export default function Home() {
             </Link>
             <Link className="site-nav-link" href="/echipa">
               Echipa
+            </Link>
+            <Link className="site-nav-link" href="/sondaje">
+              Sondaje
+            </Link>
+            <Link className="site-nav-link" href="/documente">
+              Documente
             </Link>
             <Link className="site-nav-link" href="/admin/login">
               Autentificare
@@ -306,6 +318,12 @@ export default function Home() {
             </a>
             <Link className="transition hover:text-white" href="/evenimente">
               Evenimente
+            </Link>
+            <Link className="transition hover:text-white" href="/sondaje">
+              Sondaje
+            </Link>
+            <Link className="transition hover:text-white" href="/documente">
+              Documente
             </Link>
             <a className="transition hover:text-white" href="#trimite-idee">
               Contact
