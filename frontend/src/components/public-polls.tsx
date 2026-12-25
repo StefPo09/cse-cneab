@@ -12,6 +12,18 @@ function formatDate(value: string | null) {
   }).format(new Date(value));
 }
 
+function formatRemainingTime(totalSeconds: number) {
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const time = [hours, minutes, seconds]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
+
+  return days > 0 ? `${days} ${days === 1 ? "zi" : "zile"} ${time}` : time;
+}
+
 export function PublicPolls() {
   const [polls, setPolls] = useState<AdminPoll[] | null>(null);
   const [selected, setSelected] = useState<Record<number, number>>({});
@@ -19,6 +31,7 @@ export function PublicPolls() {
     Record<number, { text: string; isError: boolean }>
   >({});
   const [busyPoll, setBusyPoll] = useState<number | null>(null);
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -29,6 +42,13 @@ export function PublicPolls() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!polls?.some((poll) => poll.closes_at)) return;
+    setNow(Date.now());
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, [polls]);
 
   async function submitVote(poll: AdminPoll) {
     const optionId = selected[poll.id];
@@ -90,6 +110,16 @@ export function PublicPolls() {
             const closesAt = formatDate(
               poll.status === "open" ? poll.closes_at : null,
             );
+            const secondsRemaining =
+              poll.closes_at && now !== null
+                ? Math.max(
+                    0,
+                    Math.ceil((new Date(poll.closes_at).getTime() - now) / 1000),
+                  )
+                : null;
+            const isExpired =
+              Boolean(poll.closes_at) &&
+              (secondsRemaining === null || secondsRemaining === 0);
 
             return (
               <article
@@ -106,9 +136,21 @@ export function PublicPolls() {
                     </h2>
                   </div>
                   {closesAt && (
-                    <p className="text-xs text-text-secondary">
-                      Se închide: {closesAt}
-                    </p>
+                    <div className="text-right">
+                      <p className="text-xs text-text-secondary">
+                        Se închide: {closesAt}
+                      </p>
+                      <p
+                        role="timer"
+                        className="mt-1 text-sm font-bold text-alert-red"
+                      >
+                        {secondsRemaining === null
+                          ? "Se calculează timpul rămas..."
+                          : secondsRemaining === 0
+                            ? "Timpul pentru vot s-a încheiat"
+                            : `Timp rămas: ${formatRemainingTime(secondsRemaining)}`}
+                      </p>
+                    </div>
                   )}
                 </div>
                 {poll.description && (
@@ -125,7 +167,9 @@ export function PublicPolls() {
                   }}
                 >
                   <fieldset
-                    disabled={poll.has_voted || busyPoll === poll.id}
+                    disabled={
+                      poll.has_voted || busyPoll === poll.id || isExpired
+                    }
                     className="grid gap-3"
                   >
                     <legend className="sr-only">Alege o opțiune</legend>
@@ -192,7 +236,7 @@ export function PublicPolls() {
                       );
                     })}
                   </fieldset>
-                  {!poll.has_voted && (
+                  {!poll.has_voted && !isExpired && (
                     <button
                       type="submit"
                       disabled={!selected[poll.id] || busyPoll === poll.id}
@@ -200,6 +244,11 @@ export function PublicPolls() {
                     >
                       {busyPoll === poll.id ? "Se înregistrează..." : "Votează"}
                     </button>
+                  )}
+                  {!poll.has_voted && isExpired && (
+                    <p className="text-sm font-semibold text-alert-red">
+                      Timpul pentru vot s-a încheiat.
+                    </p>
                   )}
                   {poll.has_voted && (
                     <p className="text-sm text-status-success">
