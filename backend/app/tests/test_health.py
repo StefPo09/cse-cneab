@@ -47,6 +47,51 @@ def test_health_endpoint() -> None:
 
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
+    assert response.json()["database"] == "connected"
+
+    readiness = client.get("/api/v1/health/ready")
+    assert readiness.status_code == 200
+    assert readiness.json()["database"] == "connected"
+
+    liveness = client.get("/api/v1/health/live")
+    assert liveness.status_code == 200
+    assert liveness.json() == {"status": "ok"}
+
+
+def test_auth_rejects_untrusted_origins_and_allows_logout() -> None:
+    browser = TestClient(app)
+    payload = {
+        "username": "admin-test",
+        "password": "admin-test-password-123",
+    }
+    untrusted_origin = {"Origin": "https://untrusted.example"}
+
+    rejected_login = browser.post(
+        "/api/v1/auth/login",
+        json=payload,
+        headers=untrusted_origin,
+    )
+    assert rejected_login.status_code == 403
+    assert "set-cookie" not in rejected_login.headers
+    assert browser.post(
+        "/api/v1/auth/logout",
+        headers=untrusted_origin,
+    ).status_code == 403
+
+    logged_in = browser.post(
+        "/api/v1/auth/login",
+        json=payload,
+        headers={"Origin": "http://localhost:3000"},
+    )
+    assert logged_in.status_code == 200
+    assert browser.get("/api/v1/auth/me").status_code == 200
+
+    logged_out = browser.post(
+        "/api/v1/auth/logout",
+        headers={"Origin": "http://localhost:3000"},
+    )
+    assert logged_out.status_code == 204
+    assert browser.get("/api/v1/auth/me").status_code == 401
 
 
 def test_team_member_crud(login_client) -> None:
