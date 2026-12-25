@@ -90,6 +90,73 @@ def test_poll_create_and_vote(login_client) -> None:
     assert deleted.status_code == 204
 
 
+def test_poll_allows_one_vote_per_browser_and_hides_scheduled_polls(login_client) -> None:
+    from fastapi.testclient import TestClient
+
+    admin = login_client()
+    created = admin.post(
+        "/api/v1/polls",
+        json={
+            "question": "Sondaj cu vot unic",
+            "status": "open",
+            "options": [{"text": "Da"}, {"text": "Nu"}],
+        },
+    )
+    assert created.status_code == 201
+    poll = created.json()
+    option_id = poll["options"][0]["id"]
+
+    csrf_attempt = TestClient(app).post(
+        f"/api/v1/polls/{poll['id']}/options/{option_id}/vote",
+        headers={"Origin": "https://untrusted.example"},
+    )
+    assert csrf_attempt.status_code == 403
+
+    first_browser = TestClient(app)
+    first_vote = first_browser.post(
+        f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
+    )
+    assert first_vote.status_code == 200
+    assert first_vote.json()["has_voted"] is True
+    assert first_vote.json()["options"][0]["vote_count"] == 1
+    assert "HttpOnly" in first_vote.headers["set-cookie"]
+    assert first_browser.post(
+        f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
+    ).status_code == 409
+
+    second_browser = TestClient(app)
+    second_vote = second_browser.post(
+        f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
+    )
+    assert second_vote.status_code == 200
+    assert second_vote.json()["options"][0]["vote_count"] == 2
+    first_browser_polls = first_browser.get("/api/v1/polls").json()
+    assert next(item for item in first_browser_polls if item["id"] == poll["id"])[
+        "has_voted"
+    ] is True
+
+    scheduled = admin.post(
+        "/api/v1/polls",
+        json={
+            "question": "Sondaj programat",
+            "status": "open",
+            "opens_at": "2099-01-01T00:00:00Z",
+            "options": [{"text": "Mai târziu"}, {"text": "Acum"}],
+        },
+    )
+    assert scheduled.status_code == 201
+    assert scheduled.json()["id"] not in {
+        item["id"] for item in second_browser.get("/api/v1/polls").json()
+    }
+    assert second_browser.post(
+        f"/api/v1/polls/{scheduled.json()['id']}/options/"
+        f"{scheduled.json()['options'][0]['id']}/vote"
+    ).status_code == 409
+
+    assert admin.delete(f"/api/v1/polls/{poll['id']}").status_code == 204
+    assert admin.delete(f"/api/v1/polls/{scheduled.json()['id']}").status_code == 204
+
+
 def test_feedback_submission(login_client) -> None:
     response = client.post(
         "/api/v1/feedback",
@@ -108,6 +175,53 @@ def test_feedback_submission(login_client) -> None:
     admin = login_client()
     deleted = admin.delete(f"/api/v1/feedback/{response.json()['id']}")
     assert deleted.status_code == 204
+
+
+def test_documents_are_public_only_when_enabled(login_client) -> None:
+    admin = login_client()
+    public = admin.post(
+        "/api/v1/documents",
+        json={
+            "title": "Regulament public",
+            "category": "Regulamente",
+            "file_url": "https://example.org/regulament.pdf",
+            "file_name": "regulament.pdf",
+            "is_public": True,
+        },
+    )
+    private = admin.post(
+        "/api/v1/documents",
+        json={
+            "title": "Document intern",
+            "category": "Intern",
+            "file_url": "https://example.org/intern.pdf",
+            "is_public": False,
+        },
+    )
+    assert public.status_code == 201
+    assert private.status_code == 201
+
+    assert [item["id"] for item in client.get("/api/v1/documents").json()] == [
+        public.json()["id"]
+    ]
+    assert [
+        item["id"]
+        for item in client.get("/api/v1/documents?public_only=false").json()
+    ] == [public.json()["id"]]
+    assert len(admin.get("/api/v1/documents?public_only=false").json()) == 2
+    assert (
+        admin.post(
+            "/api/v1/documents",
+            json={
+                "title": "Link invalid",
+                "category": "Test",
+                "file_url": "javascript:alert(1)",
+            },
+        ).status_code
+        == 422
+    )
+    assert admin.delete(f"/api/v1/documents/{public.json()['id']}").status_code == 204
+    assert admin.delete(f"/api/v1/documents/{private.json()['id']}").status_code == 204
 
 
 def test_bex_members_are_listed_in_requested_order() -> None:

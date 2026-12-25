@@ -94,9 +94,14 @@ function formatDate(value: string) {
 }
 
 function toLocalDateTime(value: string) {
+  if (!value) return "";
   const date = new Date(value);
   const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
   return localDate.toISOString().slice(0, 16);
+}
+
+function localDateTimeToUtc(value: string) {
+  return value ? new Date(value).toISOString() : null;
 }
 
 function roleLabel(role: User["role"]) {
@@ -1284,12 +1289,20 @@ function AdminContentSection({
                 () =>
                   createPoll({
                     question: String(values.get("question") ?? "").trim(),
+                    description:
+                      String(values.get("description") ?? "").trim() || null,
                     options: String(values.get("options") ?? "")
                       .split("\n")
                       .map((text) => text.trim())
                       .filter(Boolean)
                       .map((text) => ({ text })),
                     status: values.get("is_open") === "on" ? "open" : "draft",
+                    opens_at: localDateTimeToUtc(
+                      String(values.get("opens_at") ?? ""),
+                    ),
+                    closes_at: localDateTimeToUtc(
+                      String(values.get("closes_at") ?? ""),
+                    ),
                   }),
                 "Sondajul a fost creat.",
               );
@@ -1299,8 +1312,17 @@ function AdminContentSection({
             <Field label="Întrebare">
               <input name="question" required maxLength={300} className="admin-input" />
             </Field>
+            <Field label="Descriere (opțional)">
+              <textarea name="description" rows={2} className="admin-input resize-y" />
+            </Field>
             <Field label="Opțiuni (una pe rând, minimum două)">
               <textarea name="options" required rows={4} className="admin-input resize-y" />
+            </Field>
+            <Field label="Deschide la (opțional)">
+              <input name="opens_at" type="datetime-local" className="admin-input" />
+            </Field>
+            <Field label="Închide la (opțional)">
+              <input name="closes_at" type="datetime-local" className="admin-input" />
             </Field>
             <label className="flex items-center gap-2 text-sm">
               <input name="is_open" type="checkbox" />
@@ -1331,6 +1353,12 @@ function AdminContentSection({
                           description:
                             String(values.get("description") ?? "") || null,
                           status: String(values.get("status") ?? "draft") as AdminPoll["status"],
+                          opens_at: localDateTimeToUtc(
+                            String(values.get("opens_at") ?? ""),
+                          ),
+                          closes_at: localDateTimeToUtc(
+                            String(values.get("closes_at") ?? ""),
+                          ),
                         }),
                       "Sondajul a fost actualizat.",
                     );
@@ -1363,6 +1391,22 @@ function AdminContentSection({
                       <option value="closed">Închis</option>
                       <option value="archived">Arhivat</option>
                     </select>
+                  </Field>
+                  <Field label="Deschide la (opțional)">
+                    <input
+                      name="opens_at"
+                      type="datetime-local"
+                      defaultValue={toLocalDateTime(poll.opens_at ?? "")}
+                      className="admin-input"
+                    />
+                  </Field>
+                  <Field label="Închide la (opțional)">
+                    <input
+                      name="closes_at"
+                      type="datetime-local"
+                      defaultValue={toLocalDateTime(poll.closes_at ?? "")}
+                      className="admin-input"
+                    />
                   </Field>
                   <p className="text-xs text-text-secondary">
                     Opțiuni și voturi:{" "}

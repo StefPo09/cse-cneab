@@ -36,15 +36,24 @@ export default function EventsPage() {
               </span>
             </span>
           </Link>
-          <nav aria-label="Navigare principală" className="flex gap-5 sm:gap-7">
+          <nav
+            aria-label="Navigare principală"
+            className="flex flex-wrap justify-center gap-x-4 gap-y-2 sm:gap-x-6"
+          >
             <Link className="site-nav-link" href="/">
               Acasă
             </Link>
             <Link className="site-nav-link" href="/echipa">
               Biroul Executiv
             </Link>
+            <Link className="site-nav-link" href="/sondaje">
+              Sondaje
+            </Link>
+            <Link className="site-nav-link" href="/documente">
+              Documente
+            </Link>
             <Link className="site-nav-link" href="/#trimite-idee">
-              Contact
+              Feedback
             </Link>
           </nav>
         </div>
@@ -79,8 +88,14 @@ export default function EventsPage() {
             <Link className="transition hover:text-white" href="/echipa">
               Biroul Executiv
             </Link>
+            <Link className="transition hover:text-white" href="/sondaje">
+              Sondaje
+            </Link>
+            <Link className="transition hover:text-white" href="/documente">
+              Documente
+            </Link>
             <Link className="transition hover:text-white" href="/#trimite-idee">
-              Contact
+              Feedback
             </Link>
           </nav>
         </div>
