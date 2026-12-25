@@ -68,7 +68,8 @@ export function PublicPolls() {
   return (
     <div>
       <p className="mx-auto mb-8 max-w-2xl text-center text-sm leading-6 text-text-secondary">
-        Votul este anonim și poate fi trimis o singură dată din același browser.
+        Votul este anonim și poate fi trimis o singură dată de pe aceeași adresă
+        IP.
       </p>
       {polls === null ? (
         <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-sm text-text-secondary">
@@ -188,7 +189,7 @@ export function PublicPolls() {
                   )}
                   {poll.has_voted && (
                     <p className="text-sm text-status-success">
-                      Ai votat deja din acest browser. Îți mulțumim!
+                      Ai votat deja de pe această adresă IP. Îți mulțumim!
                     </p>
                   )}
                   {message?.text && (

@@ -343,9 +343,7 @@ export function deleteAdminPoll(id: number): Promise<void> {
 }
 
 export function getOpenPolls(): Promise<AdminPoll[] | null> {
-  return getPublicItems<AdminPoll>("/api/v1/polls?limit=100", {
-    credentials: "include",
-  });
+  return getPublicItems<AdminPoll>("/api/v1/polls?limit=100");
 }
 
 export function voteOnPoll(
@@ -357,7 +355,6 @@ export function voteOnPoll(
     {
       method: "POST",
       cache: "no-store",
-      credentials: "include",
     },
   ).then(async (response) => {
     if (!response.ok) {

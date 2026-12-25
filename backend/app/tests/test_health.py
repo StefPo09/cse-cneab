@@ -82,7 +82,10 @@ def test_poll_create_and_vote(login_client) -> None:
     poll = created.json()
     option_id = poll["options"][0]["id"]
 
-    voted = client.post(f"/api/v1/polls/{poll['id']}/options/{option_id}/vote")
+    from fastapi.testclient import TestClient
+
+    voter = TestClient(app, client=("192.0.2.10", 5000))
+    voted = voter.post(f"/api/v1/polls/{poll['id']}/options/{option_id}/vote")
     assert voted.status_code == 200
     assert voted.json()["options"][0]["vote_count"] == 1
 
@@ -90,7 +93,7 @@ def test_poll_create_and_vote(login_client) -> None:
     assert deleted.status_code == 204
 
 
-def test_poll_allows_one_vote_per_browser_and_hides_scheduled_polls(login_client) -> None:
+def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> None:
     from fastapi.testclient import TestClient
 
     admin = login_client()
@@ -112,20 +115,21 @@ def test_poll_allows_one_vote_per_browser_and_hides_scheduled_polls(login_client
     )
     assert csrf_attempt.status_code == 403
 
-    first_browser = TestClient(app)
+    first_browser = TestClient(app, client=("192.0.2.20", 5000))
     first_vote = first_browser.post(
         f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
     )
     assert first_vote.status_code == 200
     assert first_vote.json()["has_voted"] is True
     assert first_vote.json()["options"][0]["vote_count"] == 1
-    assert "HttpOnly" in first_vote.headers["set-cookie"]
-    assert first_browser.post(
+
+    second_browser = TestClient(app, client=("192.0.2.20", 5001))
+    assert second_browser.post(
         f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
     ).status_code == 409
 
-    second_browser = TestClient(app)
-    second_vote = second_browser.post(
+    different_ip_browser = TestClient(app, client=("198.51.100.20", 5000))
+    second_vote = different_ip_browser.post(
         f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
     )
     assert second_vote.status_code == 200
@@ -146,9 +150,9 @@ def test_poll_allows_one_vote_per_browser_and_hides_scheduled_polls(login_client
     )
     assert scheduled.status_code == 201
     assert scheduled.json()["id"] not in {
-        item["id"] for item in second_browser.get("/api/v1/polls").json()
+        item["id"] for item in different_ip_browser.get("/api/v1/polls").json()
     }
-    assert second_browser.post(
+    assert different_ip_browser.post(
         f"/api/v1/polls/{scheduled.json()['id']}/options/"
         f"{scheduled.json()['options'][0]['id']}/vote"
     ).status_code == 409

@@ -1,8 +1,9 @@
 import hashlib
-import secrets
+import hmac
+import ipaddress
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,8 +22,6 @@ from app.models.poll import Poll, PollOption, PollVote
 from app.schemas.poll import PollCreate, PollResponse, PollUpdate
 
 router = APIRouter()
-POLL_VOTER_COOKIE = "cse_poll_voter"
-POLL_VOTER_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 
 def as_utc(value: datetime) -> datetime:
@@ -40,22 +39,46 @@ def poll_is_open(poll: Poll) -> bool:
     )
 
 
-def voter_hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
+def client_ip_hash(request: Request, *, required: bool = False) -> str | None:
+    client = request.client
+    secret = settings.auth_secret_key
+    if client is None or not secret or len(secret) < 32:
+        if required:
+            raise HTTPException(
+                status_code=503,
+                detail="Votarea nu este configurată complet pe server.",
+            )
+        return None
+    try:
+        address = ipaddress.ip_address(client.host)
+    except ValueError as error:
+        if required:
+            raise HTTPException(
+                status_code=503,
+                detail="Adresa IP a clientului nu a putut fi identificată.",
+            ) from error
+        return None
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    return hmac.new(
+        secret.encode(),
+        address.packed,
+        hashlib.sha256,
+    ).hexdigest()
 
 
 async def poll_response(
     poll: Poll,
     db: AsyncSession,
-    voter_token: str | None,
+    voter_ip_hash: str | None,
 ) -> PollResponse:
     response = PollResponse.model_validate(poll)
-    if voter_token:
+    if voter_ip_hash:
         vote = await db.scalar(
             select(PollVote.id)
             .where(
                 PollVote.poll_id == poll.id,
-                PollVote.voter_token_hash == voter_hash(voter_token),
+                PollVote.voter_ip_hash == voter_ip_hash,
             )
             .limit(1)
         )
@@ -78,10 +101,10 @@ async def list_polls(
     if user is None or user.role != "admin":
         statement = statement.where(Poll.status == "open")
     result = await db.execute(statement.limit(limit).offset(offset))
-    voter_token = request.cookies.get(POLL_VOTER_COOKIE) if request else None
+    voter_ip_hash = client_ip_hash(request)
     polls = list(result.scalars().all())
     return [
-        await poll_response(poll, db, voter_token)
+        await poll_response(poll, db, voter_ip_hash)
         for poll in polls
         if (user is not None and user.role == "admin") or poll_is_open(poll)
     ]
@@ -134,7 +157,7 @@ async def get_poll(
     return await poll_response(
         poll,
         db,
-        request.cookies.get(POLL_VOTER_COOKIE),
+        client_ip_hash(request),
     )
 
 
@@ -170,10 +193,12 @@ async def vote_on_poll(
     poll_id: int,
     option_id: int,
     request: Request,
-    response: Response,
     db: AsyncSession = Depends(get_db),
 ) -> PollResponse:
     validate_request_origin(request)
+    voter_ip_hash = client_ip_hash(request, required=True)
+    if voter_ip_hash is None:
+        raise HTTPException(status_code=503, detail="Adresa IP nu este disponibilă.")
     result = await db.execute(
         select(Poll).options(selectinload(Poll.options)).where(Poll.id == poll_id)
     )
@@ -186,18 +211,11 @@ async def vote_on_poll(
     if option is None or option.poll_id != poll_id:
         raise HTTPException(status_code=404, detail="Poll option not found")
 
-    voter_token = request.cookies.get(POLL_VOTER_COOKIE)
-    set_voter_cookie = (
-        voter_token is None or not 32 <= len(voter_token) <= 128
-    )
-    if set_voter_cookie:
-        voter_token = secrets.token_urlsafe(32)
-
     db.add(
         PollVote(
             poll_id=poll_id,
             option_id=option_id,
-            voter_token_hash=voter_hash(voter_token),
+            voter_ip_hash=voter_ip_hash,
         )
     )
     try:
@@ -207,13 +225,13 @@ async def vote_on_poll(
         existing_vote = await db.scalar(
             select(PollVote.id).where(
                 PollVote.poll_id == poll_id,
-                PollVote.voter_token_hash == voter_hash(voter_token),
+                PollVote.voter_ip_hash == voter_ip_hash,
             )
         )
         if existing_vote is not None:
             raise HTTPException(
                 status_code=409,
-                detail="Ai votat deja din acest browser.",
+                detail="Ai votat deja de pe această adresă IP.",
             ) from error
         raise
     await db.execute(
@@ -222,22 +240,11 @@ async def vote_on_poll(
         .values(vote_count=PollOption.vote_count + 1)
     )
     await db.commit()
-    if set_voter_cookie:
-        secure_cookie = settings.environment == "production"
-        response.set_cookie(
-            key=POLL_VOTER_COOKIE,
-            value=voter_token,
-            max_age=POLL_VOTER_COOKIE_MAX_AGE,
-            httponly=True,
-            secure=secure_cookie,
-            samesite="none" if secure_cookie else "lax",
-            path="/",
-        )
     result = await db.execute(
         select(Poll).options(selectinload(Poll.options)).where(Poll.id == poll_id)
     )
     updated_poll = result.scalar_one()
-    poll_result = await poll_response(updated_poll, db, voter_token)
+    poll_result = await poll_response(updated_poll, db, voter_ip_hash)
     return poll_result.model_copy(update={"has_voted": True})
 
 

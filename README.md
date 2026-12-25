@@ -72,8 +72,10 @@ participa la sondajele deschise din `/sondaje` și pot consulta documentele
 publice din `/documente`. Echipa gestionează feedback-ul, sondajele și
 documentele din panoul de administrare. Documentele publice folosesc linkuri
 HTTPS sau HTTP către fișiere găzduite. Votul este anonim și limitat la un vot
-per browser printr-un cookie HTTP-only; această limitare nu identifică o
-persoană și poate fi ocolită prin ștergerea cookie-urilor.
+per adresă IP. Baza de date păstrează un HMAC al adresei IP folosind cheia
+`AUTH_SECRET_KEY`, nu adresa brută; persoanele care folosesc aceeași rețea
+publică partajează limita de vot. În cazul unui reverse proxy, configurează
+Uvicorn să accepte antetele proxy numai de la adrese proxy de încredere.
 
 ### Notificări prin e-mail
 
