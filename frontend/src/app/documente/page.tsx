@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Documente | CȘE CNEAB",
   description:
     "Documente și resurse publice ale Consiliului Școlar al Elevilor CNEAB.",
+  alternates: { canonical: "/documente" },
 };
 
 export default function DocumentsPage() {

@@ -65,11 +65,13 @@ export type Post = {
   title: string;
   excerpt: string | null;
   slug: string;
+  post_type: "news" | "impact";
   cover_image_url: string | null;
   published_at: string | null;
   created_at: string;
   content: string;
   status: "draft" | "published" | "archived";
+  updated_at: string;
 };
 
 export type Event = {
@@ -81,6 +83,7 @@ export type Event = {
   starts_at: string;
   ends_at: string | null;
   cover_image_url: string | null;
+  updated_at: string;
   status?: string;
 };
 
@@ -112,6 +115,7 @@ export type TeamMember = {
   photo_url: string | null;
   display_order: number;
   is_active: boolean;
+  updated_at: string;
 };
 
 export type PostInput = {
@@ -119,6 +123,7 @@ export type PostInput = {
   slug: string;
   excerpt?: string | null;
   content: string;
+  post_type: Post["post_type"];
   status: "draft" | "published" | "archived";
   cover_image_url?: string | null;
   published_at?: string | null;
@@ -438,11 +443,21 @@ async function getPublicItems<T>(
 }
 
 export function getLatestPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>("/api/v1/posts?status=published&limit=3");
+  return getPublicItems<Post>(
+    "/api/v1/posts?status=published&type=news&limit=3",
+  );
 }
 
 export function getPublishedPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>("/api/v1/posts?status=published&limit=100");
+  return getPublicItems<Post>(
+    "/api/v1/posts?status=published&type=news&limit=100",
+  );
+}
+
+export function getPublishedImpactPosts(): Promise<Post[] | null> {
+  return getPublicItems<Post>(
+    "/api/v1/posts?status=published&type=impact&limit=100",
+  );
 }
 
 export function getPublishedEvents(): Promise<Event[] | null> {

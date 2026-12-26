@@ -14,6 +14,12 @@ class Post(Base):
     slug: Mapped[str] = mapped_column(String(220), unique=True, index=True, nullable=False)
     excerpt: Mapped[str | None] = mapped_column(String(500), nullable=True)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    post_type: Mapped[str] = mapped_column(
+        String(20),
+        default="news",
+        server_default="news",
+        nullable=False,
+    )
     status: Mapped[str] = mapped_column(String(20), default="draft", index=True, nullable=False)
     cover_image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -49,3 +49,36 @@ def test_all_migrations_apply_cleanly_to_a_new_database(
         "notifications",
     }.issubset(tables)
     assert "CȘE CNEAB" in description
+
+
+def test_post_type_migration_preserves_existing_articles(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    database = tmp_path / "existing_posts.sqlite3"
+    monkeypatch.setattr(
+        settings,
+        "database_url",
+        f"sqlite+aiosqlite:///{database.as_posix()}",
+    )
+    backend_dir = Path(__file__).resolve().parents[2]
+    alembic_config = Config(str(backend_dir / "alembic.ini"))
+
+    command.upgrade(alembic_config, "46a1c8d7e209")
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            """
+            INSERT INTO posts (title, slug, excerpt, content, status)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            ("Existing news", "existing-news", "Saved excerpt", "Saved content", "published"),
+        )
+
+    command.upgrade(alembic_config, "head")
+    with sqlite3.connect(database) as connection:
+        existing_post = connection.execute(
+            "SELECT title, post_type, excerpt, content FROM posts WHERE slug = ?",
+            ("existing-news",),
+        ).fetchone()
+
+    assert existing_post == ("Existing news", "news", "Saved excerpt", "Saved content")

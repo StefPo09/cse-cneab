@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AddToCalendar } from "@/components/add-to-calendar";
 import { getPublishedEventBySlug } from "@/lib/server/events";
 
 type EventPageProps = {
@@ -30,6 +31,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    alternates: { canonical: `/evenimente/${slug}` },
     openGraph: {
       type: "article",
       title,
@@ -124,6 +126,7 @@ export default async function EventPage({ params }: EventPageProps) {
         <div className="mt-8 whitespace-pre-line text-[15px] leading-8 text-text-primary">
           {event.description}
         </div>
+        <AddToCalendar event={event} />
         <Link
           href="/evenimente"
           className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"

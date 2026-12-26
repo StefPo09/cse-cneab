@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+
+import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
+import { WebVitals } from "@/components/web-vitals";
+import { absoluteSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,8 +17,20 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(absoluteSiteUrl("/")),
   title: "CȘE CNEAB",
   description: "Consiliul Școlar al Elevilor - Colegiul Național Economic „Andrei Bârseanu” Brașov",
+  alternates: { canonical: "/" },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "CȘE CNEAB",
+  },
+  openGraph: {
+    siteName: "CȘE CNEAB",
+    locale: "ro_RO",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -23,7 +39,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="ro"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <PwaInstallPrompt />
+        <WebVitals />
+        {children}
+      </body>
     </html>
   );
 }
