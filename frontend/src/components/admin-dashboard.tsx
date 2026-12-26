@@ -77,6 +77,17 @@ const statusLabels: Record<Feedback["status"], string> = {
   archived: "Arhivată",
 };
 
+async function getDashboardFeedback(): Promise<Feedback[]> {
+  const [complaints, allFeedback] = await Promise.all([
+    getFeedback("sesizare"),
+    getFeedback(),
+  ]);
+  return [
+    ...complaints,
+    ...allFeedback.filter((item) => item.category !== "sesizare"),
+  ];
+}
+
 function slugify(value: string) {
   return value
     .normalize("NFD")
@@ -135,7 +146,7 @@ export function AdminDashboard() {
     ] =
       await Promise.all([
         getStaffNotifications(),
-        getFeedback(),
+        getDashboardFeedback(),
         getAdminEvents(),
         getAdminTeamMembers(),
         getTeamPresentation(),
@@ -197,15 +208,15 @@ export function AdminDashboard() {
   useEffect(() => {
     if (!user) return;
     const interval = window.setInterval(() => {
-      getStaffNotifications()
-        .then((notifications) =>
-          setData((current) => ({ ...current, notifications })),
+      Promise.all([getStaffNotifications(), getDashboardFeedback()])
+        .then(([notifications, feedback]) =>
+          setData((current) => ({ ...current, notifications, feedback })),
         )
-        .catch((notificationError: unknown) => {
+        .catch((refreshError: unknown) => {
           setError(
-            notificationError instanceof Error
-              ? notificationError.message
-              : "Nu am putut actualiza notificările.",
+            refreshError instanceof Error
+              ? refreshError.message
+              : "Nu am putut actualiza notificările și sesizările.",
           );
         });
     }, 30000);
@@ -293,6 +304,120 @@ export function AdminDashboard() {
   const canManagePresentation = isAdmin || user.role === "president";
   const ownMember = data.members.find((member) => member.id === user.member_id);
   const unreadCount = data.notifications.filter((item) => !item.read_at).length;
+  const complaints = data.feedback.filter((item) => item.category === "sesizare");
+  const ideas = data.feedback.filter((item) => item.category !== "sesizare");
+
+  const renderFeedbackSection = (
+    id: "sesizari" | "propuneri",
+    title: string,
+    eyebrow: string,
+    entries: Feedback[],
+    emptyMessage: string,
+    isComplaint: boolean,
+  ) => (
+    <section id={id} className="admin-panel scroll-mt-6 p-5 sm:p-7">
+      <SectionTitle
+        eyebrow={eyebrow}
+        title={title}
+        count={entries.filter((item) => item.status === "new").length}
+      />
+      {entries.length === 0 ? (
+        <p className="mt-5 text-sm text-text-secondary">{emptyMessage}</p>
+      ) : (
+        <div className="mt-5 grid gap-4">
+          {entries.map((item) => (
+            <article
+              key={item.id}
+              className={`border bg-bg-page p-4 sm:p-5 ${
+                isComplaint
+                  ? "border-alert-red/40"
+                  : "border-border-subtle"
+              }`}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p
+                    className={`text-xs font-bold uppercase tracking-wide ${
+                      isComplaint ? "text-alert-red" : "text-brand-emerald"
+                    }`}
+                  >
+                    {isComplaint ? "Sesizare · importantă" : item.category}
+                  </p>
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text-primary">
+                    {item.message}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-text-secondary">
+                    <span>{item.name || "Mesaj anonim"}</span>
+                    {item.email && (
+                      <a
+                        href={`mailto:${item.email}`}
+                        className="underline underline-offset-2"
+                      >
+                        {item.email}
+                      </a>
+                    )}
+                    {item.phone && (
+                      <a
+                        href={`tel:${item.phone.replace(/[^\d+]/g, "")}`}
+                        className="underline underline-offset-2"
+                      >
+                        {item.phone}
+                      </a>
+                    )}
+                    <time>{formatDate(item.created_at)}</time>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="sr-only" htmlFor={`feedback-${item.id}`}>
+                    Statusul {isComplaint ? "sesizării" : "ideii"}
+                  </label>
+                  <select
+                    id={`feedback-${item.id}`}
+                    value={item.status}
+                    disabled={busy}
+                    onChange={(event) =>
+                      void runAction(
+                        () =>
+                          updateFeedback(
+                            item.id,
+                            event.target.value as Feedback["status"],
+                          ),
+                        `Statusul ${isComplaint ? "sesizării" : "ideii"} a fost actualizat.`,
+                      )
+                    }
+                    className="border border-border-subtle bg-bg-surface px-3 py-2 text-sm"
+                  >
+                    {Object.entries(statusLabels).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        if (window.confirm("Ștergi definitiv acest mesaj?")) {
+                          void runAction(
+                            () => deleteFeedback(item.id),
+                            "Mesajul a fost șters.",
+                          );
+                        }
+                      }}
+                      className="px-2 py-2 text-sm font-semibold text-alert-red hover:bg-alert-red/5 disabled:opacity-50"
+                    >
+                      Șterge
+                    </button>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <main className="min-h-screen bg-bg-page text-text-primary">
@@ -342,7 +467,10 @@ export function AdminDashboard() {
               )}
             </a>
             <a className="admin-nav-link" href="#sesizari">
-              Sesizări și propuneri
+              Sesizări
+            </a>
+            <a className="admin-nav-link" href="#propuneri">
+              Cutia cu idei
             </a>
             {canCreateEvents && (
               <a className="admin-nav-link" href="#evenimente">
@@ -404,21 +532,34 @@ export function AdminDashboard() {
                 {data.notifications.map((notification) => (
                   <article
                     key={notification.id}
-                    className={`flex flex-wrap items-start justify-between gap-4 py-4 first:pt-0 last:pb-0 ${
-                      notification.read_at ? "opacity-70" : ""
-                    }`}
+                    className={`flex flex-wrap items-start justify-between gap-4 border-l-4 py-4 pl-3 first:pt-0 last:pb-0 ${
+                      notification.priority === "important"
+                        ? "border-alert-red bg-alert-red/5"
+                        : "border-transparent"
+                    } ${notification.read_at ? "opacity-70" : ""}`}
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-brand-navy">
+                      <p
+                        className={`font-semibold ${
+                          notification.priority === "important"
+                            ? "text-alert-red"
+                            : "text-brand-navy"
+                        }`}
+                      >
                         {notification.href ? (
                           <Link
                             href={notification.href}
-                            className="transition hover:text-brand-emerald"
+                            className="transition hover:underline"
                           >
                             {notification.title}
                           </Link>
                         ) : (
                           notification.title
+                        )}
+                        {notification.priority === "important" && (
+                          <span className="ml-2 rounded-sm bg-alert-red px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                            Importantă
+                          </span>
                         )}
                         {!notification.read_at && (
                           <span className="ml-2 inline-block size-2 rounded-full bg-brand-emerald align-middle" />
@@ -452,90 +593,22 @@ export function AdminDashboard() {
             )}
           </section>
 
-          <section
-            id="sesizari"
-            className="admin-panel scroll-mt-6 p-5 sm:p-7"
-          >
-            <SectionTitle
-              eyebrow="Mesaje trimise de elevi"
-              title="Sesizări și propuneri"
-              count={data.feedback.filter((item) => item.status === "new").length}
-            />
-            {data.feedback.length === 0 ? (
-              <p className="mt-5 text-sm text-text-secondary">
-                Nu există sesizări sau propuneri momentan.
-              </p>
-            ) : (
-              <div className="mt-5 grid gap-4">
-                {data.feedback.map((item) => (
-                  <article
-                    key={item.id}
-                    className="border border-border-subtle bg-bg-page p-4 sm:p-5"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wide text-brand-emerald">
-                          {item.category}
-                        </p>
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-text-primary">
-                          {item.message}
-                        </p>
-                        <p className="mt-3 text-xs text-text-secondary">
-                          {[item.name, item.email].filter(Boolean).join(" · ") ||
-                            "Mesaj anonim"}{" "}
-                          · {formatDate(item.created_at)}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <label className="sr-only" htmlFor={`feedback-${item.id}`}>
-                          Statusul sesizării
-                        </label>
-                        <select
-                          id={`feedback-${item.id}`}
-                          value={item.status}
-                          disabled={busy}
-                          onChange={(event) =>
-                            void runAction(
-                              () =>
-                                updateFeedback(
-                                  item.id,
-                                  event.target.value as Feedback["status"],
-                                ),
-                              "Statusul sesizării a fost actualizat.",
-                            )
-                          }
-                          className="border border-border-subtle bg-bg-surface px-3 py-2 text-sm"
-                        >
-                          {Object.entries(statusLabels).map(([value, label]) => (
-                            <option key={value} value={value}>
-                              {label}
-                            </option>
-                          ))}
-                        </select>
-                        {isAdmin && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => {
-                              if (window.confirm("Ștergi definitiv acest mesaj?")) {
-                                void runAction(
-                                  () => deleteFeedback(item.id),
-                                  "Mesajul a fost șters.",
-                                );
-                              }
-                            }}
-                            className="px-2 py-2 text-sm font-semibold text-alert-red hover:bg-alert-red/5 disabled:opacity-50"
-                          >
-                            Șterge
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </section>
+          {renderFeedbackSection(
+            "sesizari",
+            "Sesizări",
+            "Necesită atenție",
+            complaints,
+            "Nu există sesizări momentan.",
+            true,
+          )}
+          {renderFeedbackSection(
+            "propuneri",
+            "Cutia cu idei",
+            "Idei și propuneri",
+            ideas,
+            "Cutia cu idei este goală momentan.",
+            false,
+          )}
 
           {canCreateEvents && (
             <section

@@ -1,5 +1,6 @@
 import { CommunityFeed } from "@/components/community-feed";
 import { FeedbackForm } from "@/components/feedback-form";
+import { ComplaintForm } from "@/components/complaint-form";
 import { TeamGrid } from "@/components/team-grid";
 import Image from "next/image";
 import Link from "next/link";
@@ -107,6 +108,12 @@ export default function Home() {
             className="rounded-sm bg-brand-emerald px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-navy"
           >
             Trimite o idee <span aria-hidden="true">↗</span>
+          </a>
+          <a
+            href="#trimite-sesizare"
+            className="rounded-sm border border-alert-red px-4 py-2.5 text-sm font-semibold text-alert-red transition hover:bg-alert-red hover:text-white"
+          >
+            Trimite o sesizare <span aria-hidden="true">↗</span>
           </a>
 
           <nav
@@ -296,6 +303,28 @@ export default function Home() {
             </p>
           </div>
           <FeedbackForm />
+        </div>
+      </section>
+
+      <section
+        id="trimite-sesizare"
+        className="scroll-mt-6 bg-bg-page px-5 py-16 md:py-20"
+      >
+        <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+          <div className="pt-2">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-alert-red">
+              Canal separat de Cutia cu idei
+            </p>
+            <h2 className="mt-3 font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
+              Ai o sesizare?
+            </h2>
+            <p className="mt-4 max-w-md text-[15px] leading-7 text-text-secondary">
+              Trimite-ne detaliile și datele tale de contact. Administratorul
+              și Biroul Executiv vor putea analiza sesizarea și actualiza
+              stadiul ei.
+            </p>
+          </div>
+          <ComplaintForm />
         </div>
       </section>
 

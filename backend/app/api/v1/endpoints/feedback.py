@@ -38,11 +38,21 @@ async def create_feedback(
 ) -> Feedback:
     feedback = Feedback(**payload.model_dump())
     db.add(feedback)
+    is_complaint = feedback.category == "sesizare"
     recipients = add_staff_notifications(
         db,
-        title="Sesizare nouă",
-        message=f"A fost trimis un mesaj nou la categoria „{feedback.category}”.",
-        href="/admin#sesizari",
+        title=(
+            "IMPORTANTĂ · Sesizare nouă"
+            if is_complaint
+            else "Idee nouă"
+        ),
+        message=(
+            "A fost trimisă o sesizare care necesită atenție."
+            if is_complaint
+            else f"A fost trimisă o idee nouă la categoria „{feedback.category}”."
+        ),
+        href="/admin#sesizari" if is_complaint else "/admin#propuneri",
+        priority="important" if is_complaint else "normal",
     )
     await db.commit()
     await db.refresh(feedback)
