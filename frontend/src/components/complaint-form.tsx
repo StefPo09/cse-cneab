@@ -70,9 +70,9 @@ export function ComplaintForm() {
           Trimite o sesizare
         </h3>
         <p className="mt-2 text-sm leading-6 text-text-secondary">
-          Sesizarea ajunge separat de Cutia cu idei la administrator și Biroul
-          Executiv. Datele de contact sunt vizibile doar echipei din panoul
-          securizat și sunt folosite pentru a lua legătura cu tine.
+          Sesizarea ta ajunge cu prioritate la Consiliul Elevilor. Biroul
+          Executiv va folosi datele tale de contact pentru a lua legătura cu
+          tine.
         </p>
       </div>
 
