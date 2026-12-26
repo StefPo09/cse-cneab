@@ -1,11 +1,14 @@
+import sqlite3
+
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.engine import make_url
 
 from app.core.config import settings
 from app.main import app
 
 
-client = TestClient(app)
+client = TestClient(app, client=("127.0.0.1", 5000))
 
 
 @pytest.fixture(autouse=True)
@@ -26,12 +29,16 @@ def configure_test_auth(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, f"bex_{index}_username", username)
         monkeypatch.setattr(settings, f"bex_{index}_password", f"bex-test-password-{index}-long")
         monkeypatch.setattr(settings, f"bex_{index}_name", name)
+    database_path = make_url(settings.database_url).database
+    assert database_path is not None
+    with sqlite3.connect(database_path) as connection:
+        connection.execute("DELETE FROM feedback_rate_limits")
 
 
 @pytest.fixture
 def login_client():
     def login(username: str = "admin-test", password: str = "admin-test-password-123"):
-        authenticated = TestClient(app)
+        authenticated = TestClient(app, client=("127.0.0.1", 5000))
         response = authenticated.post(
             "/api/v1/auth/login",
             json={"username": username, "password": password},
@@ -59,7 +66,7 @@ def test_health_endpoint() -> None:
 
 
 def test_auth_rejects_untrusted_origins_and_allows_logout() -> None:
-    browser = TestClient(app)
+    browser = TestClient(app, client=("127.0.0.1", 5000))
     payload = {
         "username": "admin-test",
         "password": "admin-test-password-123",
@@ -92,6 +99,82 @@ def test_auth_rejects_untrusted_origins_and_allows_logout() -> None:
     )
     assert logged_out.status_code == 204
     assert browser.get("/api/v1/auth/me").status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("username", "password", "expected_role"),
+    (
+        ("admin-test", "admin-test-password-123", "admin"),
+        ("president-test", "bex-test-password-1-long", "president"),
+        ("vice1-test", "bex-test-password-2-long", "vice_president"),
+        ("vice2-test", "bex-test-password-3-long", "vice_president"),
+        ("vice3-test", "bex-test-password-4-long", "vice_president"),
+        ("secretary-test", "bex-test-password-5-long", "secretary"),
+    ),
+)
+def test_all_six_accounts_can_login_and_logout(
+    username: str,
+    password: str,
+    expected_role: str,
+) -> None:
+    browser = TestClient(app, client=("127.0.0.1", 5000))
+    logged_in = browser.post(
+        "/api/v1/auth/login",
+        json={"username": username, "password": password},
+    )
+    assert logged_in.status_code == 200
+    assert logged_in.json()["role"] == expected_role
+    assert browser.get("/api/v1/auth/me").json()["username"] == username
+
+    logged_out = browser.post("/api/v1/auth/logout")
+    assert logged_out.status_code == 204
+    assert "cse_admin_session=" in logged_out.headers["set-cookie"]
+    assert browser.get("/api/v1/auth/me").status_code == 401
+
+
+def test_login_attempt_limit_blocks_then_resets_after_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from app.api.v1.endpoints import auth as auth_endpoint
+
+    frozen_now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(auth_endpoint, "MAX_LOGIN_FAILURES", 2)
+    monkeypatch.setattr(auth_endpoint, "LOGIN_LOCKOUT", timedelta(seconds=60))
+    monkeypatch.setattr(auth_endpoint, "_utc_now", lambda: frozen_now)
+
+    browser = TestClient(app, client=("192.0.2.99", 5000))
+    for _ in range(2):
+        failed = browser.post(
+            "/api/v1/auth/login",
+            json={"username": "admin-test", "password": "wrong-password"},
+        )
+        assert failed.status_code == 401
+
+    blocked = browser.post(
+        "/api/v1/auth/login",
+        json={"username": "admin-test", "password": "admin-test-password-123"},
+    )
+    assert blocked.status_code == 429
+    assert blocked.headers["retry-after"] == "60"
+
+    monkeypatch.setattr(
+        auth_endpoint,
+        "_utc_now",
+        lambda: frozen_now + timedelta(seconds=61),
+    )
+    logged_in = browser.post(
+        "/api/v1/auth/login",
+        json={"username": "admin-test", "password": "admin-test-password-123"},
+    )
+    assert logged_in.status_code == 200
+
+    next_failure = browser.post(
+        "/api/v1/auth/login",
+        json={"username": "admin-test", "password": "wrong-password"},
+    )
+    assert next_failure.status_code == 401
 
 
 def test_team_member_crud(login_client) -> None:
@@ -154,6 +237,8 @@ def test_bex_roles_can_create_polls_and_view_vote_totals(login_client) -> None:
     bex_accounts = (
         ("president-test", "bex-test-password-1-long"),
         ("vice1-test", "bex-test-password-2-long"),
+        ("vice2-test", "bex-test-password-3-long"),
+        ("vice3-test", "bex-test-password-4-long"),
         ("secretary-test", "bex-test-password-5-long"),
     )
 
@@ -170,6 +255,14 @@ def test_bex_roles_can_create_polls_and_view_vote_totals(login_client) -> None:
         assert created.status_code == 201
         poll = created.json()
         selected_option = poll["options"][0]["id"]
+        assert manager.post(
+            "/api/v1/documents",
+            json={
+                "title": "Document nepermis",
+                "category": "Test",
+                "file_url": "https://example.org/document.pdf",
+            },
+        ).status_code == 403
 
         voter = TestClient(app, client=(f"203.0.113.{index}", 5000))
         voted = voter.post(
@@ -307,10 +400,56 @@ def test_feedback_submission(login_client) -> None:
     assert response.status_code == 201
     assert response.json()["status"] == "new"
     assert response.json()["category"] == "activitati"
+    assert client.get(f"/api/v1/feedback/{response.json()['id']}").status_code == 401
+
+    president = login_client("president-test", "bex-test-password-1-long")
+    rejected = president.patch(
+        f"/api/v1/feedback/{response.json()['id']}",
+        json={"status": "rejected"},
+    )
+    assert rejected.status_code == 200
+    assert rejected.json()["status"] == "rejected"
 
     admin = login_client()
     deleted = admin.delete(f"/api/v1/feedback/{response.json()['id']}")
     assert deleted.status_code == 204
+
+
+def test_feedback_rate_limit_stores_only_a_hash_and_expires(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from app.api.v1.endpoints import feedback as feedback_endpoint
+
+    frozen_now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(feedback_endpoint, "_utc_now", lambda: frozen_now)
+    browser = TestClient(app, client=("192.0.2.55", 5000))
+    payload = {"category": "propunere", "message": "O idee pentru școală."}
+
+    for _ in range(5):
+        assert browser.post("/api/v1/feedback", json=payload).status_code == 201
+
+    blocked = browser.post("/api/v1/feedback", json=payload)
+    assert blocked.status_code == 429
+    assert blocked.headers["retry-after"] == "900"
+    assert browser.post("/api/v1/feedback", json=payload).status_code == 429
+
+    database_path = make_url(settings.database_url).database
+    assert database_path is not None
+    with sqlite3.connect(database_path) as connection:
+        stored_hash = connection.execute(
+            "SELECT client_ip_hash FROM feedback_rate_limits"
+        ).fetchone()[0]
+    assert stored_hash != "192.0.2.55"
+    assert len(stored_hash) == 64
+
+    monkeypatch.setattr(
+        feedback_endpoint,
+        "_utc_now",
+        lambda: frozen_now + timedelta(minutes=16),
+    )
+    assert browser.post("/api/v1/feedback", json=payload).status_code == 201
 
 
 def test_complaints_require_contact_and_are_managed_separately(login_client) -> None:
@@ -356,6 +495,7 @@ def test_complaints_require_contact_and_are_managed_separately(login_client) -> 
     assert submitted.json()["phone"] == "+40 721 234 567"
     assert submitted.json()["email"] is None
     assert client.get("/api/v1/feedback").status_code == 401
+    assert client.get(f"/api/v1/feedback/{submitted.json()['id']}").status_code == 401
 
     president = login_client("president-test", "bex-test-password-1-long")
     admin = login_client()

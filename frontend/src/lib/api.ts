@@ -22,7 +22,7 @@ export type Feedback = {
   phone: string | null;
   category: string;
   message: string;
-  status: "new" | "reviewed" | "resolved" | "archived";
+  status: "new" | "reviewed" | "resolved" | "archived" | "rejected";
   created_at: string;
 };
 

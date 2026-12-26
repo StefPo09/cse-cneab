@@ -70,6 +70,9 @@ frontend-ului; loginul și logoutul resping cererile cu o origine neautorizată.
 Dacă numele membrilor se schimbă, actualizează și variabila
 corespunzătoare `BEX_N_NAME`; repornește backend-ul după orice modificare a
 conturilor sau a cheii de sesiune.
+După cinci parole greșite de la aceeași adresă într-un interval de 15 minute,
+loginul acelei adrese este blocat timp de 15 minute. Backendul păstrează doar
+un HMAC al adresei clientului pentru această limitare, nu adresa brută.
 
 Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
 statusul sesizărilor, își pot edita propria biografie, iar președintele și
@@ -89,6 +92,14 @@ per adresă IP. Baza de date păstrează un HMAC al adresei IP folosind cheia
 `AUTH_SECRET_KEY`, nu adresa brută; persoanele care folosesc aceeași rețea
 publică partajează limita de vot. În cazul unui reverse proxy, configurează
 Uvicorn să accepte antetele proxy numai de la adrese proxy de încredere.
+
+Formularele de feedback acceptă cel mult cinci trimiteri valide per adresă IP
+în 15 minute; la depășire blochează trimiterea timp de 15 minute și răspund cu
+HTTP 429 și `Retry-After`. Baza păstrează doar un HMAC al IP-ului, nu adresa
+brută. Administratorul și membrii BEx autentificați pot vedea mesajele și
+datele de contact; accesul public la lista și la detaliile feedbackului este
+interzis. În panoul securizat, mesajele pot fi marcate „Nepotrivită / spam”
+pentru moderare.
 
 ### Notificări prin e-mail
 
@@ -121,20 +132,74 @@ Apoi setează în `backend/.env`:
 DATABASE_URL=postgresql+asyncpg://cse:cse_password@localhost:5432/cse_cneab
 ```
 
+## Backup și restaurare
+
+Din `backend/`, creează o copie verificată a bazei de date:
+
+```bash
+uv run python -m app.core.database_backup backup
+```
+
+SQLite este copiat prin API-ul său de backup online; PostgreSQL folosește
+`pg_dump` în format custom și verifică arhiva cu `pg_restore --list`. Pentru
+PostgreSQL, instalează și pune `pg_dump`/`pg_restore` în `PATH`. Backup-urile
+generate au prefixul `cse_cneab_`; fișierele mai vechi decât
+`BACKUP_RETENTION_DAYS` (implicit 30) sunt eliminate la următoarea rulare.
+`BACKUP_DIR` poate indica un volum protejat, preferabil separat de serverul
+aplicației. Pe Linux directoarele noi și fișierele create primesc permisiunile
+`0700`/`0600`; pentru un director existent sau pe Windows configurează ACL-uri
+restrictive. Backup-urile includ
+sesizări și date de contact, deci nu le publica și păstrează o copie criptată
+în afara hostului.
+
+Verifică o arhivă sau restaureaz-o în SQLite într-un fișier nou:
+
+```bash
+uv run python -m app.core.database_backup verify /cale/catre/cse_cneab_....sqlite3
+uv run python -m app.core.database_backup restore /cale/catre/cse_cneab_....sqlite3
+```
+
+Înainte de `restore`, setează `RESTORE_DATABASE_URL` în `backend/.env` către o
+bază separată. Restaurarea SQLite refuză să suprascrie un fișier existent;
+pentru PostgreSQL, creează manual o bază goală și configurează URL-ul ei.
+Restaurarea PostgreSQL nu șterge și nu curăță obiecte existente. Comanda de
+backup trebuie programată la nivel de host; de exemplu, cron zilnic la 02:00:
+
+```cron
+0 2 * * * cd /cale/catre/cse-cneab/backend && /cale/catre/uv run python -m app.core.database_backup backup
+```
+
+Pe Windows, creează o activitate zilnică în Task Scheduler cu programul
+`uv.exe`, argumentele `run python -m app.core.database_backup backup` și
+directorul de pornire `backend/`. Programarea nu este activată de repository.
+Testele exercită backupul/restaurarea SQLite și aplică toate migrările pe o
+bază temporară, apoi verifică schema față de modelele:
+
+```bash
+uv run pytest -q
+```
+
 ## Deployment
 
 Frontendul Next.js este servit în production pe `0.0.0.0:3005` prin
 `npm run start`; `npm run dev` păstrează portul local 3000. Construiește din
-`frontend/` cu `npm run build`. Setează `BACKEND_URL` pentru adresa la care
-procesul Next.js poate accesa FastAPI (implicit `http://127.0.0.1:8000`).
+`frontend/` cu `npm run build`. Setează `BACKEND_URL` înainte de build pentru
+adresa la care procesul Next.js poate accesa FastAPI (implicit
+`http://127.0.0.1:8000`, valabil când ambele procese rulează pe același host).
 API-ul browserului folosește căi relative `/api/v1/*`, iar Next.js le
 proxy-uiește către backend. Înainte de build, instalează dependențele cu
 `npm ci`.
 
-Pe backend configurează `ENVIRONMENT=production`,
+În `backend/.env`, configurează `ENVIRONMENT=production`,
+`BACKEND_HOST=127.0.0.1`, `BACKEND_PORT=8000`,
 `CORS_ORIGINS=["https://cse-cneab.adv.ro"]` și
-`FRONTEND_URL=https://cse-cneab.adv.ro` în `backend/.env`. Păstrează TLS la
-proxy-ul sau platforma existentă.
+`FRONTEND_URL=https://cse-cneab.adv.ro`. `run.py` dezactivează reîncărcarea
+automată în production. Dacă frontendul și backendul rulează în containere sau
+pe hosturi diferite, setează `BACKEND_HOST` la o interfață de ascultare
+accesibilă frontendului (de obicei `0.0.0.0` în container) și `BACKEND_URL` la
+adresa API-ului accesibilă procesului Next.js. Nu expune API-ul direct public
+dacă traficul trebuie să treacă prin frontend/proxy. Păstrează TLS la proxy-ul
+sau platforma existentă.
 
 Nu există configurație de reverse proxy sau process manager în repository.
 Adaugă o regulă/vhost separată doar pentru `cse-cneab.adv.ro`, cu destinația

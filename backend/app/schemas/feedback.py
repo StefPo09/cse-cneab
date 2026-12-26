@@ -36,7 +36,7 @@ class FeedbackCreate(BaseModel):
 
 
 class FeedbackUpdate(BaseModel):
-    status: str = Field(pattern=r"^(new|reviewed|resolved|archived)$")
+    status: str = Field(pattern=r"^(new|reviewed|resolved|archived|rejected)$")
 
 
 class FeedbackResponse(BaseModel):

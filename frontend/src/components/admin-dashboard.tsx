@@ -75,6 +75,7 @@ const statusLabels: Record<Feedback["status"], string> = {
   reviewed: "În analiză",
   resolved: "Rezolvată",
   archived: "Arhivată",
+  rejected: "Nepotrivită / spam",
 };
 
 async function getDashboardFeedback(): Promise<Feedback[]> {
@@ -102,6 +103,10 @@ function formatDate(value: string) {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
+}
+
+function getRequestError(error: unknown) {
+  return error instanceof Error ? error.message : "Eroare necunoscută.";
 }
 
 function toLocalDateTime(value: string) {
@@ -134,6 +139,16 @@ export function AdminDashboard() {
   const [notice, setNotice] = useState("");
 
   const loadData = useCallback(async () => {
+    const results = await Promise.allSettled([
+      getStaffNotifications(),
+      getDashboardFeedback(),
+      getAdminEvents(),
+      getAdminTeamMembers(),
+      getTeamPresentation(),
+      getAdminPosts(),
+      getAdminDocuments(),
+      getAdminPolls(),
+    ]);
     const [
       notifications,
       feedback,
@@ -143,27 +158,53 @@ export function AdminDashboard() {
       posts,
       documents,
       polls,
-    ] =
-      await Promise.all([
-        getStaffNotifications(),
-        getDashboardFeedback(),
-        getAdminEvents(),
-        getAdminTeamMembers(),
-        getTeamPresentation(),
-        getAdminPosts(),
-        getAdminDocuments(),
-        getAdminPolls(),
-      ]);
-    setData({
-      notifications,
-      feedback,
-      events,
-      members,
-      presentation,
-      posts,
-      documents,
-      polls,
-    });
+    ] = results;
+    setData((current) => ({
+      ...current,
+      ...(notifications.status === "fulfilled"
+        ? { notifications: notifications.value }
+        : {}),
+      ...(feedback.status === "fulfilled" ? { feedback: feedback.value } : {}),
+      ...(events.status === "fulfilled" ? { events: events.value } : {}),
+      ...(members.status === "fulfilled" ? { members: members.value } : {}),
+      ...(presentation.status === "fulfilled"
+        ? { presentation: presentation.value }
+        : {}),
+      ...(posts.status === "fulfilled" ? { posts: posts.value } : {}),
+      ...(documents.status === "fulfilled" ? { documents: documents.value } : {}),
+      ...(polls.status === "fulfilled" ? { polls: polls.value } : {}),
+    }));
+
+    const failures: string[] = [];
+    if (notifications.status === "rejected") {
+      failures.push(`Notificări: ${getRequestError(notifications.reason)}`);
+    }
+    if (feedback.status === "rejected") {
+      failures.push(`Sesizări: ${getRequestError(feedback.reason)}`);
+    }
+    if (events.status === "rejected") {
+      failures.push(`Evenimente: ${getRequestError(events.reason)}`);
+    }
+    if (members.status === "rejected") {
+      failures.push(`Echipa: ${getRequestError(members.reason)}`);
+    }
+    if (presentation.status === "rejected") {
+      failures.push(`Prezentare: ${getRequestError(presentation.reason)}`);
+    }
+    if (posts.status === "rejected") {
+      failures.push(`Articole: ${getRequestError(posts.reason)}`);
+    }
+    if (documents.status === "rejected") {
+      failures.push(`Documente: ${getRequestError(documents.reason)}`);
+    }
+    if (polls.status === "rejected") {
+      failures.push(`Sondaje: ${getRequestError(polls.reason)}`);
+    }
+    setError(
+      failures.length
+        ? `Unele secțiuni nu au putut fi actualizate: ${failures.join("; ")}`
+        : "",
+    );
   }, []);
 
   useEffect(() => {
@@ -207,20 +248,40 @@ export function AdminDashboard() {
 
   useEffect(() => {
     if (!user) return;
+    let active = true;
     const interval = window.setInterval(() => {
-      Promise.all([getStaffNotifications(), getDashboardFeedback()])
-        .then(([notifications, feedback]) =>
-          setData((current) => ({ ...current, notifications, feedback })),
-        )
-        .catch((refreshError: unknown) => {
-          setError(
-            refreshError instanceof Error
-              ? refreshError.message
-              : "Nu am putut actualiza notificările și sesizările.",
-          );
-        });
+      Promise.allSettled([getStaffNotifications(), getDashboardFeedback()]).then(
+        ([notifications, feedback]) => {
+          if (!active) return;
+          setData((current) => ({
+            ...current,
+            ...(notifications.status === "fulfilled"
+              ? { notifications: notifications.value }
+              : {}),
+            ...(feedback.status === "fulfilled"
+              ? { feedback: feedback.value }
+              : {}),
+          }));
+          const failures = [
+            ...(notifications.status === "rejected"
+              ? [`Notificări: ${getRequestError(notifications.reason)}`]
+              : []),
+            ...(feedback.status === "rejected"
+              ? [`Sesizări: ${getRequestError(feedback.reason)}`]
+              : []),
+          ];
+          if (failures.length) {
+            setError(
+              `Unele secțiuni nu au putut fi actualizate: ${failures.join("; ")}`,
+            );
+          }
+        },
+      );
     }, 30000);
-    return () => window.clearInterval(interval);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, [user]);
 
   useEffect(() => {

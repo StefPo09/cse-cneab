@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-import ipaddress
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -15,6 +14,7 @@ from app.core.auth import (
     require_roles,
     validate_request_origin,
 )
+from app.core.client_ip import normalized_client_ip
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.notifications import add_staff_notifications
@@ -41,26 +41,22 @@ def poll_is_open(poll: Poll) -> bool:
 
 
 def client_ip_hash(request: Request, *, required: bool = False) -> str | None:
-    client = request.client
     secret = settings.auth_secret_key
-    if client is None or not secret or len(secret) < 32:
+    if not secret or len(secret) < 32:
         if required:
             raise HTTPException(
                 status_code=503,
                 detail="Votarea nu este configurată complet pe server.",
             )
         return None
-    try:
-        address = ipaddress.ip_address(client.host)
-    except ValueError as error:
+    address = normalized_client_ip(request)
+    if address is None:
         if required:
             raise HTTPException(
                 status_code=503,
                 detail="Adresa IP a clientului nu a putut fi identificată.",
-            ) from error
+            )
         return None
-    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
-        address = address.ipv4_mapped
     return hmac.new(
         secret.encode(),
         address.packed,
