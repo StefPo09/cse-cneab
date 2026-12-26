@@ -124,6 +124,53 @@ Apoi setează în `backend/.env`:
 DATABASE_URL=postgresql+asyncpg://cse:cse_password@localhost:5432/cse_cneab
 ```
 
+## Backup și restaurare
+
+Din `backend/`, creează o copie verificată a bazei de date:
+
+```bash
+uv run python -m app.core.database_backup backup
+```
+
+SQLite este copiat prin API-ul său de backup online; PostgreSQL folosește
+`pg_dump` în format custom și verifică arhiva cu `pg_restore --list`. Pentru
+PostgreSQL, instalează și pune `pg_dump`/`pg_restore` în `PATH`. Backup-urile
+generate au prefixul `cse_cneab_`; fișierele mai vechi decât
+`BACKUP_RETENTION_DAYS` (implicit 30) sunt eliminate la următoarea rulare.
+`BACKUP_DIR` poate indica un volum protejat, preferabil separat de serverul
+aplicației. Pe Linux directoarele noi și fișierele create primesc permisiunile
+`0700`/`0600`; pentru un director existent sau pe Windows configurează ACL-uri
+restrictive. Backup-urile includ
+sesizări și date de contact, deci nu le publica și păstrează o copie criptată
+în afara hostului.
+
+Verifică o arhivă sau restaureaz-o în SQLite într-un fișier nou:
+
+```bash
+uv run python -m app.core.database_backup verify /cale/catre/cse_cneab_....sqlite3
+uv run python -m app.core.database_backup restore /cale/catre/cse_cneab_....sqlite3
+```
+
+Înainte de `restore`, setează `RESTORE_DATABASE_URL` în `backend/.env` către o
+bază separată. Restaurarea SQLite refuză să suprascrie un fișier existent;
+pentru PostgreSQL, creează manual o bază goală și configurează URL-ul ei.
+Restaurarea PostgreSQL nu șterge și nu curăță obiecte existente. Comanda de
+backup trebuie programată la nivel de host; de exemplu, cron zilnic la 02:00:
+
+```cron
+0 2 * * * cd /cale/catre/cse-cneab/backend && /cale/catre/uv run python -m app.core.database_backup backup
+```
+
+Pe Windows, creează o activitate zilnică în Task Scheduler cu programul
+`uv.exe`, argumentele `run python -m app.core.database_backup backup` și
+directorul de pornire `backend/`. Programarea nu este activată de repository.
+Testele exercită backupul/restaurarea SQLite și aplică toate migrările pe o
+bază temporară, apoi verifică schema față de modelele:
+
+```bash
+uv run pytest -q
+```
+
 ## Deployment
 
 Frontendul Next.js este servit în production pe `0.0.0.0:3005` prin

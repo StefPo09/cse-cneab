@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import EmailStr, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -14,6 +16,9 @@ class Settings(BaseSettings):
     database_url: str = "sqlite+aiosqlite:///./cse_cneab.db"
     backend_host: str = "127.0.0.1"
     backend_port: int = Field(default=8000, ge=1, le=65535)
+    backup_dir: Path = Path("./backups")
+    backup_retention_days: int = Field(default=30, ge=1, le=3650)
+    restore_database_url: str | None = None
     cors_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
