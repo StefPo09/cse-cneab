@@ -65,6 +65,7 @@ export type Post = {
   title: string;
   excerpt: string | null;
   slug: string;
+  cover_image_url: string | null;
   published_at: string | null;
   created_at: string;
   content: string;
@@ -74,11 +75,12 @@ export type Post = {
 export type Event = {
   id: number;
   title: string;
+  slug: string;
   description: string;
   location: string | null;
   starts_at: string;
   ends_at: string | null;
-  slug?: string;
+  cover_image_url: string | null;
   status?: string;
 };
 
@@ -102,6 +104,11 @@ export type TeamMember = {
   name: string;
   position: string;
   bio: string | null;
+  responsibilities: string[] | null;
+  projects: string[] | null;
+  achievements: string[] | null;
+  contact_email: string | null;
+  contact_url: string | null;
   photo_url: string | null;
   display_order: number;
   is_active: boolean;
@@ -256,7 +263,17 @@ export function updateTeamMember(
   updates: Partial<
     Pick<
       TeamMember,
-      "name" | "bio" | "position" | "photo_url" | "display_order" | "is_active"
+      | "name"
+      | "bio"
+      | "responsibilities"
+      | "projects"
+      | "achievements"
+      | "contact_email"
+      | "contact_url"
+      | "position"
+      | "photo_url"
+      | "display_order"
+      | "is_active"
     >
   >,
 ): Promise<TeamMember> {
@@ -422,6 +439,10 @@ async function getPublicItems<T>(
 
 export function getLatestPosts(): Promise<Post[] | null> {
   return getPublicItems<Post>("/api/v1/posts?status=published&limit=3");
+}
+
+export function getPublishedPosts(): Promise<Post[] | null> {
+  return getPublicItems<Post>("/api/v1/posts?status=published&limit=100");
 }
 
 export function getPublishedEvents(): Promise<Event[] | null> {

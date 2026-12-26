@@ -1,0 +1,65 @@
+import Image from "next/image";
+import Link from "next/link";
+
+import type { Post } from "@/lib/api";
+
+function publicationDate(post: Post): string {
+  return new Intl.DateTimeFormat("ro-RO", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(post.published_at ?? post.created_at));
+}
+
+export function PostCard({
+  post,
+  headingLevel = "h2",
+}: {
+  post: Post;
+  headingLevel?: "h2" | "h4";
+}) {
+  const Heading = headingLevel;
+  const summary = post.excerpt ?? post.content.slice(0, 180);
+
+  return (
+    <article className="brand-card overflow-hidden bg-bg-surface">
+      <Link
+        href={`/noutati/${post.slug}`}
+        className="group block h-full"
+        aria-label={`Citește articolul: ${post.title}`}
+      >
+        {post.cover_image_url && (
+          <div className="relative aspect-video bg-brand-navy-soft">
+            <Image
+              src={post.cover_image_url}
+              alt={`Imagine pentru articolul ${post.title}`}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              unoptimized
+              className="object-cover"
+            />
+          </div>
+        )}
+        <div className="p-5">
+          <time
+            dateTime={post.published_at ?? post.created_at}
+            className="text-xs font-medium text-brand-emerald"
+          >
+            {publicationDate(post)}
+          </time>
+          <Heading className="mt-2 font-serif text-xl font-semibold leading-snug text-brand-navy group-hover:text-brand-emerald">
+            {post.title}
+          </Heading>
+          {summary && (
+            <p className="mt-2 line-clamp-3 text-sm leading-6 text-text-secondary">
+              {summary}
+            </p>
+          )}
+          <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald">
+            Citește articolul <span aria-hidden="true">→</span>
+          </span>
+        </div>
+      </Link>
+    </article>
+  );
+}

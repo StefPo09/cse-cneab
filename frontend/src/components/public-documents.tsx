@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
 import { getPublicDocuments, type AdminDocument } from "@/lib/api";
@@ -21,9 +22,30 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("ro-RO");
+}
+
+function previewType(document: AdminDocument): "image" | "pdf" | null {
+  if (!safeFileUrl(document.file_url)) {
+    return null;
+  }
+  const path = `${document.file_name ?? ""} ${new URL(document.file_url).pathname}`
+    .toLowerCase();
+  if (/\.(png|jpe?g|gif|webp|avif)(?:$|[?#])/.test(path)) {
+    return "image";
+  }
+  return /\.pdf(?:$|[?#])/.test(path) ? "pdf" : null;
+}
+
 export function PublicDocuments() {
   const [documents, setDocuments] = useState<AdminDocument[] | null>(null);
   const [category, setCategory] = useState("Toate");
+  const [search, setSearch] = useState("");
+  const [previewId, setPreviewId] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -42,9 +64,25 @@ export function PublicDocuments() {
         : ["Toate"],
     [documents],
   );
+  const normalizedSearch = normalizeSearchText(search.trim());
   const visibleDocuments =
     documents?.filter(
-      (document) => category === "Toate" || document.category === category,
+      (document) => {
+        const matchesCategory =
+          category === "Toate" || document.category === category;
+        const searchText = [
+          document.title,
+          document.description,
+          document.file_name,
+          document.category,
+        ]
+          .filter(Boolean)
+          .join(" ");
+        return (
+          matchesCategory &&
+          normalizeSearchText(searchText).includes(normalizedSearch)
+        );
+      },
     ) ?? [];
 
   return (
@@ -59,7 +97,18 @@ export function PublicDocuments() {
         </p>
       ) : (
         <>
+          <label className="mb-5 grid gap-2 text-sm font-semibold text-brand-navy">
+            Caută documente
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Titlu, categorie sau nume de fișier"
+              className="w-full border border-border-subtle bg-bg-surface px-4 py-3 font-normal outline-none transition placeholder:text-text-secondary focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15 sm:max-w-xl"
+            />
+          </label>
           <div
+            role="group"
             aria-label="Filtrează documentele după categorie"
             className="mb-6 flex flex-wrap gap-2"
           >
@@ -81,7 +130,7 @@ export function PublicDocuments() {
           </div>
           {visibleDocuments.length === 0 ? (
             <p className="text-sm text-text-secondary">
-              Nu există documente în această categorie.
+              Nu am găsit documente care să corespundă căutării și categoriei.
             </p>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
@@ -117,6 +166,58 @@ export function PublicDocuments() {
                       </a>
                     )}
                   </div>
+                  <div className="mt-3">
+                    {previewType(document) ? (
+                      <button
+                        type="button"
+                        aria-expanded={previewId === document.id}
+                        aria-controls={`document-preview-${document.id}`}
+                        onClick={() =>
+                          setPreviewId((current) =>
+                            current === document.id ? null : document.id,
+                          )
+                        }
+                        className="text-sm font-semibold text-brand-navy underline underline-offset-2 hover:text-brand-emerald"
+                      >
+                        {previewId === document.id
+                          ? "Închide previzualizarea"
+                          : "Previzualizează"}
+                      </button>
+                    ) : (
+                      <p className="text-xs text-text-secondary">
+                        Previzualizarea nu este disponibilă pentru acest tip de
+                        fișier.
+                      </p>
+                    )}
+                  </div>
+                  {previewId === document.id &&
+                    previewType(document) === "image" && (
+                      <div
+                        id={`document-preview-${document.id}`}
+                        className="relative mt-4 aspect-video overflow-hidden bg-bg-page"
+                      >
+                        <Image
+                          src={document.file_url}
+                          alt={`Previzualizare: ${document.title}`}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 50vw"
+                          unoptimized
+                          className="object-contain"
+                        />
+                      </div>
+                    )}
+                  {previewId === document.id &&
+                    previewType(document) === "pdf" && (
+                      <iframe
+                        id={`document-preview-${document.id}`}
+                        src={document.file_url}
+                        title={`Previzualizare PDF: ${document.title}`}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        sandbox="allow-scripts"
+                        className="mt-4 h-[28rem] w-full border border-border-subtle bg-bg-page"
+                      />
+                    )}
                 </article>
               ))}
             </div>

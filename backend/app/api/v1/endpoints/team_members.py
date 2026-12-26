@@ -77,13 +77,31 @@ async def update_team_member(
     elif user.role == "president":
         allowed_fields = {"position", "photo_url", "display_order"}
         if member_id == user.member_id:
-            allowed_fields.add("bio")
+            allowed_fields.update(
+                {
+                    "bio",
+                    "responsibilities",
+                    "projects",
+                    "achievements",
+                    "contact_email",
+                    "contact_url",
+                }
+            )
         if not updates or not set(updates).issubset(allowed_fields):
             raise HTTPException(status_code=403, detail="Nu poți modifica aceste date.")
-    elif member_id == user.member_id and set(updates) == {"bio"}:
+    elif member_id == user.member_id and updates and set(updates).issubset(
+        {
+            "bio",
+            "responsibilities",
+            "projects",
+            "achievements",
+            "contact_email",
+            "contact_url",
+        }
+    ):
         pass
     else:
-        raise HTTPException(status_code=403, detail="Poți modifica doar biografia ta.")
+        raise HTTPException(status_code=403, detail="Poți modifica doar propriul profil.")
 
     for key, value in updates.items():
         setattr(member, key, value)

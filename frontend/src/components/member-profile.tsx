@@ -37,6 +37,13 @@ export function MemberProfile() {
 
   const isLoading = isValidId && result?.memberId !== memberId;
   const member = result?.memberId === memberId ? result.member : null;
+  const profileSections = member
+    ? [
+        { title: "Responsabilități", entries: member.responsibilities },
+        { title: "Proiecte", entries: member.projects },
+        { title: "Realizări", entries: member.achievements },
+      ].filter((section) => section.entries?.length)
+    : [];
 
   return (
     <main className="min-h-screen bg-bg-page text-text-primary">
@@ -121,6 +128,57 @@ export function MemberProfile() {
                 <p>Biografia acestui membru va fi adăugată în curând.</p>
               )}
             </div>
+            {profileSections.length > 0 && (
+              <div className="mt-10 grid gap-8 md:grid-cols-2">
+                {profileSections.map((section) => (
+                  <section key={section.title}>
+                    <h2 className="font-serif text-2xl font-bold text-brand-navy">
+                      {section.title}
+                    </h2>
+                    <ul className="mt-4 grid gap-3">
+                      {section.entries?.map((entry) => (
+                        <li
+                          key={entry}
+                          className="border-l-2 border-brand-emerald bg-bg-surface px-4 py-3 text-sm leading-6 text-text-secondary"
+                        >
+                          {entry}
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+            {(member.contact_email || member.contact_url) && (
+              <section className="mt-10 border-t border-border-subtle pt-7">
+                <h2 className="font-serif text-2xl font-bold text-brand-navy">
+                  Contact public
+                </h2>
+                <p className="mt-2 text-sm text-text-secondary">
+                  Datele de contact de mai jos au fost adăugate public de membru.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  {member.contact_email && (
+                    <a
+                      href={`mailto:${member.contact_email}`}
+                      className="border border-brand-emerald px-4 py-2 text-sm font-semibold text-brand-emerald hover:bg-brand-emerald hover:text-white"
+                    >
+                      Trimite e-mail
+                    </a>
+                  )}
+                  {member.contact_url && (
+                    <a
+                      href={member.contact_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="border border-brand-navy px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-brand-navy hover:text-white"
+                    >
+                      Link de contact <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                </div>
+              </section>
+            )}
             <Link
               href="/echipa"
               className="mt-8 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"

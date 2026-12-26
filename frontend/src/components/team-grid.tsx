@@ -52,7 +52,7 @@ export function TeamGrid() {
         <Link
           key={member.id}
           href={`/echipa/${member.id}`}
-          aria-label={`Vezi biografia lui ${member.name}`}
+          aria-label={`Vezi profilul lui ${member.name}`}
           className="brand-card brand-card-gold bg-bg-surface text-center transition-shadow hover:shadow-lg"
         >
           <div className="relative aspect-[4/5] overflow-hidden border-b border-brand-gold/30 bg-brand-navy-soft">
@@ -77,11 +77,16 @@ export function TeamGrid() {
               {member.position}
             </p>
             <span className="mt-3 inline-block text-xs font-semibold text-brand-emerald">
-              Vezi biografia →
+              Vezi profilul →
             </span>
             {member.bio && (
               <p className="mt-3 line-clamp-3 text-sm leading-6 text-text-secondary">
                 {member.bio}
+              </p>
+            )}
+            {member.responsibilities?.[0] && (
+              <p className="mt-2 line-clamp-2 text-xs leading-5 text-text-secondary">
+                Responsabilitate: {member.responsibilities[0]}
               </p>
             )}
           </div>
