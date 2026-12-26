@@ -70,6 +70,9 @@ frontend-ului; loginul și logoutul resping cererile cu o origine neautorizată.
 Dacă numele membrilor se schimbă, actualizează și variabila
 corespunzătoare `BEX_N_NAME`; repornește backend-ul după orice modificare a
 conturilor sau a cheii de sesiune.
+După cinci parole greșite de la aceeași adresă într-un interval de 15 minute,
+loginul acelei adrese este blocat timp de 15 minute. Backendul păstrează doar
+un HMAC al adresei clientului pentru această limitare, nu adresa brută.
 
 Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
 statusul sesizărilor, își pot edita propria biografie, iar președintele și
@@ -125,16 +128,23 @@ DATABASE_URL=postgresql+asyncpg://cse:cse_password@localhost:5432/cse_cneab
 
 Frontendul Next.js este servit în production pe `0.0.0.0:3005` prin
 `npm run start`; `npm run dev` păstrează portul local 3000. Construiește din
-`frontend/` cu `npm run build`. Setează `BACKEND_URL` pentru adresa la care
-procesul Next.js poate accesa FastAPI (implicit `http://127.0.0.1:8000`).
+`frontend/` cu `npm run build`. Setează `BACKEND_URL` înainte de build pentru
+adresa la care procesul Next.js poate accesa FastAPI (implicit
+`http://127.0.0.1:8000`, valabil când ambele procese rulează pe același host).
 API-ul browserului folosește căi relative `/api/v1/*`, iar Next.js le
 proxy-uiește către backend. Înainte de build, instalează dependențele cu
 `npm ci`.
 
-Pe backend configurează `ENVIRONMENT=production`,
+În `backend/.env`, configurează `ENVIRONMENT=production`,
+`BACKEND_HOST=127.0.0.1`, `BACKEND_PORT=8000`,
 `CORS_ORIGINS=["https://cse-cneab.adv.ro"]` și
-`FRONTEND_URL=https://cse-cneab.adv.ro` în `backend/.env`. Păstrează TLS la
-proxy-ul sau platforma existentă.
+`FRONTEND_URL=https://cse-cneab.adv.ro`. `run.py` dezactivează reîncărcarea
+automată în production. Dacă frontendul și backendul rulează în containere sau
+pe hosturi diferite, setează `BACKEND_HOST` la o interfață de ascultare
+accesibilă frontendului (de obicei `0.0.0.0` în container) și `BACKEND_URL` la
+adresa API-ului accesibilă procesului Next.js. Nu expune API-ul direct public
+dacă traficul trebuie să treacă prin frontend/proxy. Păstrează TLS la proxy-ul
+sau platforma existentă.
 
 Nu există configurație de reverse proxy sau process manager în repository.
 Adaugă o regulă/vhost separată doar pentru `cse-cneab.adv.ro`, cu destinația

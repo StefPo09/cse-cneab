@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     app_name: str = "CȘE CNEAB API"
     environment: str = "development"
     database_url: str = "sqlite+aiosqlite:///./cse_cneab.db"
+    backend_host: str = "127.0.0.1"
+    backend_port: int = Field(default=8000, ge=1, le=65535)
     cors_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",

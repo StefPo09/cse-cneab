@@ -5,7 +5,7 @@ from app.core.config import settings
 from app.main import app
 
 
-client = TestClient(app)
+client = TestClient(app, client=("127.0.0.1", 5000))
 
 
 @pytest.fixture(autouse=True)
@@ -31,7 +31,7 @@ def configure_test_auth(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def login_client():
     def login(username: str = "admin-test", password: str = "admin-test-password-123"):
-        authenticated = TestClient(app)
+        authenticated = TestClient(app, client=("127.0.0.1", 5000))
         response = authenticated.post(
             "/api/v1/auth/login",
             json={"username": username, "password": password},
@@ -59,7 +59,7 @@ def test_health_endpoint() -> None:
 
 
 def test_auth_rejects_untrusted_origins_and_allows_logout() -> None:
-    browser = TestClient(app)
+    browser = TestClient(app, client=("127.0.0.1", 5000))
     payload = {
         "username": "admin-test",
         "password": "admin-test-password-123",
@@ -92,6 +92,82 @@ def test_auth_rejects_untrusted_origins_and_allows_logout() -> None:
     )
     assert logged_out.status_code == 204
     assert browser.get("/api/v1/auth/me").status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("username", "password", "expected_role"),
+    (
+        ("admin-test", "admin-test-password-123", "admin"),
+        ("president-test", "bex-test-password-1-long", "president"),
+        ("vice1-test", "bex-test-password-2-long", "vice_president"),
+        ("vice2-test", "bex-test-password-3-long", "vice_president"),
+        ("vice3-test", "bex-test-password-4-long", "vice_president"),
+        ("secretary-test", "bex-test-password-5-long", "secretary"),
+    ),
+)
+def test_all_six_accounts_can_login_and_logout(
+    username: str,
+    password: str,
+    expected_role: str,
+) -> None:
+    browser = TestClient(app, client=("127.0.0.1", 5000))
+    logged_in = browser.post(
+        "/api/v1/auth/login",
+        json={"username": username, "password": password},
+    )
+    assert logged_in.status_code == 200
+    assert logged_in.json()["role"] == expected_role
+    assert browser.get("/api/v1/auth/me").json()["username"] == username
+
+    logged_out = browser.post("/api/v1/auth/logout")
+    assert logged_out.status_code == 204
+    assert "cse_admin_session=" in logged_out.headers["set-cookie"]
+    assert browser.get("/api/v1/auth/me").status_code == 401
+
+
+def test_login_attempt_limit_blocks_then_resets_after_success(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from app.api.v1.endpoints import auth as auth_endpoint
+
+    frozen_now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(auth_endpoint, "MAX_LOGIN_FAILURES", 2)
+    monkeypatch.setattr(auth_endpoint, "LOGIN_LOCKOUT", timedelta(seconds=60))
+    monkeypatch.setattr(auth_endpoint, "_utc_now", lambda: frozen_now)
+
+    browser = TestClient(app, client=("192.0.2.99", 5000))
+    for _ in range(2):
+        failed = browser.post(
+            "/api/v1/auth/login",
+            json={"username": "admin-test", "password": "wrong-password"},
+        )
+        assert failed.status_code == 401
+
+    blocked = browser.post(
+        "/api/v1/auth/login",
+        json={"username": "admin-test", "password": "admin-test-password-123"},
+    )
+    assert blocked.status_code == 429
+    assert blocked.headers["retry-after"] == "60"
+
+    monkeypatch.setattr(
+        auth_endpoint,
+        "_utc_now",
+        lambda: frozen_now + timedelta(seconds=61),
+    )
+    logged_in = browser.post(
+        "/api/v1/auth/login",
+        json={"username": "admin-test", "password": "admin-test-password-123"},
+    )
+    assert logged_in.status_code == 200
+
+    next_failure = browser.post(
+        "/api/v1/auth/login",
+        json={"username": "admin-test", "password": "wrong-password"},
+    )
+    assert next_failure.status_code == 401
 
 
 def test_team_member_crud(login_client) -> None:
@@ -154,6 +230,8 @@ def test_bex_roles_can_create_polls_and_view_vote_totals(login_client) -> None:
     bex_accounts = (
         ("president-test", "bex-test-password-1-long"),
         ("vice1-test", "bex-test-password-2-long"),
+        ("vice2-test", "bex-test-password-3-long"),
+        ("vice3-test", "bex-test-password-4-long"),
         ("secretary-test", "bex-test-password-5-long"),
     )
 
@@ -170,6 +248,14 @@ def test_bex_roles_can_create_polls_and_view_vote_totals(login_client) -> None:
         assert created.status_code == 201
         poll = created.json()
         selected_option = poll["options"][0]["id"]
+        assert manager.post(
+            "/api/v1/documents",
+            json={
+                "title": "Document nepermis",
+                "category": "Test",
+                "file_url": "https://example.org/document.pdf",
+            },
+        ).status_code == 403
 
         voter = TestClient(app, client=(f"203.0.113.{index}", 5000))
         voted = voter.post(
