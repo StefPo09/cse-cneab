@@ -124,12 +124,12 @@ export function PublicPolls() {
             return (
               <article
                 key={poll.id}
-                className="border border-border-subtle bg-bg-surface p-5 shadow-[0_2px_16px_rgba(15,39,68,0.06)] sm:p-7"
+                className="brand-card bg-bg-surface p-5 sm:p-7"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-emerald">
-                      Sondaj CSE CNEAB
+                      Sondaj CȘE CNEAB
                     </p>
                     <h2 className="mt-2 font-serif text-2xl font-bold text-brand-navy">
                       {poll.question}

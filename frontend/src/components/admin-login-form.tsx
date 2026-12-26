@@ -36,7 +36,7 @@ export function AdminLoginForm() {
   }
 
   return (
-    <section className="w-full max-w-md border border-border-subtle bg-bg-surface p-7 shadow-[0_8px_32px_rgba(15,39,68,0.08)] sm:p-9">
+    <section className="brand-card brand-card-gold w-full max-w-md bg-bg-surface p-7 sm:p-9">
       <Link
         href="/"
         className="text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
@@ -44,7 +44,7 @@ export function AdminLoginForm() {
         ← Înapoi la site
       </Link>
       <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
-        CSE CNEAB · acces echipă
+        CȘE CNEAB · acces echipă
       </p>
       <h1 className="mt-2 font-serif text-3xl font-bold text-brand-navy">
         Autentificare

@@ -1,11 +1,11 @@
 export function PortraitPlaceholder() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 text-text-secondary">
+    <div className="flex h-full flex-col items-center justify-center gap-3 bg-brand-emerald-soft text-brand-navy">
       <svg
         aria-hidden="true"
         viewBox="0 0 48 48"
         fill="none"
-        className="size-12 text-brand-navy/40"
+        className="size-12 text-brand-emerald"
       >
         <circle cx="24" cy="16" r="8" fill="currentColor" />
         <path

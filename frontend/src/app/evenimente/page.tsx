@@ -5,7 +5,7 @@ import Link from "next/link";
 import { EventsList } from "@/components/events-list";
 
 export const metadata: Metadata = {
-  title: "Evenimente | CSE CNEAB",
+  title: "Evenimente | CȘE CNEAB",
   description:
     "Evenimente și activități organizate de Consiliul Școlar al Elevilor CNEAB.",
 };
@@ -13,16 +13,16 @@ export const metadata: Metadata = {
 export default function EventsPage() {
   return (
     <main className="min-h-screen bg-bg-page text-text-primary">
-      <header className="border-b border-border-subtle bg-bg-surface">
+      <header className="site-header">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
           <Link
             href="/"
             className="flex items-center gap-3"
-            aria-label="CSE CNEAB - Acasă"
+            aria-label="CȘE CNEAB - Acasă"
           >
             <Image
               src="/cse-cneab-logo.png"
-              alt="Sigla oficială CSE CNEAB"
+              alt="Sigla oficială CȘE CNEAB"
               width={64}
               height={64}
               className="size-16 object-contain"
@@ -59,10 +59,10 @@ export default function EventsPage() {
         </div>
       </header>
 
-      <section className="bg-brand-navy px-5 py-14 text-white md:py-20">
+      <section className="brand-hero px-5 py-14 text-white md:py-20">
         <div className="mx-auto max-w-7xl">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-            CSE CNEAB · Brașov
+            CȘE CNEAB · Brașov
           </p>
           <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
             Evenimente și activități
@@ -78,9 +78,9 @@ export default function EventsPage() {
         <EventsList />
       </section>
 
-      <footer className="bg-brand-navy px-5 py-8 text-white">
+      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CSE CNEAB · Evenimente</p>
+          <p className="font-semibold">CȘE CNEAB · Evenimente</p>
           <nav aria-label="Navigare subsol" className="flex gap-5 text-white/75">
             <Link className="transition hover:text-white" href="/">
               Acasă

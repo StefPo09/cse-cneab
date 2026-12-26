@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f8fafc;
+  --background: #f5f8f5;
   --foreground: #0f172a;
 }
 
@@ -9,7 +9,10 @@
   --color-brand-navy: #0f2744;
   --color-brand-emerald: #0e7a56;
   --color-brand-gold: #c6922a;
-  --color-bg-page: #f8fafc;
+  --color-brand-navy-soft: #e8eef5;
+  --color-brand-emerald-soft: #e7f3ed;
+  --color-brand-gold-soft: #fbf3df;
+  --color-bg-page: #f5f8f5;
   --color-bg-surface: #ffffff;
   --color-text-primary: #0f172a;
   --color-text-secondary: #475569;
@@ -36,13 +39,95 @@ body {
 }
 
 .site-nav-link {
+  position: relative;
   color: var(--color-brand-navy);
   font-size: 0.875rem;
   transition: color 160ms ease;
 }
 
+.site-nav-link::after {
+  position: absolute;
+  right: 0;
+  bottom: -0.3rem;
+  left: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--color-brand-emerald),
+    var(--color-brand-gold)
+  );
+  content: "";
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 160ms ease;
+}
+
 .site-nav-link:hover {
   color: var(--color-brand-emerald);
+}
+
+.site-nav-link:hover::after,
+.site-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+.site-header {
+  border-bottom: 3px solid var(--color-brand-gold);
+  background: linear-gradient(
+    90deg,
+    var(--color-brand-emerald-soft),
+    var(--color-bg-surface) 24%,
+    var(--color-bg-surface) 76%,
+    var(--color-brand-gold-soft)
+  );
+}
+
+.brand-hero {
+  border-bottom: 4px solid var(--color-brand-gold);
+  background: linear-gradient(
+    115deg,
+    var(--color-brand-navy),
+    var(--color-brand-emerald)
+  );
+}
+
+.brand-photo-hero {
+  border-bottom: 4px solid var(--color-brand-gold);
+}
+
+.site-footer {
+  border-top: 4px solid var(--color-brand-gold);
+  background: linear-gradient(
+    110deg,
+    var(--color-brand-navy),
+    var(--color-brand-navy) 70%,
+    var(--color-brand-emerald)
+  );
+}
+
+.brand-card {
+  border: 1px solid rgb(15 39 68 / 12%);
+  border-top: 3px solid var(--color-brand-emerald);
+  box-shadow: 0 3px 18px rgb(15 39 68 / 7%);
+}
+
+.brand-card-gold {
+  border-top-color: var(--color-brand-gold);
+}
+
+.brand-heading-rule {
+  background: linear-gradient(
+    90deg,
+    var(--color-brand-emerald),
+    var(--color-brand-gold)
+  );
+}
+
+.admin-panel {
+  border: 1px solid var(--color-border-subtle);
+  border-top: 3px solid var(--color-brand-emerald);
+  background: var(--color-bg-surface);
+  box-shadow: 0 3px 18px rgb(15 39 68 / 5%);
 }
 
 .admin-nav-link {
@@ -53,14 +138,14 @@ body {
 }
 
 .admin-nav-link:hover {
-  background: var(--color-bg-page);
+  background: var(--color-brand-emerald-soft);
   color: var(--color-brand-emerald);
 }
 
 .admin-input {
   width: 100%;
   border: 1px solid var(--color-border-subtle);
-  background: var(--color-bg-page);
+  background: var(--color-bg-surface);
   padding: 0.7rem 0.8rem;
   font-weight: 400;
   outline: none;

@@ -9,7 +9,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "CSE CNEAB API"
+    app_name: str = "CȘE CNEAB API"
     environment: str = "development"
     database_url: str = "sqlite+aiosqlite:///./cse_cneab.db"
     cors_origins: list[str] = [

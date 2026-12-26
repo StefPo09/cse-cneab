@@ -47,16 +47,16 @@ const principles = [
 export default function Home() {
   return (
     <main id="top" className="overflow-hidden bg-bg-page text-text-primary">
-      <header className="border-b border-border-subtle bg-bg-surface">
+      <header className="site-header">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
           <a
             href="#top"
             className="flex items-center gap-3"
-            aria-label="CSE CNEAB - Acasă"
+            aria-label="CȘE CNEAB - Acasă"
           >
             <Image
               src="/cse-cneab-logo.png"
-              alt="Sigla oficială CSE CNEAB"
+              alt="Sigla oficială CȘE CNEAB"
               width={72}
               height={72}
               priority
@@ -77,7 +77,7 @@ export default function Home() {
             className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-2 md:flex lg:gap-x-6"
           >
             <a className="site-nav-link" href="#despre">
-              Despre CSE
+              Despre CȘE
             </a>
             <a className="site-nav-link" href="#noutati">
               Noutăți
@@ -111,10 +111,10 @@ export default function Home() {
 
           <nav
             aria-label="Navigare mobilă"
-            className="order-3 flex w-full flex-wrap justify-center gap-x-4 gap-y-2 border-t border-border-subtle pt-3 md:hidden"
+            className="order-3 flex w-full flex-wrap justify-center gap-x-4 gap-y-2 border-t border-brand-gold/30 pt-3 md:hidden"
           >
             <a className="site-nav-link" href="#despre">
-              Despre CSE
+              Despre CȘE
             </a>
             <a className="site-nav-link" href="#noutati">
               Noutăți
@@ -142,10 +142,10 @@ export default function Home() {
       </header>
 
       <section
-        className="relative flex min-h-[440px] items-center justify-center bg-brand-navy bg-cover bg-center px-6 py-20 text-center text-white sm:min-h-[520px]"
+        className="brand-photo-hero relative flex min-h-[440px] items-center justify-center bg-brand-navy bg-cover bg-center px-6 py-20 text-center text-white sm:min-h-[520px]"
         style={{
           backgroundImage:
-            "linear-gradient(rgba(15,39,68,0.76),rgba(15,39,68,0.76)),url('https://cneab.ro/wp/wp-content/uploads/2023/09/sediul-principal-1.jpeg')",
+            "linear-gradient(115deg,rgba(15,39,68,0.88),rgba(14,122,86,0.72)),url('https://cneab.ro/wp/wp-content/uploads/2023/09/sediul-principal-1.jpeg')",
         }}
         aria-labelledby="hero-heading"
       >
@@ -197,11 +197,15 @@ export default function Home() {
             {pillars.map((pillar) => (
               <article
                 key={pillar.title}
-                className="bg-bg-surface px-7 py-8 text-center shadow-[0_2px_16px_rgba(15,39,68,0.06)]"
+                className={`brand-card ${pillar.title === "Inițiativă" ? "brand-card-gold" : ""} bg-bg-surface px-7 py-8 text-center`}
               >
                 <span
                   aria-hidden="true"
-                  className="mx-auto flex size-[68px] items-center justify-center rounded-full border border-border-subtle bg-bg-page text-3xl text-brand-emerald"
+                  className={`mx-auto flex size-[68px] items-center justify-center rounded-full border text-3xl ${
+                    pillar.title === "Inițiativă"
+                      ? "border-brand-gold/25 bg-brand-gold-soft text-brand-navy"
+                      : "border-brand-emerald/20 bg-brand-emerald-soft text-brand-emerald"
+                  }`}
                 >
                   {pillar.icon}
                 </span>
@@ -297,11 +301,11 @@ export default function Home() {
 
       <footer
         id="contact"
-        className="scroll-mt-6 bg-brand-navy px-5 py-8 text-white"
+        className="site-footer scroll-mt-6 bg-brand-navy px-5 py-8 text-white"
       >
         <div className="mx-auto flex max-w-7xl flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-serif text-lg font-bold">CSE CNEAB</p>
+            <p className="font-serif text-lg font-bold">CȘE CNEAB</p>
             <p className="mt-1 text-white/65">
               Colegiul Național Economic „Andrei Bârseanu” · Brașov
             </p>
@@ -311,7 +315,7 @@ export default function Home() {
             className="flex flex-wrap gap-5 text-white/75"
           >
             <a className="transition hover:text-white" href="#despre">
-              Despre CSE
+              Despre CȘE
             </a>
             <a className="transition hover:text-white" href="#noutati">
               Noutăți
@@ -371,7 +375,7 @@ function SectionHeading({
       </h2>
       <span
         aria-hidden="true"
-        className="mx-auto mt-4 block h-[3px] w-14 bg-brand-emerald"
+        className="brand-heading-rule mx-auto mt-4 block h-[3px] w-14"
       />
     </div>
   );

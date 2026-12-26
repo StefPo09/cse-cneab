@@ -68,10 +68,10 @@ def send_staff_email(
 
 
 def feedback_email_message(category: str) -> tuple[str, str]:
-    subject = "Sesizare nouă — CSE CNEAB"
+    subject = "Sesizare nouă — CȘE CNEAB"
     message = (
         f"A fost trimisă o sesizare nouă la categoria „{category}”.\n\n"
-        "Autentifică-te în panoul CSE CNEAB pentru a o consulta:\n"
+        "Autentifică-te în panoul CȘE CNEAB pentru a o consulta:\n"
         f"{settings.frontend_url.rstrip('/')}/admin/login"
     )
     return subject, message
@@ -81,7 +81,7 @@ def event_email_message(title: str) -> tuple[str, str]:
     subject = f"Eveniment nou — {title}"
     message = (
         f"A fost adăugat evenimentul „{title}”.\n\n"
-        "Autentifică-te în panoul CSE CNEAB pentru detalii:\n"
+        "Autentifică-te în panoul CȘE CNEAB pentru detalii:\n"
         f"{settings.frontend_url.rstrip('/')}/admin/login"
     )
     return subject, message

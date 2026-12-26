@@ -24,13 +24,13 @@ function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }
 
   return (
     <article
-      className={`grid gap-5 border border-border-subtle bg-bg-surface p-5 shadow-[0_2px_14px_rgba(15,39,68,0.05)] sm:grid-cols-[88px_1fr] sm:items-start ${
+      className={`brand-card grid gap-5 bg-bg-surface p-5 sm:grid-cols-[88px_1fr] sm:items-start ${
         isPast ? "opacity-85" : ""
       }`}
     >
       <time
         dateTime={event.starts_at}
-        className="flex min-h-20 flex-row items-center gap-3 bg-brand-navy px-4 py-3 text-white sm:flex-col sm:justify-center sm:gap-0 sm:px-3"
+        className="flex min-h-20 flex-row items-center gap-3 bg-gradient-to-b from-brand-navy to-brand-emerald px-4 py-3 text-white sm:flex-col sm:justify-center sm:gap-0 sm:px-3"
       >
         <span className="font-serif text-3xl font-bold leading-none">
           {startsAt.getDate()}
@@ -137,7 +137,7 @@ export function EventsList() {
     <div className="space-y-14">
       <section aria-labelledby="upcoming-events-heading">
         <div className="mb-6 flex items-center gap-3">
-          <span aria-hidden="true" className="size-2.5 rounded-full bg-status-success" />
+          <span aria-hidden="true" className="size-2.5 rounded-full bg-brand-emerald ring-4 ring-brand-emerald-soft" />
           <h2
             id="upcoming-events-heading"
             className="font-serif text-2xl font-bold text-brand-navy sm:text-3xl"
@@ -161,7 +161,7 @@ export function EventsList() {
       {past.length > 0 && (
         <section aria-labelledby="past-events-heading">
           <div className="mb-6 flex items-center gap-3">
-            <span aria-hidden="true" className="size-2.5 rounded-full bg-text-secondary" />
+            <span aria-hidden="true" className="size-2.5 rounded-full bg-brand-gold ring-4 ring-brand-gold-soft" />
             <h2
               id="past-events-heading"
               className="font-serif text-2xl font-bold text-brand-navy sm:text-3xl"

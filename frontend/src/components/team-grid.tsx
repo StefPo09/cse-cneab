@@ -53,9 +53,9 @@ export function TeamGrid() {
           key={member.id}
           href={`/echipa/${member.id}`}
           aria-label={`Vezi biografia lui ${member.name}`}
-          className="border border-border-subtle bg-bg-surface text-center transition-shadow hover:shadow-lg"
+          className="brand-card brand-card-gold bg-bg-surface text-center transition-shadow hover:shadow-lg"
         >
-          <div className="relative aspect-[4/5] overflow-hidden border-b border-border-subtle bg-bg-page">
+          <div className="relative aspect-[4/5] overflow-hidden border-b border-brand-gold/30 bg-brand-navy-soft">
             {member.photo_url ? (
               <Image
                 src={member.photo_url}
@@ -73,7 +73,9 @@ export function TeamGrid() {
             <h3 className="font-serif text-xl font-semibold text-brand-navy">
               {member.name}
             </h3>
-            <p className="mt-1 text-sm text-text-secondary">{member.position}</p>
+            <p className="mx-auto mt-2 w-fit rounded-full bg-brand-emerald-soft px-3 py-1 text-sm font-medium text-brand-emerald">
+              {member.position}
+            </p>
             <span className="mt-3 inline-block text-xs font-semibold text-brand-emerald">
               Vezi biografia →
             </span>

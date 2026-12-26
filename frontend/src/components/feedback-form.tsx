@@ -44,7 +44,7 @@ export function FeedbackForm() {
   return (
     <form
       onSubmit={handleSubmit}
-      className="border border-border-subtle bg-bg-page p-6 shadow-[0_2px_16px_rgba(15,39,68,0.06)] sm:p-8"
+      className="brand-card brand-card-gold bg-brand-emerald-soft p-6 sm:p-8"
     >
       <div className="mb-6">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
@@ -97,7 +97,7 @@ export function FeedbackForm() {
           </option>
           <option value="activitati">Activități și evenimente</option>
           <option value="comunitate">Viața comunității școlare</option>
-          <option value="propunere">O propunere pentru CSE</option>
+          <option value="propunere">O propunere pentru CȘE</option>
           <option value="altceva">Altă idee</option>
         </select>
       </label>

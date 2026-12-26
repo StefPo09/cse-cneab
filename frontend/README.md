@@ -1,4 +1,4 @@
-# CSE CNEAB Frontend
+# CȘE CNEAB Frontend
 
 Frontend-ul proiectului este construit cu Next.js, React, TypeScript și Tailwind CSS.
 
