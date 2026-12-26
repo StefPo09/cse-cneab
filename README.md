@@ -75,9 +75,12 @@ loginul acelei adrese este blocat timp de 15 minute. Backendul păstrează doar
 un HMAC al adresei clientului pentru această limitare, nu adresa brută.
 
 Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
-statusul sesizărilor, își pot edita propria biografie, iar președintele și
+statusul sesizărilor și își pot edita propriul profil: biografie,
+responsabilități, proiecte, realizări și date de contact opționale. Datele de
+contact completate sunt publice pe profilul membrului. Președintele și
 secretarul executiv pot adăuga evenimente. Președintele poate edita prezentarea
-și ordinea/funcțiile/fotografiile echipei. Sesiunile sunt cookie-uri HTTP-only,
+și ordinea/funcțiile/fotografiile echipei; administratorul poate gestiona toate
+profilurile. Sesiunile sunt cookie-uri HTTP-only,
 semnate și cu expirare; API-ul aplică permisiunile independent de interfață.
 Panoul reîmprospătează notificările la fiecare 30 de secunde.
 

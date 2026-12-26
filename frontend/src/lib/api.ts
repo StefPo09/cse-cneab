@@ -104,6 +104,11 @@ export type TeamMember = {
   name: string;
   position: string;
   bio: string | null;
+  responsibilities: string[] | null;
+  projects: string[] | null;
+  achievements: string[] | null;
+  contact_email: string | null;
+  contact_url: string | null;
   photo_url: string | null;
   display_order: number;
   is_active: boolean;
@@ -258,7 +263,17 @@ export function updateTeamMember(
   updates: Partial<
     Pick<
       TeamMember,
-      "name" | "bio" | "position" | "photo_url" | "display_order" | "is_active"
+      | "name"
+      | "bio"
+      | "responsibilities"
+      | "projects"
+      | "achievements"
+      | "contact_email"
+      | "contact_url"
+      | "position"
+      | "photo_url"
+      | "display_order"
+      | "is_active"
     >
   >,
 ): Promise<TeamMember> {

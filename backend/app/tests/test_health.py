@@ -684,7 +684,17 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
     vice_member = members[1]
     assert president_member["name"] == "Munteanu Iustinian"
     assert vice_member["name"] == "Ster Briana"
-    original_bio = president_member["bio"]
+    original_profile = {
+        key: president_member[key]
+        for key in (
+            "bio",
+            "responsibilities",
+            "projects",
+            "achievements",
+            "contact_email",
+            "contact_url",
+        )
+    }
     original_presentation = president.get("/api/v1/team-presentation").json()
     cross_origin_update = president.patch(
         f"/api/v1/team-members/{president_member['id']}",
@@ -695,12 +705,35 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
 
     own_bio = president.patch(
         f"/api/v1/team-members/{president_member['id']}",
-        json={"bio": "Biografia actualizată."},
+        json={
+            "bio": "Biografia actualizată.",
+            "responsibilities": ["Coordonarea echipei"],
+            "projects": ["Săptămâna voluntariatului"],
+            "achievements": ["Am organizat primul atelier"],
+            "contact_email": "presedinte@example.com",
+            "contact_url": "https://example.test/contact",
+        },
     )
     assert own_bio.status_code == 200
+    assert own_bio.json()["responsibilities"] == ["Coordonarea echipei"]
+    assert own_bio.json()["projects"] == ["Săptămâna voluntariatului"]
+    assert own_bio.json()["achievements"] == ["Am organizat primul atelier"]
+    assert own_bio.json()["contact_email"] == "presedinte@example.com"
+    assert own_bio.json()["contact_url"] == "https://example.test/contact"
+    public_profile = client.get(f"/api/v1/team-members/{president_member['id']}")
+    assert public_profile.status_code == 200
+    assert public_profile.json()["contact_email"] == "presedinte@example.com"
+    assert president.patch(
+        f"/api/v1/team-members/{president_member['id']}",
+        json={"contact_url": "http://example.test/contact"},
+    ).status_code == 422
+    assert president.patch(
+        f"/api/v1/team-members/{president_member['id']}",
+        json={"contact_url": "https://user:password@example.test/contact"},
+    ).status_code == 422
     other_bio = president.patch(
         f"/api/v1/team-members/{vice_member['id']}",
-        json={"bio": "Nu poate fi modificată."},
+        json={"responsibilities": ["Nu poate fi modificată."]},
     )
     assert other_bio.status_code == 403
 
@@ -785,7 +818,7 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
         assert admin.delete(f"/api/v1/events/{event['id']}").status_code == 204
     assert admin.patch(
         f"/api/v1/team-members/{president_member['id']}",
-        json={"bio": original_bio},
+        json=original_profile,
     ).status_code == 200
     assert admin.put(
         "/api/v1/team-presentation",
