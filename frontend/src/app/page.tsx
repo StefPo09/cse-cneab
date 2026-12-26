@@ -49,7 +49,7 @@ export default function Home() {
   return (
     <main id="top" className="overflow-hidden bg-bg-page text-text-primary">
       <header className="site-header">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-5 lg:px-8">
           <a
             href="#top"
             className="flex items-center gap-3"
@@ -58,14 +58,17 @@ export default function Home() {
             <Image
               src="/cse-cneab-logo.png"
               alt="Sigla oficială CȘE CNEAB"
-              width={72}
-              height={72}
+              width={56}
+              height={56}
               priority
-              className="size-[72px] object-contain"
+              className="size-14 object-contain md:size-16"
             />
             <span className="leading-tight">
-              <span className="block font-serif text-lg font-bold text-brand-navy sm:text-xl">
-                Consiliul Școlar al Elevilor
+              <span className="block font-serif text-base font-bold text-brand-navy sm:text-lg">
+                <span className="sm:hidden">CȘE CNEAB</span>
+                <span className="hidden sm:inline">
+                  Consiliul Școlar al Elevilor
+                </span>
               </span>
               <span className="mt-1 block text-[11px] text-text-secondary">
                 CNEAB · Brașov
@@ -75,7 +78,7 @@ export default function Home() {
 
           <nav
             aria-label="Navigare principală"
-            className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-2 md:flex lg:gap-x-6"
+            className="order-2 hidden flex-wrap items-center justify-center gap-x-4 gap-y-2 md:flex lg:gap-x-6"
           >
             <a className="site-nav-link" href="#despre">
               Despre CȘE
@@ -106,51 +109,59 @@ export default function Home() {
             </a>
           </nav>
 
-          <a
-            href="#trimite-idee"
-            className="rounded-sm bg-brand-emerald px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-navy"
-          >
-            Trimite o idee <span aria-hidden="true">↗</span>
-          </a>
-          <a
-            href="#trimite-sesizare"
-            className="rounded-sm border border-alert-red px-4 py-2.5 text-sm font-semibold text-alert-red transition hover:bg-alert-red hover:text-white"
-          >
-            Trimite o sesizare <span aria-hidden="true">↗</span>
-          </a>
+          <div className="order-3 flex w-full gap-2 md:order-3 md:w-auto">
+            <a
+              href="#trimite-idee"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy sm:text-sm md:flex-none md:px-4"
+            >
+              Trimite o idee <span aria-hidden="true">&nbsp;↗</span>
+            </a>
+            <a
+              href="#trimite-sesizare"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-sm border border-alert-red px-3 py-2.5 text-center text-xs font-semibold text-alert-red transition hover:bg-alert-red hover:text-white sm:text-sm md:flex-none md:px-4"
+            >
+              Trimite o sesizare <span aria-hidden="true">&nbsp;↗</span>
+            </a>
+          </div>
 
-          <nav
-            aria-label="Navigare mobilă"
-            className="order-3 flex w-full flex-wrap justify-center gap-x-4 gap-y-2 border-t border-brand-gold/30 pt-3 md:hidden"
-          >
-            <a className="site-nav-link" href="#despre">
-              Despre CȘE
-            </a>
-            <a className="site-nav-link" href="#noutati">
-              Noutăți
-            </a>
-            <Link className="site-nav-link" href="/evenimente">
-              Evenimente
-            </Link>
-            <Link className="site-nav-link" href="/rezultate">
-              Rezultate
-            </Link>
-            <Link className="site-nav-link" href="/echipa">
-              Echipa
-            </Link>
-            <Link className="site-nav-link" href="/sondaje">
-              Sondaje
-            </Link>
-            <Link className="site-nav-link" href="/documente">
-              Documente
-            </Link>
-            <Link className="site-nav-link" href="/admin/login">
-              Autentificare
-            </Link>
-            <a className="site-nav-link" href="#contact">
-              Contact
-            </a>
-          </nav>
+          <details className="order-4 w-full border-t border-brand-gold/30 pt-3 md:hidden">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between rounded-sm px-2 font-semibold text-brand-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-emerald">
+              Meniu
+              <span aria-hidden="true">⌄</span>
+            </summary>
+            <nav
+              aria-label="Navigare mobilă"
+              className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"
+            >
+              <a className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="#despre">
+                Despre CȘE
+              </a>
+              <a className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="#noutati">
+                Noutăți
+              </a>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/evenimente">
+                Evenimente
+              </Link>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/rezultate">
+                Rezultate
+              </Link>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/echipa">
+                Echipa
+              </Link>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/sondaje">
+                Sondaje
+              </Link>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/documente">
+                Documente
+              </Link>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/admin/login">
+                Autentificare
+              </Link>
+              <a className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="#contact">
+                Contact
+              </a>
+            </nav>
+          </details>
         </div>
       </header>
 

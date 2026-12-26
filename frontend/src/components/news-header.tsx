@@ -26,20 +26,23 @@ export function NewsHeader({ backToHome = false }: { backToHome?: boolean }) {
             </span>
           </span>
         </Link>
-        <nav aria-label="Navigare site" className="flex flex-wrap gap-5">
-          <Link className="site-nav-link" href="/">
+        <nav
+          aria-label="Navigare site"
+          className="flex w-full flex-wrap justify-between gap-2 sm:w-auto sm:gap-5"
+        >
+          <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/">
             Acasă
           </Link>
           {backToHome ? (
-            <Link className="site-nav-link" href="/noutati">
+            <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/noutati">
               Noutăți
             </Link>
           ) : (
-            <Link className="site-nav-link" href="/evenimente">
+            <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/evenimente">
               Evenimente
             </Link>
           )}
-          <Link className="site-nav-link" href="/rezultate">
+          <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/rezultate">
             Rezultate
           </Link>
         </nav>
