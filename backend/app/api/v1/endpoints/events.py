@@ -74,6 +74,21 @@ async def get_event(
     return event
 
 
+@router.get("/by-slug/{slug}", response_model=EventResponse)
+async def get_event_by_slug(
+    slug: str,
+    user: CurrentUser | None = Depends(get_optional_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Event:
+    result = await db.execute(select(Event).where(Event.slug == slug))
+    event = result.scalar_one_or_none()
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if event.status != "published" and (user is None or user.role != "admin"):
+        raise HTTPException(status_code=404, detail="Event not found")
+    return event
+
+
 @router.patch("/{event_id}", response_model=EventResponse)
 async def update_event(
     event_id: int,

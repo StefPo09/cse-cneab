@@ -160,11 +160,22 @@ export function CommunityFeed() {
                       {event.location ? ` · ${event.location}` : ""}
                     </p>
                     <h4 className="mt-1 font-serif text-xl font-semibold leading-snug text-brand-navy">
-                      {event.title}
+                      <Link
+                        href={`/evenimente/${event.slug}`}
+                        className="transition hover:text-brand-emerald"
+                      >
+                        {event.title}
+                      </Link>
                     </h4>
                     <p className="mt-1 line-clamp-2 text-sm leading-5 text-text-secondary">
                       {event.description}
                     </p>
+                    <Link
+                      href={`/evenimente/${event.slug}`}
+                      className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald hover:text-brand-navy"
+                    >
+                      Detalii <span aria-hidden="true">→</span>
+                    </Link>
                   </div>
                 </article>
               ))}

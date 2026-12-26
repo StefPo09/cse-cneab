@@ -96,6 +96,9 @@ Uvicorn să accepte antetele proxy numai de la adrese proxy de încredere.
 Noutățile publicate apar pe pagina principală și în arhiva `/noutati`. Fiecare
 articol are o adresă `/noutati/<slug>`, dată de publicare și imagine opțională;
 pagina articolului generează și metadate Open Graph pentru distribuirea linkului.
+Pagina `/evenimente` oferă calendar lunar, filtre pentru evenimente viitoare și
+trecute și pagini individuale `/evenimente/<slug>`; înscrierile la evenimente
+nu sunt încă activate.
 
 Formularele de feedback acceptă cel mult cinci trimiteri valide per adresă IP
 în 15 minute; la depășire blochează trimiterea timp de 15 minute și răspund cu

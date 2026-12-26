@@ -75,11 +75,12 @@ export type Post = {
 export type Event = {
   id: number;
   title: string;
+  slug: string;
   description: string;
   location: string | null;
   starts_at: string;
   ends_at: string | null;
-  slug?: string;
+  cover_image_url: string | null;
   status?: string;
 };
 

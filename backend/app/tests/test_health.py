@@ -614,9 +614,27 @@ def test_published_events_can_be_listed(login_client) -> None:
     listed = admin.get("/api/v1/events?status=published")
     assert listed.status_code == 200
     assert any(event["id"] == event_id for event in listed.json())
+    public_event = client.get("/api/v1/events/by-slug/activitate-de-test")
+    assert public_event.status_code == 200
+    assert public_event.json()["title"] == "Activitate de test"
+    assert public_event.json()["slug"] == "activitate-de-test"
 
     deleted = admin.delete(f"/api/v1/events/{event_id}")
     assert deleted.status_code == 204
+
+    draft = admin.post(
+        "/api/v1/events",
+        json={
+            "title": "Eveniment nepublicat",
+            "slug": "eveniment-nepublicat",
+            "description": "Nu trebuie afișat public.",
+            "starts_at": "2035-05-10T10:00:00",
+            "status": "draft",
+        },
+    )
+    assert draft.status_code == 201
+    assert client.get("/api/v1/events/by-slug/eveniment-nepublicat").status_code == 404
+    assert admin.delete(f"/api/v1/events/{draft.json()['id']}").status_code == 204
 
 
 def test_role_permissions_and_staff_notifications(login_client) -> None:
