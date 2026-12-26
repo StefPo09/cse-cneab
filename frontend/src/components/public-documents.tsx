@@ -88,9 +88,9 @@ export function PublicDocuments() {
               {visibleDocuments.map((document) => (
                 <article
                   key={document.id}
-                  className="flex flex-col border border-border-subtle bg-bg-surface p-5 shadow-[0_2px_16px_rgba(15,39,68,0.06)]"
+                  className="brand-card brand-card-gold flex flex-col bg-bg-surface p-5"
                 >
-                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand-emerald">
+                  <p className="w-fit rounded-full bg-brand-gold-soft px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-brand-navy">
                     {document.category}
                   </p>
                   <h2 className="mt-2 font-serif text-xl font-bold text-brand-navy">

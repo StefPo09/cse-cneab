@@ -33,7 +33,7 @@ export function TeamPresentationCopy() {
       <h2 className="font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
         {presentation.title}
       </h2>
-      <p className="whitespace-pre-line text-[15px] leading-8 text-text-secondary">
+      <p className="border-l-2 border-brand-gold pl-5 text-[15px] leading-8 text-text-secondary whitespace-pre-line">
         {unavailable
           ? "Prezentarea BEx nu este disponibilă momentan."
           : presentation.description}

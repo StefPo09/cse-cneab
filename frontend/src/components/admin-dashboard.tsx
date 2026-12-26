@@ -296,7 +296,7 @@ export function AdminDashboard() {
 
   return (
     <main className="min-h-screen bg-bg-page text-text-primary">
-      <header className="bg-brand-navy px-5 py-6 text-white">
+      <header className="border-b-4 border-brand-gold bg-gradient-to-r from-brand-navy via-brand-navy to-brand-emerald px-5 py-6 text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
@@ -328,7 +328,7 @@ export function AdminDashboard() {
       </header>
 
       <div className="mx-auto grid max-w-7xl gap-8 px-5 py-8 lg:grid-cols-[220px_1fr] lg:py-10">
-        <aside className="h-fit border border-border-subtle bg-bg-surface p-4 lg:sticky lg:top-5">
+        <aside className="admin-panel h-fit p-4 lg:sticky lg:top-5">
           <p className="px-3 pb-3 text-xs font-bold uppercase tracking-[0.15em] text-text-secondary">
             Navigare
           </p>
@@ -388,7 +388,7 @@ export function AdminDashboard() {
 
           <section
             id="notificari"
-            className="scroll-mt-6 border border-border-subtle bg-bg-surface p-5 sm:p-7"
+            className="admin-panel scroll-mt-6 p-5 sm:p-7"
           >
             <SectionTitle
               eyebrow="Activitatea echipei"
@@ -454,7 +454,7 @@ export function AdminDashboard() {
 
           <section
             id="sesizari"
-            className="scroll-mt-6 border border-border-subtle bg-bg-surface p-5 sm:p-7"
+            className="admin-panel scroll-mt-6 p-5 sm:p-7"
           >
             <SectionTitle
               eyebrow="Mesaje trimise de elevi"
@@ -540,7 +540,7 @@ export function AdminDashboard() {
           {canCreateEvents && (
             <section
               id="evenimente"
-              className="scroll-mt-6 border border-border-subtle bg-bg-surface p-5 sm:p-7"
+              className="admin-panel scroll-mt-6 p-5 sm:p-7"
             >
               <SectionTitle eyebrow="Calendar CSE" title="Evenimente" />
               <form
@@ -751,7 +751,7 @@ export function AdminDashboard() {
           {ownMember && (
             <section
               id="profil"
-              className="scroll-mt-6 border border-border-subtle bg-bg-surface p-5 sm:p-7"
+              className="admin-panel scroll-mt-6 p-5 sm:p-7"
             >
               <SectionTitle eyebrow={ownMember.position} title="Biografia mea" />
               <p className="mt-2 text-sm text-text-secondary">
@@ -786,7 +786,7 @@ export function AdminDashboard() {
           {canManagePresentation && (
             <section
               id="echipa"
-              className="scroll-mt-6 border border-border-subtle bg-bg-surface p-5 sm:p-7"
+              className="admin-panel scroll-mt-6 p-5 sm:p-7"
             >
               <SectionTitle
                 eyebrow={isAdmin ? "Administrator / președinte" : "Președinte"}
@@ -895,6 +895,10 @@ function SectionTitle({
           </span>
         )}
       </h2>
+      <span
+        aria-hidden="true"
+        className="brand-heading-rule mt-3 block h-0.5 w-16"
+      />
     </div>
   );
 }
@@ -938,7 +942,7 @@ function TeamMemberEditor({
 }) {
   return (
     <form
-      className="grid gap-3 border border-border-subtle bg-bg-page p-4 sm:grid-cols-2"
+      className="grid gap-3 border border-brand-gold/30 bg-brand-gold-soft p-4 sm:grid-cols-2"
       onSubmit={async (event) => {
         event.preventDefault();
         const values = new FormData(event.currentTarget);
@@ -1035,7 +1039,7 @@ function AdminContentSection({
   return (
     <section
       id="continut"
-      className="scroll-mt-6 border border-border-subtle bg-bg-surface p-5 sm:p-7"
+      className="admin-panel scroll-mt-6 p-5 sm:p-7"
     >
       <SectionTitle
         eyebrow={isAdmin ? "Administrator" : "Biroul Executiv"}

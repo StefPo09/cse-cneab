@@ -40,7 +40,7 @@ export function MemberProfile() {
 
   return (
     <main className="min-h-screen bg-bg-page text-text-primary">
-      <header className="border-b border-border-subtle bg-bg-surface">
+      <header className="site-header">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 lg:px-8">
           <Link
             href="/"
@@ -78,9 +78,9 @@ export function MemberProfile() {
         </div>
       ) : member ? (
         <>
-          <section className="bg-brand-navy px-5 py-12 text-white md:py-16">
+          <section className="brand-hero px-5 py-12 text-white md:py-16">
             <div className="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-[280px_1fr]">
-              <div className="relative mx-auto aspect-[4/5] w-full max-w-[280px] overflow-hidden border-4 border-white/15 bg-bg-page">
+              <div className="relative mx-auto aspect-[4/5] w-full max-w-[280px] overflow-hidden border-4 border-brand-gold/60 bg-brand-navy-soft">
                 {member.photo_url ? (
                   <Image
                     src={member.photo_url}
@@ -114,7 +114,7 @@ export function MemberProfile() {
             <h2 className="mt-2 font-serif text-3xl font-bold text-brand-navy">
               Biografie
             </h2>
-            <div className="mt-5 max-w-3xl text-[15px] leading-8 text-text-secondary">
+            <div className="mt-5 max-w-3xl border-l-2 border-brand-gold pl-5 text-[15px] leading-8 text-text-secondary">
               {member.bio ? (
                 <p className="whitespace-pre-line">{member.bio}</p>
               ) : (

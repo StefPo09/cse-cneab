@@ -89,7 +89,7 @@ export function CommunityFeed() {
 
       <div className="mt-10 grid gap-10 lg:grid-cols-2">
         <section aria-labelledby="news-heading">
-          <div className="mb-4 border-b border-border-subtle pb-3">
+          <div className="mb-4 border-b-2 border-brand-gold pb-3">
             <h3 id="news-heading" className="font-serif text-2xl font-semibold text-brand-navy">
               Ultimele noutăți
             </h3>
@@ -109,7 +109,7 @@ export function CommunityFeed() {
               {feed.posts.map((post) => (
                 <article
                   key={post.id}
-                  className="border border-border-subtle bg-bg-surface p-5 shadow-[0_2px_14px_rgba(15,39,68,0.05)]"
+                  className="brand-card bg-bg-surface p-5"
                 >
                   <p className="text-xs font-medium text-brand-emerald">
                     {formatDate(post.published_at ?? post.created_at)}
@@ -129,7 +129,7 @@ export function CommunityFeed() {
         </section>
 
         <section aria-labelledby="events-heading">
-          <div className="mb-4 border-b border-border-subtle pb-3">
+          <div className="mb-4 border-b-2 border-brand-gold pb-3">
             <h3 id="events-heading" className="font-serif text-2xl font-semibold text-brand-navy">
               Ce urmează
             </h3>
@@ -149,11 +149,11 @@ export function CommunityFeed() {
               {upcomingEvents.map((event) => (
                 <article
                   key={event.id}
-                  className="flex gap-4 border border-border-subtle bg-bg-surface p-5 shadow-[0_2px_14px_rgba(15,39,68,0.05)]"
+                  className="brand-card flex gap-4 bg-bg-surface p-5"
                 >
                   <time
                     dateTime={event.starts_at}
-                    className="flex min-w-16 flex-col items-center justify-center bg-brand-navy px-3 py-2 text-center text-xs font-semibold text-white"
+                    className="flex min-w-16 flex-col items-center justify-center bg-gradient-to-b from-brand-navy to-brand-emerald px-3 py-2 text-center text-xs font-semibold text-white"
                   >
                     <span className="font-serif text-lg leading-6">
                       {new Date(event.starts_at).getDate()}

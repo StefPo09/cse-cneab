@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function DocumentsPage() {
   return (
     <main className="min-h-screen bg-bg-page text-text-primary">
-      <header className="border-b border-border-subtle bg-bg-surface">
+      <header className="site-header">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
           <Link
             href="/"
@@ -59,7 +59,7 @@ export default function DocumentsPage() {
         </div>
       </header>
 
-      <section className="bg-brand-navy px-5 py-14 text-white md:py-20">
+      <section className="brand-hero px-5 py-14 text-white md:py-20">
         <div className="mx-auto max-w-7xl">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
             Resurse pentru comunitatea CNEAB
@@ -78,7 +78,7 @@ export default function DocumentsPage() {
         <PublicDocuments />
       </section>
 
-      <footer className="bg-brand-navy px-5 py-8 text-white">
+      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
           <p className="font-semibold">CSE CNEAB · Documente</p>
           <nav aria-label="Navigare subsol" className="flex flex-wrap gap-5 text-white/75">
