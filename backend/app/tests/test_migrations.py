@@ -42,5 +42,10 @@ def test_all_migrations_apply_cleanly_to_a_new_database(
         ).fetchone()[0]
 
     assert revision == expected_revision
-    assert {"feedback", "login_attempts", "notifications"}.issubset(tables)
+    assert {
+        "feedback",
+        "feedback_rate_limits",
+        "login_attempts",
+        "notifications",
+    }.issubset(tables)
     assert "CȘE CNEAB" in description

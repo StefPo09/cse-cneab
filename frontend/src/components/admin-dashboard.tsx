@@ -75,6 +75,7 @@ const statusLabels: Record<Feedback["status"], string> = {
   reviewed: "În analiză",
   resolved: "Rezolvată",
   archived: "Arhivată",
+  rejected: "Nepotrivită / spam",
 };
 
 async function getDashboardFeedback(): Promise<Feedback[]> {

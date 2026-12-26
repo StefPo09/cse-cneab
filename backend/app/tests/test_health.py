@@ -1,5 +1,8 @@
+import sqlite3
+
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.engine import make_url
 
 from app.core.config import settings
 from app.main import app
@@ -26,6 +29,10 @@ def configure_test_auth(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(settings, f"bex_{index}_username", username)
         monkeypatch.setattr(settings, f"bex_{index}_password", f"bex-test-password-{index}-long")
         monkeypatch.setattr(settings, f"bex_{index}_name", name)
+    database_path = make_url(settings.database_url).database
+    assert database_path is not None
+    with sqlite3.connect(database_path) as connection:
+        connection.execute("DELETE FROM feedback_rate_limits")
 
 
 @pytest.fixture
@@ -393,10 +400,56 @@ def test_feedback_submission(login_client) -> None:
     assert response.status_code == 201
     assert response.json()["status"] == "new"
     assert response.json()["category"] == "activitati"
+    assert client.get(f"/api/v1/feedback/{response.json()['id']}").status_code == 401
+
+    president = login_client("president-test", "bex-test-password-1-long")
+    rejected = president.patch(
+        f"/api/v1/feedback/{response.json()['id']}",
+        json={"status": "rejected"},
+    )
+    assert rejected.status_code == 200
+    assert rejected.json()["status"] == "rejected"
 
     admin = login_client()
     deleted = admin.delete(f"/api/v1/feedback/{response.json()['id']}")
     assert deleted.status_code == 204
+
+
+def test_feedback_rate_limit_stores_only_a_hash_and_expires(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from app.api.v1.endpoints import feedback as feedback_endpoint
+
+    frozen_now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    monkeypatch.setattr(feedback_endpoint, "_utc_now", lambda: frozen_now)
+    browser = TestClient(app, client=("192.0.2.55", 5000))
+    payload = {"category": "propunere", "message": "O idee pentru școală."}
+
+    for _ in range(5):
+        assert browser.post("/api/v1/feedback", json=payload).status_code == 201
+
+    blocked = browser.post("/api/v1/feedback", json=payload)
+    assert blocked.status_code == 429
+    assert blocked.headers["retry-after"] == "900"
+    assert browser.post("/api/v1/feedback", json=payload).status_code == 429
+
+    database_path = make_url(settings.database_url).database
+    assert database_path is not None
+    with sqlite3.connect(database_path) as connection:
+        stored_hash = connection.execute(
+            "SELECT client_ip_hash FROM feedback_rate_limits"
+        ).fetchone()[0]
+    assert stored_hash != "192.0.2.55"
+    assert len(stored_hash) == 64
+
+    monkeypatch.setattr(
+        feedback_endpoint,
+        "_utc_now",
+        lambda: frozen_now + timedelta(minutes=16),
+    )
+    assert browser.post("/api/v1/feedback", json=payload).status_code == 201
 
 
 def test_complaints_require_contact_and_are_managed_separately(login_client) -> None:
@@ -442,6 +495,7 @@ def test_complaints_require_contact_and_are_managed_separately(login_client) -> 
     assert submitted.json()["phone"] == "+40 721 234 567"
     assert submitted.json()["email"] is None
     assert client.get("/api/v1/feedback").status_code == 401
+    assert client.get(f"/api/v1/feedback/{submitted.json()['id']}").status_code == 401
 
     president = login_client("president-test", "bex-test-password-1-long")
     admin = login_client()

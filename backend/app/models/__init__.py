@@ -4,6 +4,7 @@ from app.core.db import Base
 from app.models.document import Document
 from app.models.event import Event
 from app.models.feedback import Feedback
+from app.models.feedback_rate_limit import FeedbackRateLimit
 from app.models.login_attempt import LoginAttempt
 from app.models.notification import Notification
 from app.models.poll import Poll, PollOption, PollVote

@@ -93,6 +93,14 @@ per adresă IP. Baza de date păstrează un HMAC al adresei IP folosind cheia
 publică partajează limita de vot. În cazul unui reverse proxy, configurează
 Uvicorn să accepte antetele proxy numai de la adrese proxy de încredere.
 
+Formularele de feedback acceptă cel mult cinci trimiteri valide per adresă IP
+în 15 minute; la depășire blochează trimiterea timp de 15 minute și răspund cu
+HTTP 429 și `Retry-After`. Baza păstrează doar un HMAC al IP-ului, nu adresa
+brută. Administratorul și membrii BEx autentificați pot vedea mesajele și
+datele de contact; accesul public la lista și la detaliile feedbackului este
+interzis. În panoul securizat, mesajele pot fi marcate „Nepotrivită / spam”
+pentru moderare.
+
 ### Notificări prin e-mail
 
 Sesizările au un formular separat de Cutia cu idei și cer numele persoanei plus
