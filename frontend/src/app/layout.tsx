@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
 import { WebVitals } from "@/components/web-vitals";
 import { absoluteSiteUrl } from "@/lib/site";
 import "./globals.css";
@@ -20,6 +21,11 @@ export const metadata: Metadata = {
   title: "CȘE CNEAB",
   description: "Consiliul Școlar al Elevilor - Colegiul Național Economic „Andrei Bârseanu” Brașov",
   alternates: { canonical: "/" },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "CȘE CNEAB",
+  },
   openGraph: {
     siteName: "CȘE CNEAB",
     locale: "ro_RO",
@@ -34,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <PwaInstallPrompt />
         <WebVitals />
         {children}
       </body>
