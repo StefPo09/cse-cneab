@@ -9,6 +9,7 @@ import {
   type Event,
   type Post,
 } from "@/lib/api";
+import { PostCard } from "@/components/post-card";
 
 type FeedState = {
   posts: Post[] | null;
@@ -107,22 +108,11 @@ export function CommunityFeed() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {feed.posts.map((post) => (
-                <article
+                <PostCard
                   key={post.id}
-                  className="brand-card bg-bg-surface p-5"
-                >
-                  <p className="text-xs font-medium text-brand-emerald">
-                    {formatDate(post.published_at ?? post.created_at)}
-                  </p>
-                  <h4 className="mt-2 font-serif text-xl font-semibold leading-snug text-brand-navy">
-                    {post.title}
-                  </h4>
-                  {post.excerpt && (
-                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-text-secondary">
-                      {post.excerpt}
-                    </p>
-                  )}
-                </article>
+                  post={post}
+                  headingLevel="h4"
+                />
               ))}
             </div>
           )}
@@ -170,11 +160,22 @@ export function CommunityFeed() {
                       {event.location ? ` · ${event.location}` : ""}
                     </p>
                     <h4 className="mt-1 font-serif text-xl font-semibold leading-snug text-brand-navy">
-                      {event.title}
+                      <Link
+                        href={`/evenimente/${event.slug}`}
+                        className="transition hover:text-brand-emerald"
+                      >
+                        {event.title}
+                      </Link>
                     </h4>
                     <p className="mt-1 line-clamp-2 text-sm leading-5 text-text-secondary">
                       {event.description}
                     </p>
+                    <Link
+                      href={`/evenimente/${event.slug}`}
+                      className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald hover:text-brand-navy"
+                    >
+                      Detalii <span aria-hidden="true">→</span>
+                    </Link>
                   </div>
                 </article>
               ))}
@@ -183,12 +184,20 @@ export function CommunityFeed() {
         </section>
       </div>
       <div className="mt-8 text-center">
-        <Link
-          href="/evenimente"
-          className="inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
-        >
-          Toate evenimentele <span aria-hidden="true">→</span>
-        </Link>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link
+            href="/noutati"
+            className="inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
+          >
+            Toate noutățile <span aria-hidden="true">→</span>
+          </Link>
+          <Link
+            href="/evenimente"
+            className="inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
+          >
+            Toate evenimentele <span aria-hidden="true">→</span>
+          </Link>
+        </div>
       </div>
     </div>
   );

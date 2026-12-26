@@ -109,6 +109,13 @@ function getRequestError(error: unknown) {
   return error instanceof Error ? error.message : "Eroare necunoscută.";
 }
 
+function parseProfileEntries(value: FormDataEntryValue | null): string[] {
+  return String(value ?? "")
+    .split(/\r?\n/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
 function toLocalDateTime(value: string) {
   if (!value) return "";
   const date = new Date(value);
@@ -540,7 +547,7 @@ export function AdminDashboard() {
             )}
             {ownMember && (
               <a className="admin-nav-link" href="#profil">
-                Biografia mea
+                Profilul meu
               </a>
             )}
             {canManagePresentation && (
@@ -887,31 +894,97 @@ export function AdminDashboard() {
               id="profil"
               className="admin-panel scroll-mt-6 p-5 sm:p-7"
             >
-              <SectionTitle eyebrow={ownMember.position} title="Biografia mea" />
+              <SectionTitle eyebrow={ownMember.position} title="Profilul meu" />
               <p className="mt-2 text-sm text-text-secondary">
-                Poți modifica doar biografia asociată contului tău.
+                Poți edita doar profilul tău. Detaliile de contact sunt
+                publicate pe site numai dacă le completezi.
               </p>
               <form
                 className="mt-5 grid gap-4"
                 onSubmit={async (event) => {
                   event.preventDefault();
-                  const bio = String(new FormData(event.currentTarget).get("bio") ?? "");
+                  const values = new FormData(event.currentTarget);
                   await runAction(
-                    () => updateTeamMember(ownMember.id, { bio }),
-                    "Biografia a fost actualizată.",
+                    () =>
+                      updateTeamMember(ownMember.id, {
+                        bio: String(values.get("bio") ?? ""),
+                        responsibilities: parseProfileEntries(
+                          values.get("responsibilities"),
+                        ),
+                        projects: parseProfileEntries(values.get("projects")),
+                        achievements: parseProfileEntries(
+                          values.get("achievements"),
+                        ),
+                        contact_email:
+                          String(values.get("contact_email") ?? "").trim() ||
+                          null,
+                        contact_url:
+                          String(values.get("contact_url") ?? "").trim() || null,
+                      }),
+                    "Profilul a fost actualizat.",
                   );
                 }}
               >
-                <textarea
-                  name="bio"
-                  defaultValue={ownMember.bio ?? ""}
-                  maxLength={5000}
-                  rows={6}
-                  className="admin-input resize-y"
-                  placeholder="Scrie câteva cuvinte despre tine și activitatea ta în BEx..."
-                />
+                <Field label="Biografie">
+                  <textarea
+                    name="bio"
+                    defaultValue={ownMember.bio ?? ""}
+                    maxLength={5000}
+                    rows={6}
+                    className="admin-input resize-y"
+                    placeholder="Scrie câteva cuvinte despre tine și activitatea ta în BEx..."
+                  />
+                </Field>
+                <Field label="Responsabilități (una pe rând)">
+                  <textarea
+                    name="responsibilities"
+                    defaultValue={ownMember.responsibilities?.join("\n") ?? ""}
+                    maxLength={4000}
+                    rows={3}
+                    className="admin-input resize-y"
+                  />
+                </Field>
+                <Field label="Proiecte (unul pe rând)">
+                  <textarea
+                    name="projects"
+                    defaultValue={ownMember.projects?.join("\n") ?? ""}
+                    maxLength={4000}
+                    rows={3}
+                    className="admin-input resize-y"
+                  />
+                </Field>
+                <Field label="Realizări (una pe rând)">
+                  <textarea
+                    name="achievements"
+                    defaultValue={ownMember.achievements?.join("\n") ?? ""}
+                    maxLength={4000}
+                    rows={3}
+                    className="admin-input resize-y"
+                  />
+                </Field>
+                <Field label="E-mail public (opțional)">
+                  <input
+                    name="contact_email"
+                    type="email"
+                    maxLength={254}
+                    defaultValue={ownMember.contact_email ?? ""}
+                    className="admin-input"
+                  />
+                </Field>
+                <Field label="Link de contact public (HTTPS, opțional)">
+                  <input
+                    name="contact_url"
+                    type="url"
+                    pattern="https://.+"
+                    title="Introdu un link HTTPS."
+                    maxLength={500}
+                    defaultValue={ownMember.contact_url ?? ""}
+                    className="admin-input"
+                    placeholder="https://..."
+                  />
+                </Field>
                 <button disabled={busy} className="admin-primary-button w-fit">
-                  Salvează biografia
+                  Salvează profilul
                 </button>
               </form>
             </section>
@@ -1069,7 +1142,17 @@ function TeamMemberEditor({
     updates: Partial<
       Pick<
         TeamMember,
-        "name" | "bio" | "position" | "photo_url" | "display_order" | "is_active"
+        | "name"
+        | "bio"
+        | "responsibilities"
+        | "projects"
+        | "achievements"
+        | "contact_email"
+        | "contact_url"
+        | "position"
+        | "photo_url"
+        | "display_order"
+        | "is_active"
       >
     >,
   ) => Promise<boolean>;
@@ -1086,6 +1169,19 @@ function TeamMemberEditor({
           photo_url: String(values.get("photo_url") ?? "") || null,
           display_order: Number(values.get("display_order") ?? 0),
           ...(allowBio ? { bio: String(values.get("bio") ?? "") || null } : {}),
+          ...(allowBio
+            ? {
+                responsibilities: parseProfileEntries(
+                  values.get("responsibilities"),
+                ),
+                projects: parseProfileEntries(values.get("projects")),
+                achievements: parseProfileEntries(values.get("achievements")),
+                contact_email:
+                  String(values.get("contact_email") ?? "").trim() || null,
+                contact_url:
+                  String(values.get("contact_url") ?? "").trim() || null,
+              }
+            : {}),
           ...(isAdmin ? { is_active: values.get("is_active") === "on" } : {}),
         });
       }}
@@ -1129,14 +1225,61 @@ function TeamMemberEditor({
         />
       </Field>
       {allowBio && (
-        <Field label="Biografie" full>
-          <textarea
-            name="bio"
-            defaultValue={member.bio ?? ""}
-            rows={3}
-            className="admin-input resize-y"
-          />
-        </Field>
+        <>
+          <Field label="Biografie" full>
+            <textarea
+              name="bio"
+              defaultValue={member.bio ?? ""}
+              rows={3}
+              className="admin-input resize-y"
+            />
+          </Field>
+          <Field label="Responsabilități (una pe rând)" full>
+            <textarea
+              name="responsibilities"
+              defaultValue={member.responsibilities?.join("\n") ?? ""}
+              rows={3}
+              className="admin-input resize-y"
+            />
+          </Field>
+          <Field label="Proiecte (unul pe rând)">
+            <textarea
+              name="projects"
+              defaultValue={member.projects?.join("\n") ?? ""}
+              rows={3}
+              className="admin-input resize-y"
+            />
+          </Field>
+          <Field label="Realizări (una pe rând)">
+            <textarea
+              name="achievements"
+              defaultValue={member.achievements?.join("\n") ?? ""}
+              rows={3}
+              className="admin-input resize-y"
+            />
+          </Field>
+          <Field label="E-mail public (opțional)">
+            <input
+              name="contact_email"
+              type="email"
+              maxLength={254}
+              defaultValue={member.contact_email ?? ""}
+              className="admin-input"
+            />
+          </Field>
+          <Field label="Link de contact public (HTTPS, opțional)" full>
+            <input
+              name="contact_url"
+              type="url"
+              pattern="https://.+"
+              title="Introdu un link HTTPS."
+              maxLength={500}
+              defaultValue={member.contact_url ?? ""}
+              className="admin-input"
+              placeholder="https://..."
+            />
+          </Field>
+        </>
       )}
       {isAdmin && (
         <label className="flex items-center gap-2 text-sm sm:col-span-2">

@@ -614,9 +614,27 @@ def test_published_events_can_be_listed(login_client) -> None:
     listed = admin.get("/api/v1/events?status=published")
     assert listed.status_code == 200
     assert any(event["id"] == event_id for event in listed.json())
+    public_event = client.get("/api/v1/events/by-slug/activitate-de-test")
+    assert public_event.status_code == 200
+    assert public_event.json()["title"] == "Activitate de test"
+    assert public_event.json()["slug"] == "activitate-de-test"
 
     deleted = admin.delete(f"/api/v1/events/{event_id}")
     assert deleted.status_code == 204
+
+    draft = admin.post(
+        "/api/v1/events",
+        json={
+            "title": "Eveniment nepublicat",
+            "slug": "eveniment-nepublicat",
+            "description": "Nu trebuie afișat public.",
+            "starts_at": "2035-05-10T10:00:00",
+            "status": "draft",
+        },
+    )
+    assert draft.status_code == 201
+    assert client.get("/api/v1/events/by-slug/eveniment-nepublicat").status_code == 404
+    assert admin.delete(f"/api/v1/events/{draft.json()['id']}").status_code == 204
 
 
 def test_role_permissions_and_staff_notifications(login_client) -> None:
@@ -666,7 +684,17 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
     vice_member = members[1]
     assert president_member["name"] == "Munteanu Iustinian"
     assert vice_member["name"] == "Ster Briana"
-    original_bio = president_member["bio"]
+    original_profile = {
+        key: president_member[key]
+        for key in (
+            "bio",
+            "responsibilities",
+            "projects",
+            "achievements",
+            "contact_email",
+            "contact_url",
+        )
+    }
     original_presentation = president.get("/api/v1/team-presentation").json()
     cross_origin_update = president.patch(
         f"/api/v1/team-members/{president_member['id']}",
@@ -677,12 +705,35 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
 
     own_bio = president.patch(
         f"/api/v1/team-members/{president_member['id']}",
-        json={"bio": "Biografia actualizată."},
+        json={
+            "bio": "Biografia actualizată.",
+            "responsibilities": ["Coordonarea echipei"],
+            "projects": ["Săptămâna voluntariatului"],
+            "achievements": ["Am organizat primul atelier"],
+            "contact_email": "presedinte@example.com",
+            "contact_url": "https://example.test/contact",
+        },
     )
     assert own_bio.status_code == 200
+    assert own_bio.json()["responsibilities"] == ["Coordonarea echipei"]
+    assert own_bio.json()["projects"] == ["Săptămâna voluntariatului"]
+    assert own_bio.json()["achievements"] == ["Am organizat primul atelier"]
+    assert own_bio.json()["contact_email"] == "presedinte@example.com"
+    assert own_bio.json()["contact_url"] == "https://example.test/contact"
+    public_profile = client.get(f"/api/v1/team-members/{president_member['id']}")
+    assert public_profile.status_code == 200
+    assert public_profile.json()["contact_email"] == "presedinte@example.com"
+    assert president.patch(
+        f"/api/v1/team-members/{president_member['id']}",
+        json={"contact_url": "http://example.test/contact"},
+    ).status_code == 422
+    assert president.patch(
+        f"/api/v1/team-members/{president_member['id']}",
+        json={"contact_url": "https://user:password@example.test/contact"},
+    ).status_code == 422
     other_bio = president.patch(
         f"/api/v1/team-members/{vice_member['id']}",
-        json={"bio": "Nu poate fi modificată."},
+        json={"responsibilities": ["Nu poate fi modificată."]},
     )
     assert other_bio.status_code == 403
 
@@ -740,14 +791,34 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
     assert draft_post.status_code == 201
     assert client.get("/api/v1/posts?status=draft").json() == []
     assert client.get(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 404
+    assert client.get("/api/v1/posts/by-slug/ciorna-privata").status_code == 404
     assert admin.get(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 200
     assert admin.delete(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 204
+
+    published_post = admin.post(
+        "/api/v1/posts",
+        json={
+            "title": "Noutate publică",
+            "slug": "noutate-publica",
+            "excerpt": "Un rezumat pentru comunitate.",
+            "content": "Conținutul articolului.",
+            "status": "published",
+            "cover_image_url": "https://example.org/noutate.jpg",
+            "published_at": "2035-05-10T10:00:00",
+        },
+    )
+    assert published_post.status_code == 201
+    public_article = client.get("/api/v1/posts/by-slug/noutate-publica")
+    assert public_article.status_code == 200
+    assert public_article.json()["cover_image_url"] == "https://example.org/noutate.jpg"
+    assert public_article.json()["published_at"] == "2035-05-10T10:00:00"
+    assert admin.delete(f"/api/v1/posts/{published_post.json()['id']}").status_code == 204
 
     for event in created_events:
         assert admin.delete(f"/api/v1/events/{event['id']}").status_code == 204
     assert admin.patch(
         f"/api/v1/team-members/{president_member['id']}",
-        json={"bio": original_bio},
+        json=original_profile,
     ).status_code == 200
     assert admin.put(
         "/api/v1/team-presentation",

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, Integer, JSON, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -13,6 +13,11 @@ class TeamMember(Base):
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     position: Mapped[str] = mapped_column(String(150), nullable=False)
     bio: Mapped[str | None] = mapped_column(Text, nullable=True)
+    responsibilities: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    projects: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    achievements: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    contact_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    contact_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

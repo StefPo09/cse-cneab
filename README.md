@@ -75,23 +75,35 @@ loginul acelei adrese este blocat timp de 15 minute. Backendul păstrează doar
 un HMAC al adresei clientului pentru această limitare, nu adresa brută.
 
 Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
-statusul sesizărilor, își pot edita propria biografie, iar președintele și
+statusul sesizărilor și își pot edita propriul profil: biografie,
+responsabilități, proiecte, realizări și date de contact opționale. Datele de
+contact completate sunt publice pe profilul membrului. Președintele și
 secretarul executiv pot adăuga evenimente. Președintele poate edita prezentarea
-și ordinea/funcțiile/fotografiile echipei. Sesiunile sunt cookie-uri HTTP-only,
+și ordinea/funcțiile/fotografiile echipei; administratorul poate gestiona toate
+profilurile. Sesiunile sunt cookie-uri HTTP-only,
 semnate și cu expirare; API-ul aplică permisiunile independent de interfață.
 Panoul reîmprospătează notificările la fiecare 30 de secunde.
 
-### Sondaje, feedback și documente
+### Noutăți, sondaje, feedback și documente
 
 Elevii pot trimite feedback din formularul de pe pagina principală, pot
 participa la sondajele deschise din `/sondaje` și pot consulta documentele
 publice din `/documente`. Echipa gestionează feedback-ul, sondajele și
 documentele din panoul de administrare. Documentele publice folosesc linkuri
-HTTPS sau HTTP către fișiere găzduite. Votul este anonim și limitat la un vot
+HTTPS sau HTTP către fișiere găzduite; pagina oferă căutare, filtre pe
+categorie și previzualizare pentru imagini și PDF-uri. Încărcarea directă a
+fișierelor nu este inclusă momentan. Votul este anonim și limitat la un vot
 per adresă IP. Baza de date păstrează un HMAC al adresei IP folosind cheia
 `AUTH_SECRET_KEY`, nu adresa brută; persoanele care folosesc aceeași rețea
 publică partajează limita de vot. În cazul unui reverse proxy, configurează
 Uvicorn să accepte antetele proxy numai de la adrese proxy de încredere.
+
+Noutățile publicate apar pe pagina principală și în arhiva `/noutati`. Fiecare
+articol are o adresă `/noutati/<slug>`, dată de publicare și imagine opțională;
+pagina articolului generează și metadate Open Graph pentru distribuirea linkului.
+Pagina `/evenimente` oferă calendar lunar, filtre pentru evenimente viitoare și
+trecute și pagini individuale `/evenimente/<slug>`; înscrierile la evenimente
+nu sunt încă activate.
 
 Formularele de feedback acceptă cel mult cinci trimiteri valide per adresă IP
 în 15 minute; la depășire blochează trimiterea timp de 15 minute și răspund cu
@@ -186,6 +198,8 @@ Frontendul Next.js este servit în production pe `0.0.0.0:3005` prin
 `frontend/` cu `npm run build`. Setează `BACKEND_URL` înainte de build pentru
 adresa la care procesul Next.js poate accesa FastAPI (implicit
 `http://127.0.0.1:8000`, valabil când ambele procese rulează pe același host).
+Păstrează această variabilă disponibilă procesului Next și la runtime;
+metadatele paginilor individuale de articol citesc articolul direct din API.
 API-ul browserului folosește căi relative `/api/v1/*`, iar Next.js le
 proxy-uiește către backend. Înainte de build, instalează dependențele cu
 `npm ci`.
