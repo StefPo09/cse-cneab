@@ -28,3 +28,5 @@ npm run start
 Comanda `npm run start` ascultă pe `0.0.0.0:3005`; `npm run dev` rămâne pe
 portul local 3000. Cererile către `/api/v1/*` sunt proxy-uite de Next.js către
 `BACKEND_URL`, astfel încât browserul folosește aceeași origine cu site-ul.
+În producție, setează și `SITE_URL` la adresa publică a site-ului (de exemplu
+`https://cse-cneab.adv.ro`) pentru URL-urile canonical și sitemap.

@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Sondaje | CȘE CNEAB",
   description:
     "Exprimă-ți opinia în sondajele Consiliului Școlar al Elevilor CNEAB.",
+  alternates: { canonical: "/sondaje" },
 };
 
 export default function PollsPage() {

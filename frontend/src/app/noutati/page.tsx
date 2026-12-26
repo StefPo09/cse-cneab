@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Noutăți și anunțuri | CȘE CNEAB",
   description:
     "Articole și anunțuri publicate de Consiliul Școlar al Elevilor CNEAB Brașov.",
+  alternates: { canonical: "/noutati" },
 };
 
 export default function NewsPage() {

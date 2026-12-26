@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Ce am făcut | CȘE CNEAB",
   description:
     "Proiecte, inițiative și rezultate realizate de Consiliul Școlar al Elevilor CNEAB Brașov.",
+  alternates: { canonical: "/rezultate" },
 };
 
 export default function ResultsPage() {

@@ -27,6 +27,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    alternates: { canonical: `/noutati/${slug}` },
     openGraph: {
       type: "article",
       title,

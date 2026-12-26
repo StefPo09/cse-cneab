@@ -71,6 +71,7 @@ export type Post = {
   created_at: string;
   content: string;
   status: "draft" | "published" | "archived";
+  updated_at: string;
 };
 
 export type Event = {
@@ -82,6 +83,7 @@ export type Event = {
   starts_at: string;
   ends_at: string | null;
   cover_image_url: string | null;
+  updated_at: string;
   status?: string;
 };
 
@@ -113,6 +115,7 @@ export type TeamMember = {
   photo_url: string | null;
   display_order: number;
   is_active: boolean;
+  updated_at: string;
 };
 
 export type PostInput = {

@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Evenimente | CȘE CNEAB",
   description:
     "Evenimente și activități organizate de Consiliul Școlar al Elevilor CNEAB.",
+  alternates: { canonical: "/evenimente" },
 };
 
 export default function EventsPage() {

@@ -156,12 +156,25 @@ export default function Home() {
 
       <section
         className="brand-photo-hero relative flex min-h-[440px] items-center justify-center bg-brand-navy bg-cover bg-center px-6 py-20 text-center text-white sm:min-h-[520px]"
-        style={{
-          backgroundImage:
-            "linear-gradient(115deg,rgba(15,39,68,0.88),rgba(14,122,86,0.72)),url('https://cneab.ro/wp/wp-content/uploads/2023/09/sediul-principal-1.jpeg')",
-        }}
         aria-labelledby="hero-heading"
       >
+        <div aria-hidden="true" className="absolute inset-0">
+          <Image
+            src="https://cneab.ro/wp/wp-content/uploads/2023/09/sediul-principal-1.jpeg"
+            alt=""
+            fill
+            sizes="100vw"
+            preload
+            className="object-cover object-center"
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(115deg,rgba(15,39,68,0.88),rgba(14,122,86,0.72))",
+            }}
+          />
+        </div>
         <div className="relative z-10 mx-auto max-w-4xl">
           <p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold">
             Colegiul Național Economic „Andrei Bârseanu” · Brașov

@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Biroul Executiv (BEx) | CȘE CNEAB",
   description:
     "Cunoaște Biroul Executiv al Consiliului Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” Brașov.",
+  alternates: { canonical: "/echipa" },
 };
 
 export default function TeamPage() {

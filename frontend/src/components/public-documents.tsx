@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
 import { getPublicDocuments, type AdminDocument } from "@/lib/api";
+import { normalizeSearchText } from "@/lib/search";
 
 function safeFileUrl(value: string) {
   try {
@@ -20,13 +21,6 @@ function formatDate(value: string) {
     month: "long",
     year: "numeric",
   }).format(new Date(value));
-}
-
-function normalizeSearchText(value: string): string {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLocaleLowerCase("ro-RO");
 }
 
 function previewType(document: AdminDocument): "image" | "pdf" | null {
