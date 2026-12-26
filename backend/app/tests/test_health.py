@@ -313,6 +313,81 @@ def test_feedback_submission(login_client) -> None:
     assert deleted.status_code == 204
 
 
+def test_complaints_require_contact_and_are_managed_separately(login_client) -> None:
+    invalid = client.post(
+        "/api/v1/feedback",
+        json={
+            "category": "sesizare",
+            "message": "Situație care trebuie analizată.",
+        },
+    )
+    assert invalid.status_code == 422
+
+    missing_contact = client.post(
+        "/api/v1/feedback",
+        json={
+            "name": "Elev Sesizare",
+            "category": "sesizare",
+            "message": "Situație care trebuie analizată.",
+        },
+    )
+    assert missing_contact.status_code == 422
+
+    missing_name = client.post(
+        "/api/v1/feedback",
+        json={
+            "email": "elev@example.com",
+            "category": "sesizare",
+            "message": "Situație care trebuie analizată.",
+        },
+    )
+    assert missing_name.status_code == 422
+
+    submitted = client.post(
+        "/api/v1/feedback",
+        json={
+            "name": "Elev Sesizare",
+            "phone": "+40 721 234 567",
+            "category": "sesizare",
+            "message": "Situație care trebuie analizată.",
+        },
+    )
+    assert submitted.status_code == 201
+    assert submitted.json()["phone"] == "+40 721 234 567"
+    assert submitted.json()["email"] is None
+    assert client.get("/api/v1/feedback").status_code == 401
+
+    president = login_client("president-test", "bex-test-password-1-long")
+    admin = login_client()
+    listed = president.get("/api/v1/feedback?category=sesizare")
+    complaint = next(item for item in listed.json() if item["id"] == submitted.json()["id"])
+    assert listed.status_code == 200
+    assert complaint["name"] == "Elev Sesizare"
+    assert complaint["phone"] == "+40 721 234 567"
+    assert complaint["category"] == "sesizare"
+
+    notification = next(
+        item
+        for item in president.get("/api/v1/notifications").json()
+        if item["title"] == "IMPORTANTĂ · Sesizare nouă"
+    )
+    assert notification["priority"] == "important"
+    assert notification["href"] == "/admin#sesizari"
+    assert any(
+        item["title"] == "IMPORTANTĂ · Sesizare nouă"
+        and item["priority"] == "important"
+        for item in admin.get("/api/v1/notifications").json()
+    )
+
+    updated = president.patch(
+        f"/api/v1/feedback/{submitted.json()['id']}",
+        json={"status": "reviewed"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["status"] == "reviewed"
+    assert admin.delete(f"/api/v1/feedback/{submitted.json()['id']}").status_code == 204
+
+
 def test_documents_are_public_only_when_enabled(login_client) -> None:
     admin = login_client()
     public = admin.post(
@@ -497,12 +572,14 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
     notifications = president.get("/api/v1/notifications")
     assert notifications.status_code == 200
     president_notification = next(
-        item for item in notifications.json() if item["title"] == "Sesizare nouă"
+        item for item in notifications.json() if item["title"] == "Idee nouă"
     )
     vice_notifications = vice_president.get("/api/v1/notifications").json()
     vice_notification = next(
-        item for item in vice_notifications if item["title"] == "Sesizare nouă"
+        item for item in vice_notifications if item["title"] == "Idee nouă"
     )
+    assert president_notification["priority"] == "normal"
+    assert president_notification["href"] == "/admin#propuneri"
     assert president.post(
         f"/api/v1/notifications/{president_notification['id']}/read"
     ).status_code == 200
@@ -575,8 +652,25 @@ def test_feedback_and_event_notifications_schedule_email(
     )
     assert feedback.status_code == 201
     assert scheduled[-1][0] == addresses
-    assert "Sesizare nouă" in scheduled[-1][1]
+    assert "Idee nouă" in scheduled[-1][1]
     assert "/admin/login" in scheduled[-1][2]
+
+    complaint = client.post(
+        "/api/v1/feedback",
+        json={
+            "name": "Elev Sesizare",
+            "email": "elev@example.com",
+            "phone": "0721234567",
+            "category": "sesizare",
+            "message": "Detalii confidențiale ale sesizării.",
+        },
+    )
+    assert complaint.status_code == 201
+    assert scheduled[-1][0] == addresses
+    assert "IMPORTANTĂ" in scheduled[-1][1]
+    assert "/admin/login" in scheduled[-1][2]
+    assert "Detalii confidențiale" not in scheduled[-1][2]
+    assert "elev@example.com" not in scheduled[-1][2]
 
     admin = login_client()
     event = admin.post(
@@ -594,3 +688,4 @@ def test_feedback_and_event_notifications_schedule_email(
 
     assert admin.delete(f"/api/v1/events/{event.json()['id']}").status_code == 204
     assert admin.delete(f"/api/v1/feedback/{feedback.json()['id']}").status_code == 204
+    assert admin.delete(f"/api/v1/feedback/{complaint.json()['id']}").status_code == 204

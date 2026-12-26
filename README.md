@@ -92,13 +92,18 @@ Uvicorn să accepte antetele proxy numai de la adrese proxy de încredere.
 
 ### Notificări prin e-mail
 
+Sesizările au un formular separat de Cutia cu idei și cer numele persoanei plus
+cel puțin o metodă de contact. Doar administratorul și membrii BEx autentificați
+pot vedea detaliile și actualiza stadiul sesizării; notificarea este marcată
+importantă în panou.
+
 Completează `ADMIN_EMAIL` și `BEX_1_EMAIL` până la `BEX_5_EMAIL` în
 `backend/.env`, apoi configurează serverul SMTP folosit de furnizorul tău:
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` și
 `SMTP_FROM_EMAIL`. În mod obișnuit se folosește STARTTLS pe portul 587; pentru
 SSL implicit pe portul 465 setează `SMTP_USE_SSL=true` și
 `SMTP_STARTTLS=false`. `FRONTEND_URL` controlează linkul din mesaj. E-mailurile
-se trimit după salvarea sesizării sau a evenimentului; dacă SMTP-ul nu este
+se trimit după salvarea unei sesizări, a unei idei sau a unui eveniment; dacă SMTP-ul nu este
 configurat ori nu răspunde, notificarea rămâne în panou și eroarea este
 înregistrată în logul backend-ului.
 

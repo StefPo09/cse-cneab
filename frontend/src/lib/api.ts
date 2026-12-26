@@ -9,6 +9,7 @@ export type StaffNotification = {
   id: number;
   title: string;
   message: string;
+  priority: "normal" | "important";
   href: string | null;
   created_at: string;
   read_at: string | null;
@@ -18,6 +19,7 @@ export type Feedback = {
   id: number;
   name: string | null;
   email: string | null;
+  phone: string | null;
   category: string;
   message: string;
   status: "new" | "reviewed" | "resolved" | "archived";
@@ -83,7 +85,15 @@ export type Event = {
 export type FeedbackInput = {
   name?: string;
   email?: string;
+  phone?: string;
   category: string;
+  message: string;
+};
+
+export type ComplaintInput = {
+  name: string;
+  email?: string;
+  phone?: string;
   message: string;
 };
 
@@ -178,8 +188,11 @@ export function markNotificationRead(id: number): Promise<StaffNotification> {
   });
 }
 
-export function getFeedback(): Promise<Feedback[]> {
-  return adminRequest<Feedback[]>("/feedback?limit=100");
+export function getFeedback(category?: string): Promise<Feedback[]> {
+  const categoryFilter = category
+    ? `&category=${encodeURIComponent(category)}`
+    : "";
+  return adminRequest<Feedback[]>(`/feedback?limit=100${categoryFilter}`);
 }
 
 export function updateFeedback(
@@ -445,4 +458,8 @@ export async function submitFeedback(feedback: FeedbackInput): Promise<void> {
   if (!response.ok) {
     throw new Error("Nu am putut trimite mesajul. Verifică datele și încearcă din nou.");
   }
+}
+
+export function submitComplaint(complaint: ComplaintInput): Promise<void> {
+  return submitFeedback({ ...complaint, category: "sesizare" });
 }

@@ -68,9 +68,19 @@ def send_staff_email(
 
 
 def feedback_email_message(category: str) -> tuple[str, str]:
-    subject = "Sesizare nouă — CȘE CNEAB"
+    is_complaint = category == "sesizare"
+    subject = (
+        "IMPORTANTĂ: sesizare nouă — CȘE CNEAB"
+        if is_complaint
+        else "Idee nouă — CȘE CNEAB"
+    )
+    description = (
+        "A fost trimisă o sesizare nouă. Te rugăm să o verifici cât mai curând."
+        if is_complaint
+        else f"A fost trimisă o idee nouă la categoria „{category}”."
+    )
     message = (
-        f"A fost trimisă o sesizare nouă la categoria „{category}”.\n\n"
+        f"{description}\n\n"
         "Autentifică-te în panoul CȘE CNEAB pentru a o consulta:\n"
         f"{settings.frontend_url.rstrip('/')}/admin/login"
     )

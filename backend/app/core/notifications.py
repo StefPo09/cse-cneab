@@ -1,3 +1,5 @@
+from typing import Literal
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import configured_accounts
@@ -10,6 +12,7 @@ def add_staff_notifications(
     title: str,
     message: str,
     href: str,
+    priority: Literal["normal", "important"] = "normal",
 ) -> list[str]:
     accounts = configured_accounts()
     for account in accounts:
@@ -18,6 +21,7 @@ def add_staff_notifications(
                 username=account.username,
                 title=title,
                 message=message,
+                priority=priority,
                 href=href,
             )
         )
