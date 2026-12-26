@@ -1331,7 +1331,7 @@ function AdminContentSection({
         {isAdmin && (
           <>
         <div>
-          <h3 className="font-semibold text-brand-navy">Noutăți și articole</h3>
+          <h3 className="font-semibold text-brand-navy">Noutăți și rezultate</h3>
           <form
             className="mt-4 grid gap-3"
             onSubmit={async (event) => {
@@ -1346,13 +1346,21 @@ function AdminContentSection({
                     slug: slugify(title),
                     excerpt: String(values.get("excerpt") ?? "").trim() || null,
                     content: String(values.get("content") ?? "").trim(),
+                    cover_image_url:
+                      String(values.get("cover_image_url") ?? "").trim() ||
+                      null,
+                    post_type: String(
+                      values.get("post_type") ?? "news",
+                    ) as Post["post_type"],
                     status: String(values.get("status") ?? "draft") as Post["status"],
                     published_at:
                       values.get("status") === "published"
                         ? new Date().toISOString()
                         : null,
                   }),
-                "Articolul a fost salvat.",
+                values.get("post_type") === "impact"
+                  ? "Rezultatul a fost salvat."
+                  : "Articolul a fost salvat.",
               );
               if (saved) form.reset();
             }}
@@ -1363,8 +1371,22 @@ function AdminContentSection({
             <Field label="Rezumat (opțional)">
               <input name="excerpt" maxLength={500} className="admin-input" />
             </Field>
+            <Field label="Link imagine (opțional)">
+              <input
+                name="cover_image_url"
+                type="url"
+                maxLength={500}
+                className="admin-input"
+              />
+            </Field>
             <Field label="Conținut">
               <textarea name="content" required rows={4} className="admin-input resize-y" />
+            </Field>
+            <Field label="Tip conținut">
+              <select name="post_type" className="admin-input">
+                <option value="news">Noutate</option>
+                <option value="impact">Rezultat CȘE</option>
+              </select>
             </Field>
             <Field label="Publicare">
               <select name="status" className="admin-input">
@@ -1373,7 +1395,7 @@ function AdminContentSection({
               </select>
             </Field>
             <button disabled={busy} className="admin-primary-button w-fit">
-              Salvează articolul
+              Salvează conținutul
             </button>
           </form>
           <div className="mt-4 grid gap-2">
@@ -1383,6 +1405,9 @@ function AdminContentSection({
                 className="flex flex-wrap items-center justify-between gap-2 border border-border-subtle px-3 py-2"
               >
                 <span className="text-sm font-medium">{post.title}</span>
+                <span className="text-xs text-brand-emerald">
+                  {post.post_type === "impact" ? "Rezultat" : "Noutate"}
+                </span>
                 {post.status && (
                   <span className="text-xs text-text-secondary">{post.status}</span>
                 )}
@@ -1405,6 +1430,12 @@ function AdminContentSection({
                             title: String(values.get("title") ?? ""),
                             excerpt: String(values.get("excerpt") ?? "") || null,
                             content: String(values.get("content") ?? ""),
+                            cover_image_url:
+                              String(values.get("cover_image_url") ?? "") ||
+                              null,
+                            post_type: String(
+                              values.get("post_type") ?? "news",
+                            ) as Post["post_type"],
                             status,
                             published_at:
                               status === "published"
@@ -1426,6 +1457,13 @@ function AdminContentSection({
                       defaultValue={post.excerpt ?? ""}
                       className="admin-input"
                     />
+                    <input
+                      name="cover_image_url"
+                      type="url"
+                      defaultValue={post.cover_image_url ?? ""}
+                      className="admin-input"
+                      placeholder="Link imagine (opțional)"
+                    />
                     <textarea
                       name="content"
                       defaultValue={post.content ?? ""}
@@ -1433,6 +1471,14 @@ function AdminContentSection({
                       rows={4}
                       className="admin-input resize-y"
                     />
+                    <select
+                      name="post_type"
+                      defaultValue={post.post_type}
+                      className="admin-input"
+                    >
+                      <option value="news">Noutate</option>
+                      <option value="impact">Rezultat CȘE</option>
+                    </select>
                     <select
                       name="status"
                       defaultValue={post.status ?? "draft"}

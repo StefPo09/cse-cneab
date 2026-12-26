@@ -26,7 +26,7 @@ export function NewsHeader({ backToHome = false }: { backToHome?: boolean }) {
             </span>
           </span>
         </Link>
-        <nav aria-label="Navigare noutăți" className="flex flex-wrap gap-5">
+        <nav aria-label="Navigare site" className="flex flex-wrap gap-5">
           <Link className="site-nav-link" href="/">
             Acasă
           </Link>
@@ -39,6 +39,9 @@ export function NewsHeader({ backToHome = false }: { backToHome?: boolean }) {
               Evenimente
             </Link>
           )}
+          <Link className="site-nav-link" href="/rezultate">
+            Rezultate
+          </Link>
         </nav>
       </div>
     </header>

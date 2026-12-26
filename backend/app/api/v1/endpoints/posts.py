@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,6 +16,7 @@ router = APIRouter()
 @router.get("", response_model=list[PostResponse])
 async def list_posts(
     status_filter: str | None = Query(default=None, alias="status"),
+    post_type: Literal["news", "impact"] | None = Query(default=None, alias="type"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     user: CurrentUser | None = Depends(get_optional_current_user),
@@ -22,6 +25,8 @@ async def list_posts(
     statement = select(Post).order_by(Post.published_at.desc(), Post.created_at.desc())
     if status_filter:
         statement = statement.where(Post.status == status_filter)
+    if post_type:
+        statement = statement.where(Post.post_type == post_type)
     if user is None or user.role != "admin":
         statement = statement.where(Post.status == "published")
     result = await db.execute(statement.limit(limit).offset(offset))
@@ -67,12 +72,13 @@ async def get_post(
 @router.get("/by-slug/{slug}", response_model=PostResponse)
 async def get_post_by_slug(
     slug: str,
+    post_type: Literal["news", "impact"] | None = Query(default=None, alias="type"),
     user: CurrentUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Post:
     result = await db.execute(select(Post).where(Post.slug == slug))
     post = result.scalar_one_or_none()
-    if post is None:
+    if post is None or (post_type is not None and post.post_type != post_type):
         raise HTTPException(status_code=404, detail="Post not found")
     if post.status != "published" and (user is None or user.role != "admin"):
         raise HTTPException(status_code=404, detail="Post not found")

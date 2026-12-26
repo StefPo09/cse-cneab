@@ -20,13 +20,19 @@ export function PostCard({
 }) {
   const Heading = headingLevel;
   const summary = post.excerpt ?? post.content.slice(0, 180);
+  const href =
+    post.post_type === "impact"
+      ? `/rezultate/${post.slug}`
+      : `/noutati/${post.slug}`;
+  const contentLabel =
+    post.post_type === "impact" ? "rezultatul proiectului" : "articolul";
 
   return (
     <article className="brand-card overflow-hidden bg-bg-surface">
       <Link
-        href={`/noutati/${post.slug}`}
+        href={href}
         className="group block h-full"
-        aria-label={`Citește articolul: ${post.title}`}
+        aria-label={`Citește ${contentLabel}: ${post.title}`}
       >
         {post.cover_image_url && (
           <div className="relative aspect-video bg-brand-navy-soft">
@@ -56,7 +62,8 @@ export function PostCard({
             </p>
           )}
           <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald">
-            Citește articolul <span aria-hidden="true">→</span>
+            {post.post_type === "impact" ? "Vezi rezultatul" : "Citește articolul"}{" "}
+            <span aria-hidden="true">→</span>
           </span>
         </div>
       </Link>

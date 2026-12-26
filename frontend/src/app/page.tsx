@@ -86,6 +86,9 @@ export default function Home() {
             <Link className="site-nav-link" href="/evenimente">
               Evenimente
             </Link>
+            <Link className="site-nav-link" href="/rezultate">
+              Rezultate
+            </Link>
             <Link className="site-nav-link" href="/echipa">
               Echipa
             </Link>
@@ -128,6 +131,9 @@ export default function Home() {
             </a>
             <Link className="site-nav-link" href="/evenimente">
               Evenimente
+            </Link>
+            <Link className="site-nav-link" href="/rezultate">
+              Rezultate
             </Link>
             <Link className="site-nav-link" href="/echipa">
               Echipa
@@ -230,6 +236,25 @@ export default function Home() {
 
       <section id="noutati" className="scroll-mt-6 bg-bg-surface">
         <CommunityFeed />
+      </section>
+
+      <section className="bg-brand-emerald-soft px-5 py-10">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
+              Idei transformate în acțiuni
+            </p>
+            <h2 className="mt-2 font-serif text-2xl font-bold text-brand-navy">
+              Vezi ce am construit împreună.
+            </h2>
+          </div>
+          <Link
+            href="/rezultate"
+            className="inline-flex items-center gap-2 bg-brand-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-emerald"
+          >
+            Proiecte și rezultate <span aria-hidden="true">→</span>
+          </Link>
+        </div>
       </section>
 
       <section className="relative bg-brand-navy px-5 py-16 text-white md:py-20">
@@ -351,6 +376,9 @@ export default function Home() {
             </a>
             <Link className="transition hover:text-white" href="/evenimente">
               Evenimente
+            </Link>
+            <Link className="transition hover:text-white" href="/rezultate">
+              Rezultate
             </Link>
             <Link className="transition hover:text-white" href="/sondaje">
               Sondaje

@@ -637,6 +637,56 @@ def test_published_events_can_be_listed(login_client) -> None:
     assert admin.delete(f"/api/v1/events/{draft.json()['id']}").status_code == 204
 
 
+def test_impact_posts_are_public_only_when_published(login_client) -> None:
+    admin = login_client()
+    created = admin.post(
+        "/api/v1/posts",
+        json={
+            "title": "Rezultat de test",
+            "slug": "rezultat-de-test",
+            "excerpt": "Un proiect realizat.",
+            "content": "Descrierea rezultatului.",
+            "post_type": "impact",
+            "status": "published",
+        },
+    )
+
+    assert created.status_code == 201
+    assert created.json()["post_type"] == "impact"
+    listed = client.get("/api/v1/posts?type=impact")
+    assert listed.status_code == 200
+    assert [post["id"] for post in listed.json()] == [created.json()["id"]]
+    assert client.get("/api/v1/posts?type=news").json() == []
+    assert client.get(
+        "/api/v1/posts/by-slug/rezultat-de-test?type=impact"
+    ).status_code == 200
+    assert client.get(
+        "/api/v1/posts/by-slug/rezultat-de-test?type=news"
+    ).status_code == 404
+
+    draft = admin.post(
+        "/api/v1/posts",
+        json={
+            "title": "Rezultat în ciornă",
+            "slug": "rezultat-in-ciorna",
+            "content": "Nu trebuie afișat public.",
+            "post_type": "impact",
+            "status": "draft",
+        },
+    )
+    assert draft.status_code == 201
+    assert [
+        post["id"]
+        for post in client.get("/api/v1/posts?type=impact").json()
+    ] == [created.json()["id"]]
+    assert client.get(
+        "/api/v1/posts/by-slug/rezultat-in-ciorna?type=impact"
+    ).status_code == 404
+
+    assert admin.delete(f"/api/v1/posts/{created.json()['id']}").status_code == 204
+    assert admin.delete(f"/api/v1/posts/{draft.json()['id']}").status_code == 204
+
+
 def test_role_permissions_and_staff_notifications(login_client) -> None:
     anonymous = client.post(
         "/api/v1/events",
