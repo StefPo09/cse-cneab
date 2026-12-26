@@ -81,7 +81,7 @@ secretarul executiv pot adăuga evenimente. Președintele poate edita prezentare
 semnate și cu expirare; API-ul aplică permisiunile independent de interfață.
 Panoul reîmprospătează notificările la fiecare 30 de secunde.
 
-### Sondaje, feedback și documente
+### Noutăți, sondaje, feedback și documente
 
 Elevii pot trimite feedback din formularul de pe pagina principală, pot
 participa la sondajele deschise din `/sondaje` și pot consulta documentele
@@ -92,6 +92,10 @@ per adresă IP. Baza de date păstrează un HMAC al adresei IP folosind cheia
 `AUTH_SECRET_KEY`, nu adresa brută; persoanele care folosesc aceeași rețea
 publică partajează limita de vot. În cazul unui reverse proxy, configurează
 Uvicorn să accepte antetele proxy numai de la adrese proxy de încredere.
+
+Noutățile publicate apar pe pagina principală și în arhiva `/noutati`. Fiecare
+articol are o adresă `/noutati/<slug>`, dată de publicare și imagine opțională;
+pagina articolului generează și metadate Open Graph pentru distribuirea linkului.
 
 Formularele de feedback acceptă cel mult cinci trimiteri valide per adresă IP
 în 15 minute; la depășire blochează trimiterea timp de 15 minute și răspund cu
@@ -186,6 +190,8 @@ Frontendul Next.js este servit în production pe `0.0.0.0:3005` prin
 `frontend/` cu `npm run build`. Setează `BACKEND_URL` înainte de build pentru
 adresa la care procesul Next.js poate accesa FastAPI (implicit
 `http://127.0.0.1:8000`, valabil când ambele procese rulează pe același host).
+Păstrează această variabilă disponibilă procesului Next și la runtime;
+metadatele paginilor individuale de articol citesc articolul direct din API.
 API-ul browserului folosește căi relative `/api/v1/*`, iar Next.js le
 proxy-uiește către backend. Înainte de build, instalează dependențele cu
 `npm ci`.

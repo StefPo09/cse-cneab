@@ -1,0 +1,46 @@
+import Image from "next/image";
+import Link from "next/link";
+
+export function NewsHeader({ backToHome = false }: { backToHome?: boolean }) {
+  return (
+    <header className="site-header">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 lg:px-8">
+        <Link
+          href="/"
+          className="flex items-center gap-3"
+          aria-label="CȘE CNEAB - Acasă"
+        >
+          <Image
+            src="/cse-cneab-logo.png"
+            alt="Sigla oficială CȘE CNEAB"
+            width={56}
+            height={56}
+            className="size-14 object-contain"
+          />
+          <span className="leading-tight">
+            <span className="block font-serif text-lg font-bold text-brand-navy sm:text-xl">
+              CȘE CNEAB
+            </span>
+            <span className="mt-1 block text-[11px] text-text-secondary">
+              Colegiul Național Economic · Brașov
+            </span>
+          </span>
+        </Link>
+        <nav aria-label="Navigare noutăți" className="flex flex-wrap gap-5">
+          <Link className="site-nav-link" href="/">
+            Acasă
+          </Link>
+          {backToHome ? (
+            <Link className="site-nav-link" href="/noutati">
+              Noutăți
+            </Link>
+          ) : (
+            <Link className="site-nav-link" href="/evenimente">
+              Evenimente
+            </Link>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}

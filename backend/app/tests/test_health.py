@@ -740,8 +740,28 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
     assert draft_post.status_code == 201
     assert client.get("/api/v1/posts?status=draft").json() == []
     assert client.get(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 404
+    assert client.get("/api/v1/posts/by-slug/ciorna-privata").status_code == 404
     assert admin.get(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 200
     assert admin.delete(f"/api/v1/posts/{draft_post.json()['id']}").status_code == 204
+
+    published_post = admin.post(
+        "/api/v1/posts",
+        json={
+            "title": "Noutate publică",
+            "slug": "noutate-publica",
+            "excerpt": "Un rezumat pentru comunitate.",
+            "content": "Conținutul articolului.",
+            "status": "published",
+            "cover_image_url": "https://example.org/noutate.jpg",
+            "published_at": "2035-05-10T10:00:00",
+        },
+    )
+    assert published_post.status_code == 201
+    public_article = client.get("/api/v1/posts/by-slug/noutate-publica")
+    assert public_article.status_code == 200
+    assert public_article.json()["cover_image_url"] == "https://example.org/noutate.jpg"
+    assert public_article.json()["published_at"] == "2035-05-10T10:00:00"
+    assert admin.delete(f"/api/v1/posts/{published_post.json()['id']}").status_code == 204
 
     for event in created_events:
         assert admin.delete(f"/api/v1/events/{event['id']}").status_code == 204

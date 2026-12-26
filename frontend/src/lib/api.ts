@@ -65,6 +65,7 @@ export type Post = {
   title: string;
   excerpt: string | null;
   slug: string;
+  cover_image_url: string | null;
   published_at: string | null;
   created_at: string;
   content: string;
@@ -422,6 +423,10 @@ async function getPublicItems<T>(
 
 export function getLatestPosts(): Promise<Post[] | null> {
   return getPublicItems<Post>("/api/v1/posts?status=published&limit=3");
+}
+
+export function getPublishedPosts(): Promise<Post[] | null> {
+  return getPublicItems<Post>("/api/v1/posts?status=published&limit=100");
 }
 
 export function getPublishedEvents(): Promise<Event[] | null> {
