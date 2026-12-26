@@ -300,7 +300,7 @@ export function AdminDashboard() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-              CSE CNEAB · spațiu securizat
+              CȘE CNEAB · spațiu securizat
             </p>
             <h1 className="mt-1 font-serif text-3xl font-bold">
               Panoul de administrare
@@ -542,7 +542,7 @@ export function AdminDashboard() {
               id="evenimente"
               className="admin-panel scroll-mt-6 p-5 sm:p-7"
             >
-              <SectionTitle eyebrow="Calendar CSE" title="Evenimente" />
+              <SectionTitle eyebrow="Calendar CȘE" title="Evenimente" />
               <form
                 className="mt-5 grid gap-4 sm:grid-cols-2"
                 onSubmit={async (event) => {

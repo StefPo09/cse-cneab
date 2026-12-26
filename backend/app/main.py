@@ -11,7 +11,7 @@ from app.core.config import settings
 logger = logging.getLogger("app.requests")
 
 app = FastAPI(
-    title="CSE CNEAB API",
+    title="CȘE CNEAB API",
     version="0.1.0",
     docs_url="/docs",
     redoc_url="/redoc",

@@ -7,7 +7,7 @@ import { getTeamPresentation } from "@/lib/api";
 const defaultPresentation = {
   title: "Reprezentare, coordonare și inițiativă.",
   description:
-    "Biroul Executiv (BEx) este echipa care coordonează activitatea Consiliului Școlar al Elevilor și susține reprezentarea elevilor în comunitatea Colegiului. Membrii și funcțiile afișate mai jos sunt cele publicate de CSE CNEAB.",
+    "Biroul Executiv (BEx) este echipa care coordonează activitatea Consiliului Școlar al Elevilor și susține reprezentarea elevilor în comunitatea Colegiului. Membrii și funcțiile afișate mai jos sunt cele publicate de CȘE CNEAB.",
 };
 
 export function TeamPresentationCopy() {

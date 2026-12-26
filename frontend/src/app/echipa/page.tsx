@@ -6,7 +6,7 @@ import { TeamGrid } from "@/components/team-grid";
 import { TeamPresentationCopy } from "@/components/team-presentation-copy";
 
 export const metadata: Metadata = {
-  title: "Biroul Executiv (BEx) | CSE CNEAB",
+  title: "Biroul Executiv (BEx) | CȘE CNEAB",
   description:
     "Cunoaște Biroul Executiv al Consiliului Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” Brașov.",
 };
@@ -19,11 +19,11 @@ export default function TeamPage() {
           <Link
             href="/"
             className="flex items-center gap-3"
-            aria-label="CSE CNEAB - Acasă"
+            aria-label="CȘE CNEAB - Acasă"
           >
             <Image
               src="/cse-cneab-logo.png"
-              alt="Sigla oficială CSE CNEAB"
+              alt="Sigla oficială CȘE CNEAB"
               width={64}
               height={64}
               className="size-16 object-contain"
@@ -67,7 +67,7 @@ export default function TeamPage() {
         <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-[1fr_340px] md:gap-16">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-              Echipa CSE CNEAB
+              Echipa CȘE CNEAB
             </p>
             <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
               Biroul Executiv
@@ -83,7 +83,7 @@ export default function TeamPage() {
           <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden bg-brand-navy-soft shadow-[0_16px_48px_rgba(15,39,68,0.25)]">
             <Image
               src="/bex-logo.png"
-              alt="Sigla Biroului Executiv al CSE CNEAB"
+              alt="Sigla Biroului Executiv al CȘE CNEAB"
               fill
               priority
               sizes="(max-width: 768px) 80vw, 300px"
@@ -143,7 +143,7 @@ export default function TeamPage() {
 
       <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CSE CNEAB · Biroul Executiv</p>
+          <p className="font-semibold">CȘE CNEAB · Biroul Executiv</p>
           <Link className="text-white/75 transition hover:text-white" href="/">
             Înapoi la pagina principală
           </Link>

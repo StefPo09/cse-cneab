@@ -97,7 +97,7 @@ export function FeedbackForm() {
           </option>
           <option value="activitati">Activități și evenimente</option>
           <option value="comunitate">Viața comunității școlare</option>
-          <option value="propunere">O propunere pentru CSE</option>
+          <option value="propunere">O propunere pentru CȘE</option>
           <option value="altceva">Altă idee</option>
         </select>
       </label>

@@ -45,18 +45,18 @@ export function MemberProfile() {
           <Link
             href="/"
             className="flex items-center gap-3"
-            aria-label="CSE CNEAB - Acasă"
+            aria-label="CȘE CNEAB - Acasă"
           >
             <Image
               src="/cse-cneab-logo.png"
-              alt="Sigla oficială CSE CNEAB"
+              alt="Sigla oficială CȘE CNEAB"
               width={56}
               height={56}
               className="size-14 object-contain"
             />
             <span className="leading-tight">
               <span className="block font-serif text-lg font-bold text-brand-navy sm:text-xl">
-                CSE CNEAB
+                CȘE CNEAB
               </span>
               <span className="mt-1 block text-[11px] text-text-secondary">
                 Colegiul Național Economic · Brașov
@@ -97,7 +97,7 @@ export function MemberProfile() {
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-                  Biroul Executiv · CSE CNEAB
+                  Biroul Executiv · CȘE CNEAB
                 </p>
                 <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl">
                   {member.name}

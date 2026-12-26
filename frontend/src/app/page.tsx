@@ -52,11 +52,11 @@ export default function Home() {
           <a
             href="#top"
             className="flex items-center gap-3"
-            aria-label="CSE CNEAB - Acasă"
+            aria-label="CȘE CNEAB - Acasă"
           >
             <Image
               src="/cse-cneab-logo.png"
-              alt="Sigla oficială CSE CNEAB"
+              alt="Sigla oficială CȘE CNEAB"
               width={72}
               height={72}
               priority
@@ -77,7 +77,7 @@ export default function Home() {
             className="hidden flex-wrap items-center justify-center gap-x-4 gap-y-2 md:flex lg:gap-x-6"
           >
             <a className="site-nav-link" href="#despre">
-              Despre CSE
+              Despre CȘE
             </a>
             <a className="site-nav-link" href="#noutati">
               Noutăți
@@ -114,7 +114,7 @@ export default function Home() {
             className="order-3 flex w-full flex-wrap justify-center gap-x-4 gap-y-2 border-t border-brand-gold/30 pt-3 md:hidden"
           >
             <a className="site-nav-link" href="#despre">
-              Despre CSE
+              Despre CȘE
             </a>
             <a className="site-nav-link" href="#noutati">
               Noutăți
@@ -305,7 +305,7 @@ export default function Home() {
       >
         <div className="mx-auto flex max-w-7xl flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-serif text-lg font-bold">CSE CNEAB</p>
+            <p className="font-serif text-lg font-bold">CȘE CNEAB</p>
             <p className="mt-1 text-white/65">
               Colegiul Național Economic „Andrei Bârseanu” · Brașov
             </p>
@@ -315,7 +315,7 @@ export default function Home() {
             className="flex flex-wrap gap-5 text-white/75"
           >
             <a className="transition hover:text-white" href="#despre">
-              Despre CSE
+              Despre CȘE
             </a>
             <a className="transition hover:text-white" href="#noutati">
               Noutăți

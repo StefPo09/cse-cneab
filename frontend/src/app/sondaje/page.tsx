@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PublicPolls } from "@/components/public-polls";
 
 export const metadata: Metadata = {
-  title: "Sondaje | CSE CNEAB",
+  title: "Sondaje | CȘE CNEAB",
   description:
     "Exprimă-ți opinia în sondajele Consiliului Școlar al Elevilor CNEAB.",
 };
@@ -18,11 +18,11 @@ export default function PollsPage() {
           <Link
             href="/"
             className="flex items-center gap-3"
-            aria-label="CSE CNEAB - Acasă"
+            aria-label="CȘE CNEAB - Acasă"
           >
             <Image
               src="/cse-cneab-logo.png"
-              alt="Sigla oficială CSE CNEAB"
+              alt="Sigla oficială CȘE CNEAB"
               width={64}
               height={64}
               className="size-16 object-contain"
@@ -80,7 +80,7 @@ export default function PollsPage() {
 
       <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CSE CNEAB · Sondaje</p>
+          <p className="font-semibold">CȘE CNEAB · Sondaje</p>
           <nav aria-label="Navigare subsol" className="flex flex-wrap gap-5 text-white/75">
             <Link className="transition hover:text-white" href="/">
               Acasă

@@ -1,4 +1,4 @@
-# CSE CNEAB
+# CȘE CNEAB
 
 Platforma pentru Consiliul Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” din Brașov.
 
@@ -135,7 +135,7 @@ Nu există configurație de reverse proxy sau process manager în repository.
 Adaugă o regulă/vhost separată doar pentru `cse-cneab.adv.ro`, cu destinația
 `http://127.0.0.1:3005`; nu modifica vhost-urile `parkshare.adv.ro` sau
 `faith.adv.ro`. Dacă hostul folosește Nginx, următoarea locație se adaugă în
-vhost-ul TLS existent pentru domeniul CSE:
+vhost-ul TLS existent pentru domeniul CȘE:
 
 ```nginx
 location / {
@@ -150,5 +150,5 @@ location / {
 ```
 
 Dacă hostul folosește alt proxy/platformă, configurează echivalentul acestei
-reguli numai pentru domeniul CSE. Configurația TLS, DNS-ul și pornirea automată
+reguli numai pentru domeniul CȘE. Configurația TLS, DNS-ul și pornirea automată
 după reboot rămân pași la nivel de host; nu au fost schimbate aici.

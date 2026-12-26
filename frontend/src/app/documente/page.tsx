@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PublicDocuments } from "@/components/public-documents";
 
 export const metadata: Metadata = {
-  title: "Documente | CSE CNEAB",
+  title: "Documente | CȘE CNEAB",
   description:
     "Documente și resurse publice ale Consiliului Școlar al Elevilor CNEAB.",
 };
@@ -18,11 +18,11 @@ export default function DocumentsPage() {
           <Link
             href="/"
             className="flex items-center gap-3"
-            aria-label="CSE CNEAB - Acasă"
+            aria-label="CȘE CNEAB - Acasă"
           >
             <Image
               src="/cse-cneab-logo.png"
-              alt="Sigla oficială CSE CNEAB"
+              alt="Sigla oficială CȘE CNEAB"
               width={64}
               height={64}
               className="size-16 object-contain"
@@ -80,7 +80,7 @@ export default function DocumentsPage() {
 
       <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CSE CNEAB · Documente</p>
+          <p className="font-semibold">CȘE CNEAB · Documente</p>
           <nav aria-label="Navigare subsol" className="flex flex-wrap gap-5 text-white/75">
             <Link className="transition hover:text-white" href="/">
               Acasă

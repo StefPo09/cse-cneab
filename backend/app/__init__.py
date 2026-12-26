@@ -1,1 +1,1 @@
-"""CSE CNEAB backend application."""
+"""CȘE CNEAB backend application."""
