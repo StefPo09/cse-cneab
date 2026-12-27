@@ -20,7 +20,6 @@ def configure_security_test_accounts(monkeypatch: pytest.MonkeyPatch, tmp_path) 
     monkeypatch.setattr(settings, "admin_username", "admin-security")
     monkeypatch.setattr(settings, "admin_password", "admin-security-password")
     monkeypatch.setattr(settings, "admin_email", "admin@example.test")
-    monkeypatch.setattr(settings, "ip_ban_file", tmp_path / "ip_bans.json")
     for index, (username, password, name) in enumerate((
         ("president-security", "president-security-password", "Munteanu Iustinian"),
         ("vice1-security", "vice-security-password-1", "Ster Briana-Alexandra"),
