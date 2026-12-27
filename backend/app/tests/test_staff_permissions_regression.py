@@ -136,6 +136,35 @@ def test_all_staff_accounts_keep_their_role_permission_matrix() -> None:
             200 if can_edit_presentation else 403
         )
 
+        # Every BEx member may edit their own profile, but not another member's bio.
+        if role != "admin":
+            current_member_id = member.get("/api/v1/auth/me").json()["member_id"]
+            assert current_member_id is not None
+            own_profile = admin.get(
+                f"/api/v1/team-members/{current_member_id}"
+            ).json()
+            own_profile_update = member.patch(
+                f"/api/v1/team-members/{current_member_id}",
+                json={"bio": f"Profil CI pentru {role}"},
+            )
+            assert own_profile_update.status_code == 200
+            if role in {"vice_president", "secretary"}:
+                president_member = next(
+                    item
+                    for item in admin.get(
+                        "/api/v1/team-members?active_only=true"
+                    ).json()
+                    if item["name"] == "Munteanu Iustinian"
+                )
+                assert member.patch(
+                    f"/api/v1/team-members/{president_member['id']}",
+                    json={"bio": "Modificare nepermisă din CI"},
+                ).status_code == 403
+            assert admin.patch(
+                f"/api/v1/team-members/{current_member_id}",
+                json={"bio": own_profile["bio"]},
+            ).status_code == 200
+
     # Keep the fixture database unchanged even if the implementation evolves.
     assert admin.put(
         "/api/v1/team-presentation",
