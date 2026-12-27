@@ -1,12 +1,10 @@
 services:
   postgres:
     image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: cse_cneab
-      POSTGRES_USER: cse
-      POSTGRES_PASSWORD: cse_password
+    env_file:
+      - ./backend/.env
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - cse_postgres_data:/var/lib/postgresql/data
 

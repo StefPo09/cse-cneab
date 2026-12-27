@@ -70,20 +70,34 @@ frontend-ului; loginul și logoutul resping cererile cu o origine neautorizată.
 Dacă numele membrilor se schimbă, actualizează și variabila
 corespunzătoare `BEX_N_NAME`; repornește backend-ul după orice modificare a
 conturilor sau a cheii de sesiune.
-După a patra încercare nereușită de autentificare de la aceeași adresă IP în
-15 minute, pagina de login avertizează că mai există o singură încercare.
-A cincea încercare nereușită blochează imediat și permanent IP-ul, iar
-utilizatorul este redirecționat către pagina dedicată care îi cere să contacteze
-administratorul pentru deblocare. Blocarea este aplicată tuturor rutelor API și este
-salvată în fișierul JSON indicat de `IP_BAN_FILE` (implicit
-`./data/ip_bans.json`, relativ la directorul de lucru al backend-ului).
-Fișierul conține o listă JSON de adrese IP; eliminarea unei adrese din listă o
-deblochează la următoarea cerere. Păstrează fișierul pe un volum persistent
-pentru ca blocările să supraviețuiască redeploy-urilor. Administratorul primește
-o notificare importantă în panou și un e-mail dacă sunt configurate
-`ADMIN_EMAIL` și setările SMTP. Backend-ul folosește adresa clientului văzută
-de server; configurează Uvicorn să accepte antete proxy numai de la proxy-uri
-de încredere.
+După a patra încercare nereușită de autentificare într-un profil de browser
+într-un interval de 15 minute, pagina de login avertizează că mai există o
+singură încercare. A cincea încercare nereușită blochează permanent acel profil
+de browser, iar autentificarea este redirecționată către pagina `/ip-blocat`.
+Identitatea browserului este un identificator aleatoriu semnat, păstrat într-un
+cookie `HttpOnly`, `SameSite=Lax`, cu durată de un an; baza de date stochează
+doar un HMAC al identificatorului. Profilurile diferite au contoare separate,
+inclusiv când folosesc aceeași adresă IP. Blocarea supraviețuiește închiderii
+browserului cât timp cookie-ul și datele site-ului sunt păstrate. Ștergerea
+cookie-urilor, folosirea navigării private sau crearea unui profil nou poate
+ocoli această identificare; nu este o amprentă hardware și nu identifică sigur
+Chrome, Edge sau Opera. Pentru deblocare, administratorul elimină înregistrarea
+browserului din tabela `login_attempts`. Administratorul primește o notificare
+importantă în panou. Nu mai există blocare permanentă pe IP pentru autentificare.
+
+Sesiunile autentificate sunt înregistrate în tabela `auth_sessions`; logoutul
+marchează sesiunea ca revocată pe server, astfel încât copierea cookie-ului
+după logout nu mai permite reutilizarea sesiunii. În producție, setează
+`ENVIRONMENT=production`; cookie-urile de autentificare și de identificare
+a browserului vor avea atributul `Secure`, iar documentația OpenAPI publică
+este dezactivată. Migrarea bazei de date trebuie aplicată înainte de pornirea
+versiunii noi (`alembic upgrade head`).
+
+Fișierul `backend/.env` rămâne local și nu este urmărit de Git. Pentru
+PostgreSQL prin Docker Compose, configurează `POSTGRES_DB`,
+`POSTGRES_USER` și o parolă puternică `POSTGRES_PASSWORD` în
+`backend/.env`; portul bazei de date este publicat doar pe localhost. Nu
+folosi credențiale implicite sau nu publica portul PostgreSQL pe internet.
 
 Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
 statusul sesizărilor și își pot edita propriul profil: biografie,

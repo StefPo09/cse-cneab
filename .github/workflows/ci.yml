@@ -18,7 +18,7 @@ jobs:
         include:
           - name: "Authentication: each staff account can sign in"
             pytest_args: "app/tests/test_auth_regression.py"
-          - name: "IP-ban: failed-attempt enforcement and unban"
+          - name: "Browser bans: per-profile enforcement and persistence"
             pytest_args: "app/tests/test_security_regression.py"
           - name: "Staff permissions: role-based access matrix"
             pytest_args: "app/tests/test_staff_permissions_regression.py"
@@ -64,7 +64,7 @@ jobs:
             playwright_args: '--grep "admin login reports rejected credentials accessibly"'
           - name: "Staff navigation: role-specific options"
             playwright_args: '--grep "admin panel navigation matches each staff role"'
-          - name: "IP-ban redirects: blocked visitor routes"
+          - name: "Browser bans: blocked visitor routes"
             playwright_args: '--grep "fifth failed-window login attempt redirects immediately to the block notice|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the one-attempt-remaining warning after the fourth failed attempt"'
           - name: "Public site: pages, PWA and accessibility"
             playwright_args: >-

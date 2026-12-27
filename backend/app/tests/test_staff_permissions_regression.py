@@ -16,13 +16,12 @@ STAFF_ACCOUNTS = (
 
 
 @pytest.fixture(autouse=True)
-def configure_permission_test_accounts(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+def configure_permission_test_accounts(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         settings, "auth_secret_key", "staff-permission-regression-secret-at-least-32"
     )
     monkeypatch.setattr(settings, "admin_username", STAFF_ACCOUNTS[0][0])
     monkeypatch.setattr(settings, "admin_password", STAFF_ACCOUNTS[0][1])
-    monkeypatch.setattr(settings, "ip_ban_file", tmp_path / "ip_bans.json")
     for index, (username, password, _, _) in enumerate(STAFF_ACCOUNTS[1:], start=1):
         monkeypatch.setattr(settings, f"bex_{index}_username", username)
         monkeypatch.setattr(settings, f"bex_{index}_password", password)

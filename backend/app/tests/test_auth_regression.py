@@ -57,7 +57,6 @@ def configure_isolated_auth_accounts(monkeypatch: pytest.MonkeyPatch, tmp_path) 
     monkeypatch.setattr(
         settings, "auth_secret_key", "ci-auth-regression-secret-key-at-least-32"
     )
-    monkeypatch.setattr(settings, "ip_ban_file", tmp_path / "ip_bans.json")
     monkeypatch.setattr(settings, "admin_username", TEST_ACCOUNTS[0]["username"])
     monkeypatch.setattr(settings, "admin_password", TEST_ACCOUNTS[0]["password"])
 
@@ -142,4 +141,4 @@ def test_successful_login_resets_the_failed_attempt_counter() -> None:
 
     fifth_failure = browser.post("/api/v1/auth/login", json=invalid_payload)
     assert fifth_failure.status_code == 403
-    assert "blocată permanent" in fifth_failure.json()["detail"]
+    assert "browser" in fifth_failure.json()["detail"].lower()

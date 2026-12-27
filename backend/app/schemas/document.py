@@ -20,7 +20,7 @@ def _validate_file_url(value: str | None) -> str | None:
 
 class DocumentCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
     category: str = Field(min_length=1, max_length=100)
     file_url: str = Field(min_length=1, max_length=500)
     file_name: str | None = Field(default=None, max_length=255)
@@ -35,7 +35,7 @@ class DocumentCreate(BaseModel):
 
 class DocumentUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=5000)
     category: str | None = Field(default=None, min_length=1, max_length=100)
     file_url: str | None = Field(default=None, min_length=1, max_length=500)
     file_name: str | None = Field(default=None, max_length=255)

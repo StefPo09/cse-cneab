@@ -1,6 +1,7 @@
 """SQLAlchemy database models."""
 
 from app.core.db import Base
+from app.models.auth_session import AuthSession
 from app.models.document import Document
 from app.models.event import Event
 from app.models.feedback import Feedback
@@ -14,6 +15,7 @@ from app.models.team_presentation import TeamPresentation
 
 __all__ = [
     "Base",
+    "AuthSession",
     "Document",
     "Event",
     "Feedback",
