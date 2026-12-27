@@ -58,8 +58,4 @@ def permanently_ban_ip(address: str | ipaddress.IPv4Address | ipaddress.IPv6Addr
         except OSError:
             pass
         temporary_path.replace(path)
-        try:
-            os.chmod(path.parent, 0o700)
-        except OSError:
-            pass
         return True
