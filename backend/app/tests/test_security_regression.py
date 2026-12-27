@@ -32,8 +32,7 @@ def configure_security_test_accounts(monkeypatch: pytest.MonkeyPatch, tmp_path) 
         monkeypatch.setattr(settings, f"bex_{index}_name", name)
 
 
-@pytest.mark.asyncio
-async def test_fourth_failure_warns_and_fifth_failure_bans_only_that_browser_profile() -> None:
+def test_fourth_failure_warns_and_fifth_failure_bans_only_that_browser_profile() -> None:
     browser = TestClient(app, client=("198.51.100.61", 5000))
     invalid = {"username": "admin-security", "password": "wrong-password"}
 
@@ -57,15 +56,19 @@ async def test_fourth_failure_warns_and_fifth_failure_bans_only_that_browser_pro
     })
     assert allowed.status_code == 200
 
-    async with SessionLocal() as db:
-        records = (await db.scalars(select(LoginAttempt))).all()
-        assert len(records) == 1
-        assert records[0].failed_attempts == 5
-        notices = (await db.scalars(select(Notification).where(
-            Notification.title == "Browser blocat permanent"
-        ))).all()
-        assert len(notices) == 1
-        assert notices[0].priority == "important"
+    async def verify_records():
+        async with SessionLocal() as db:
+            records = (await db.scalars(select(LoginAttempt))).all()
+            assert len(records) == 1
+            assert records[0].failed_attempts == 5
+            notices = (await db.scalars(select(Notification).where(
+                Notification.title == "Browser blocat permanent"
+            ))).all()
+            assert len(notices) == 1
+            assert notices[0].priority == "important"
+
+    import asyncio
+    asyncio.run(verify_records())
 
 
 def test_browser_ban_is_persistent_across_new_browser_sessions() -> None:
