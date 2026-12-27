@@ -3,6 +3,7 @@ import binascii
 import hashlib
 import hmac
 import json
+import secrets
 import time
 from dataclasses import dataclass
 from typing import Literal
@@ -12,9 +13,46 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.db import get_db
+from app.models.auth_session import AuthSession
 from app.models.team_member import TeamMember
 
 SESSION_COOKIE = "cse_admin_session"
+BROWSER_COOKIE = "cse_browser_id"
+BROWSER_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+
+
+def issue_browser_id() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def sign_browser_id(browser_id: str) -> str:
+    secret = settings.auth_secret_key
+    if not secret or len(secret) < 32:
+        raise HTTPException(status_code=503, detail="Autentificarea nu este configurată complet pe server.")
+    signature = hmac.new(secret.encode(), b"browser-id:" + browser_id.encode(), hashlib.sha256).digest()
+    return f"{browser_id}.{_encode(signature)}"
+
+
+def verify_browser_cookie(value: str | None) -> str | None:
+    if not value or settings.auth_secret_key is None:
+        return None
+    try:
+        browser_id, encoded_signature = value.split(".", maxsplit=1)
+        if len(browser_id) < 32 or len(browser_id) > 128:
+            return None
+        expected = hmac.new(settings.auth_secret_key.encode(), b"browser-id:" + browser_id.encode(), hashlib.sha256).digest()
+        if not hmac.compare_digest(expected, _decode(encoded_signature)):
+            return None
+        return browser_id
+    except (ValueError, TypeError, binascii.Error):
+        return None
+
+
+def browser_identifier_hash(browser_id: str) -> str:
+    secret = settings.auth_secret_key
+    if not secret or len(secret) < 32:
+        raise HTTPException(status_code=503, detail="Autentificarea nu este configurată complet pe server.")
+    return hmac.new(secret.encode(), b"browser-ban:" + browser_id.encode(), hashlib.sha256).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -131,11 +169,12 @@ def _decode(value: str) -> bytes:
     return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
 
 
-def create_session_token(account: Account, member_id: int | None) -> str:
+def create_session_token(account: Account, member_id: int | None, session_id: str) -> str:
     if settings.auth_secret_key is None:
         raise HTTPException(status_code=503, detail="Autentificarea nu este configurată.")
     payload = {
         "username": account.username,
+        "session_id": session_id,
         "role": account.role,
         "member_id": member_id,
         "credential_tag": hmac.new(
@@ -213,6 +252,11 @@ async def get_current_user(
     ).hexdigest()
     if not hmac.compare_digest(str(payload.get("credential_tag", "")), expected_tag):
         raise HTTPException(status_code=401, detail="Sesiune invalidă.")
+
+    session_id = payload.get("session_id")
+    session = await db.get(AuthSession, session_id) if isinstance(session_id, str) else None
+    if session is None or session.username != account.username or session.revoked_at is not None:
+        raise HTTPException(status_code=401, detail="Sesiunea a fost revocată sau nu mai este validă.")
 
     member_id = payload.get("member_id")
     display_name = account.display_name
