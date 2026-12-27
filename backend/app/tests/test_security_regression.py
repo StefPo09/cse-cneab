@@ -119,9 +119,13 @@ def test_logout_revokes_the_server_side_session_even_if_cookie_is_copied() -> No
     replay.cookies.set("cse_admin_session", stolen_session_cookie)
     assert replay.get("/api/v1/auth/me").status_code == 401
 
+    from app.core.auth import _decode_session_token
+    payload = _decode_session_token(stolen_session_cookie)
+    assert payload is not None
+
     async def verify_revocation():
         async with SessionLocal() as db:
-            session = (await db.scalars(select(AuthSession))).first()
+            session = await db.get(AuthSession, payload["session_id"])
             assert session is not None
             assert session.revoked_at is not None
 
