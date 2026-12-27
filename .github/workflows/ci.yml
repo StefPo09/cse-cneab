@@ -9,8 +9,62 @@ permissions:
   contents: read
 
 jobs:
-  backend:
-    name: Backend tests
+  backend-authentication:
+    name: Authentication regression tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --no-install-project --locked --group dev
+      - run: uv run pytest -q app/tests/test_auth_regression.py
+
+  backend-security:
+    name: Security and IP-ban regression tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --no-install-project --locked --group dev
+      - run: uv run pytest -q app/tests/test_security_regression.py
+
+  backend-permissions:
+    name: Staff permissions regression tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --no-install-project --locked --group dev
+      - run: uv run pytest -q app/tests/test_staff_permissions_regression.py
+
+  backend-other:
+    name: Backend core and poll tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -26,11 +80,34 @@ jobs:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --no-install-project --locked --group dev
-      - name: Run backend suite, including authentication regression tests
-        run: uv run pytest -q
+      - name: Run remaining backend tests
+        run: >-
+          uv run pytest -q
+          --ignore=app/tests/test_auth_regression.py
+          --ignore=app/tests/test_security_regression.py
+          --ignore=app/tests/test_staff_permissions_regression.py
 
-  frontend:
-    name: Frontend lint, build, and browser smoke tests
+  frontend-quality:
+    name: Frontend lint and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  frontend-e2e:
+    name: Frontend browser regression tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -47,7 +124,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm run lint
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
