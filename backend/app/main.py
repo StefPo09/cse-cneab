@@ -53,6 +53,11 @@ async def enforce_browser_bans(request: Request, call_next):
     if content_length and content_length.isdigit() and int(content_length) > 1_000_000:
         return JSONResponse(status_code=413, content={"detail": "Cererea depășește dimensiunea maximă permisă."})
 
+    origin = request.headers.get("origin")
+    trusted_origin = not origin or origin.rstrip("/") in {
+        allowed.rstrip("/") for allowed in settings.cors_origins
+    }
+
     path = request.url.path
     if path.startswith("/api/v1/") and not path.startswith("/api/v1/health"):
         browser_hash = browser_identifier_hash(browser_id)
@@ -63,7 +68,7 @@ async def enforce_browser_bans(request: Request, call_next):
                     status_code=403,
                     content={"detail": "Acest browser a fost blocat permanent după cinci încercări nereușite. Contactează administratorul."},
                 )
-                if new_browser_cookie:
+                if new_browser_cookie and trusted_origin:
                     response.set_cookie(
                         key=BROWSER_COOKIE,
                         value=sign_browser_id(browser_id),
@@ -76,7 +81,7 @@ async def enforce_browser_bans(request: Request, call_next):
                 return response
 
     response = await call_next(request)
-    if new_browser_cookie:
+    if new_browser_cookie and trusted_origin:
         response.set_cookie(
             key=BROWSER_COOKIE,
             value=sign_browser_id(browser_id),
