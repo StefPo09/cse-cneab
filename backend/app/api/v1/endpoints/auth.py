@@ -79,12 +79,12 @@ async def _record_failed_attempt(db: AsyncSession, browser_hash: str, now: datet
     except IntegrityError:
         await db.rollback()
         result = await db.execute(_increment_failed_attempt(browser_hash, now))
-        if result.rowcount != 1:
-            raise
         attempts = await db.scalar(select(LoginAttempt.failed_attempts).where(
             LoginAttempt.browser_id_hash == browser_hash
         ))
         await db.commit()
+        if result.rowcount != 1 and attempts is None:
+            raise
         return int(attempts or 0)
 
 
