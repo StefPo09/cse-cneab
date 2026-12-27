@@ -98,3 +98,36 @@ test("admin login reports rejected credentials accessibly", async ({ page }) => 
     "Autentificare respinsă pentru test.",
   );
 });
+
+test("keyboard navigation shows a visible focus indicator", async ({ page }) => {
+  await stubPublicRequests(page);
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+
+  const outlineWidth = await page.evaluate(() => {
+    const activeElement = document.activeElement;
+    return activeElement instanceof HTMLElement
+      ? Number.parseFloat(getComputedStyle(activeElement).outlineWidth)
+      : 0;
+  });
+  expect(outlineWidth).toBeGreaterThanOrEqual(2);
+});
+
+test("reduced-motion preference suppresses site transitions", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await stubPublicRequests(page);
+  await page.goto("/");
+
+  const longestTransition = await page
+    .locator("#trimite-idee button")
+    .evaluate((button) => {
+      const durations = getComputedStyle(button).transitionDuration
+        .split(",")
+        .map((duration) => {
+          const value = Number.parseFloat(duration);
+          return duration.trim().endsWith("ms") ? value : value * 1000;
+        });
+      return Math.max(...durations);
+    });
+  expect(longestTransition).toBeLessThanOrEqual(1);
+});
