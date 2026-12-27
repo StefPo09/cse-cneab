@@ -230,7 +230,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     await page.unrouteAll();
     await page.route("**/api/v1/**", async (route) => {
       const path = new URL(route.request().url()).pathname;
-      if (path.endsWith("/auth/me")) {
+      if (path.includes("/auth/me")) {
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -309,7 +309,7 @@ test("fifth failed-window login attempt redirects immediately to the block notic
   let loginAttempts = 0;
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path.endsWith("/auth/me")) {
+    if (path.includes("/auth/me")) {
       await route.fulfill({
         status: 401,
         contentType: "application/json",
@@ -317,7 +317,7 @@ test("fifth failed-window login attempt redirects immediately to the block notic
       });
       return;
     }
-    if (path.endsWith("/auth/login")) {
+    if (path.includes("/auth/login")) {
       loginAttempts += 1;
       if (loginAttempts <= 4) {
         const warning =
@@ -344,9 +344,9 @@ test("fifth failed-window login attempt redirects immediately to the block notic
       return;
     }
     await route.fulfill({
-      status: 200,
+      status: 404,
       contentType: "application/json",
-      body: "[]",
+      body: JSON.stringify({ detail: `Unhandled API request in test: ${path}` }),
     });
   });
 
@@ -421,7 +421,7 @@ test("login displays the one-attempt-remaining warning after the fourth failed a
     "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent.";
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path.endsWith("/auth/me")) {
+    if (path.includes("/auth/me")) {
       await route.fulfill({
         status: 401,
         contentType: "application/json",
@@ -429,7 +429,7 @@ test("login displays the one-attempt-remaining warning after the fourth failed a
       });
       return;
     }
-    if (path.endsWith("/auth/login")) {
+    if (path.includes("/auth/login")) {
       await route.fulfill({
         status: 401,
         contentType: "application/json",
@@ -439,9 +439,9 @@ test("login displays the one-attempt-remaining warning after the fourth failed a
       return;
     }
     await route.fulfill({
-      status: 200,
+      status: 404,
       contentType: "application/json",
-      body: "[]",
+      body: JSON.stringify({ detail: `Unhandled API request in test: ${path}` }),
     });
   });
   await page.goto("/admin/login");
