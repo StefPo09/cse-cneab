@@ -1,3 +1,4 @@
+import asyncio
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -17,6 +18,7 @@ from app.core.auth import (
     _decode_session_token,
 )
 from app.core.config import settings
+from app.core.email import send_staff_email
 from app.core.db import get_db
 from app.models.auth_session import AuthSession
 from app.models.login_attempt import LoginAttempt
@@ -115,6 +117,17 @@ async def _notify_browser_ban(db: AsyncSession, browser_hash: str) -> None:
         href="/admin#notificari",
     ))
     await db.commit()
+    if settings.admin_email:
+        await asyncio.to_thread(
+            send_staff_email,
+            [str(settings.admin_email)],
+            subject="IMPORTANTĂ: profil de browser blocat — CȘE CNEAB",
+            message=(
+                f"Un profil de browser a fost blocat permanent după {MAX_LOGIN_FAILURES} "
+                f"încercări nereușite în 15 minute. Identificator intern: {browser_hash[:12]}. "
+                "Pentru deblocare, elimină înregistrarea din tabela login_attempts."
+            ),
+        )
 
 
 def to_response(user: CurrentUser) -> UserResponse:
@@ -165,6 +178,10 @@ async def login(
             raise HTTPException(status_code=503, detail="Contul BEx nu este asociat unui membru activ.")
 
     await db.execute(delete(LoginAttempt).where(LoginAttempt.browser_id_hash == browser_hash))
+    await db.execute(delete(AuthSession).where(
+        (AuthSession.expires_at <= now)
+        | (AuthSession.revoked_at.is_not(None) & (AuthSession.revoked_at <= now - timedelta(days=30)))
+    ))
     session_id = secrets.token_urlsafe(32)
     expires_at = now + timedelta(seconds=settings.session_ttl_seconds)
     db.add(AuthSession(session_id=session_id, username=account.username, expires_at=expires_at))
