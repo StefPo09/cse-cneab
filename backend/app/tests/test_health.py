@@ -12,10 +12,11 @@ client = TestClient(app, client=("127.0.0.1", 5000))
 
 
 @pytest.fixture(autouse=True)
-def configure_test_auth(monkeypatch: pytest.MonkeyPatch) -> None:
+def configure_test_auth(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setattr(settings, "auth_secret_key", "test-session-secret-key-that-is-long-enough")
     monkeypatch.setattr(settings, "admin_username", "admin-test")
     monkeypatch.setattr(settings, "admin_password", "admin-test-password-123")
+    monkeypatch.setattr(settings, "ip_ban_file", tmp_path / "ip_bans.json")
     for index, (username, name) in enumerate(
         (
             ("president-test", "Munteanu Iustinian"),
@@ -132,7 +133,7 @@ def test_all_six_accounts_can_login_and_logout(
     assert browser.get("/api/v1/auth/me").status_code == 401
 
 
-def test_login_attempt_limit_blocks_then_resets_after_success(
+def test_five_failed_attempts_warn_and_expired_window_resets(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from datetime import datetime, timedelta, timezone
@@ -140,41 +141,26 @@ def test_login_attempt_limit_blocks_then_resets_after_success(
     from app.api.v1.endpoints import auth as auth_endpoint
 
     frozen_now = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    monkeypatch.setattr(auth_endpoint, "MAX_LOGIN_FAILURES", 2)
-    monkeypatch.setattr(auth_endpoint, "LOGIN_LOCKOUT", timedelta(seconds=60))
     monkeypatch.setattr(auth_endpoint, "_utc_now", lambda: frozen_now)
-
     browser = TestClient(app, client=("192.0.2.99", 5000))
-    for _ in range(2):
-        failed = browser.post(
-            "/api/v1/auth/login",
-            json={"username": "admin-test", "password": "wrong-password"},
-        )
-        assert failed.status_code == 401
+    payload = {"username": "admin-test", "password": "wrong-password"}
 
-    blocked = browser.post(
-        "/api/v1/auth/login",
-        json={"username": "admin-test", "password": "admin-test-password-123"},
-    )
-    assert blocked.status_code == 429
-    assert blocked.headers["retry-after"] == "60"
+    for attempt in range(1, 6):
+        response = browser.post("/api/v1/auth/login", json=payload)
+        assert response.status_code == 401
+        if attempt == 5:
+            assert response.headers["X-Login-Warning"] == "permanent-ip-ban-next-attempt"
 
     monkeypatch.setattr(
         auth_endpoint,
         "_utc_now",
-        lambda: frozen_now + timedelta(seconds=61),
+        lambda: frozen_now + timedelta(minutes=15, seconds=1),
     )
     logged_in = browser.post(
         "/api/v1/auth/login",
         json={"username": "admin-test", "password": "admin-test-password-123"},
     )
     assert logged_in.status_code == 200
-
-    next_failure = browser.post(
-        "/api/v1/auth/login",
-        json={"username": "admin-test", "password": "wrong-password"},
-    )
-    assert next_failure.status_code == 401
 
 
 def test_team_member_crud(login_client) -> None:
@@ -307,7 +293,7 @@ def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> 
     )
     assert csrf_attempt.status_code == 403
 
-    first_browser = TestClient(app, client=("192.0.2.20", 5000))
+    first_browser = TestClient(app, client=("192.0.2.20", 5000), headers={"user-agent": "Firefox-Test"})
     first_vote = first_browser.post(
         f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
     )
@@ -318,7 +304,7 @@ def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> 
         option for option in first_vote.json()["options"] if option["id"] == option_id
     )["vote_count"] == 1
 
-    second_browser = TestClient(app, client=("192.0.2.20", 5001))
+    second_browser = TestClient(app, client=("192.0.2.20", 5001), headers={"user-agent": "Chrome-Test"})
     assert second_browser.post(
         f"/api/v1/polls/{poll['id']}/options/{option_id}/vote"
     ).status_code == 409
