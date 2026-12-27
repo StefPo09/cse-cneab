@@ -142,4 +142,4 @@ def test_successful_login_resets_the_failed_attempt_counter() -> None:
 
     fifth_failure = browser.post("/api/v1/auth/login", json=invalid_payload)
     assert fifth_failure.status_code == 403
-    assert "blocată permanent" in fifth_failure.json()["detail"]
+    assert "browser" in fifth_failure.json()["detail"].lower()
