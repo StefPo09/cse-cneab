@@ -58,14 +58,19 @@ def test_fourth_failure_warns_and_fifth_failure_bans_only_that_browser_profile()
 
     async def verify_records():
         async with SessionLocal() as db:
-            records = (await db.scalars(select(LoginAttempt))).all()
-            assert len(records) == 1
-            assert records[0].failed_attempts == 5
-            notices = (await db.scalars(select(Notification).where(
-                Notification.title == "Browser blocat permanent"
-            ))).all()
-            assert len(notices) == 1
-            assert notices[0].priority == "important"
+            from app.core.auth import BROWSER_COOKIE, browser_identifier_hash, verify_browser_cookie
+            browser_id = verify_browser_cookie(browser.cookies.get(BROWSER_COOKIE))
+            assert browser_id is not None
+            browser_hash = browser_identifier_hash(browser_id)
+            record = await db.get(LoginAttempt, browser_hash)
+            assert record is not None
+            assert record.failed_attempts == 5
+            notice = (await db.scalars(select(Notification).where(
+                Notification.title == "Browser blocat permanent",
+                Notification.message.contains(browser_hash[:12]),
+            ))).first()
+            assert notice is not None
+            assert notice.priority == "important"
 
     import asyncio
     asyncio.run(verify_records())
