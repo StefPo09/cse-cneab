@@ -256,38 +256,38 @@ export function AdminDashboard() {
   useEffect(() => {
     if (!user) return;
     let active = true;
-    const interval = window.setInterval(() => {
-      Promise.allSettled([getStaffNotifications(), getDashboardFeedback()]).then(
-        ([notifications, feedback]) => {
-          if (!active) return;
-          setData((current) => ({
-            ...current,
-            ...(notifications.status === "fulfilled"
-              ? { notifications: notifications.value }
-              : {}),
-            ...(feedback.status === "fulfilled"
-              ? { feedback: feedback.value }
-              : {}),
-          }));
-          const failures = [
-            ...(notifications.status === "rejected"
-              ? [`Notificări: ${getRequestError(notifications.reason)}`]
-              : []),
-            ...(feedback.status === "rejected"
-              ? [`Sesizări: ${getRequestError(feedback.reason)}`]
-              : []),
-          ];
-          if (failures.length) {
+    const notificationInterval = window.setInterval(() => {
+      getStaffNotifications()
+        .then((notifications) => {
+          if (active) {
+            setData((current) => ({ ...current, notifications }));
+          }
+        })
+        .catch((notificationError: unknown) => {
+          if (active) {
             setError(
-              `Unele secțiuni nu au putut fi actualizate: ${failures.join("; ")}`,
+              `Notificări: ${getRequestError(notificationError)}`,
             );
           }
-        },
-      );
+        });
+    }, 5000);
+
+    const feedbackInterval = window.setInterval(() => {
+      getDashboardFeedback()
+        .then((feedback) => {
+          if (active) setData((current) => ({ ...current, feedback }));
+        })
+        .catch((feedbackError: unknown) => {
+          if (active) {
+            setError(`Sesizări: ${getRequestError(feedbackError)}`);
+          }
+        });
     }, 30000);
+
     return () => {
       active = false;
-      window.clearInterval(interval);
+      window.clearInterval(notificationInterval);
+      window.clearInterval(feedbackInterval);
     };
   }, [user]);
 
