@@ -9,7 +9,7 @@ import { adminLogin, getCurrentUser } from "@/lib/api";
 function isPermanentIpBanError(error: unknown): error is Error {
   return (
     error instanceof Error &&
-    /^Adresa IP (?:a fost|este) blocată permanent\b/i.test(error.message)
+    /^Acest browser a fost blocat permanent\b/i.test(error.message)
   );
 }
 
