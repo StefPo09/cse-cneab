@@ -79,18 +79,24 @@ test("approved brand palette stays identical across the whole app", async ({ pag
       path,
     ).toHaveCount(0);
 
-    const tokens = await page.locator("html").evaluate((root) => {
-      const styles = getComputedStyle(root);
-      return {
-        page: styles.getPropertyValue("--theme-bg-page").trim(),
-        navy: styles.getPropertyValue("--theme-brand-navy").trim(),
-        gold: styles.getPropertyValue("--theme-brand-gold").trim(),
+    const tokens = await page.locator("html").evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.cssText =
+        "color: var(--theme-brand-navy); background-color: var(--theme-bg-page); border: 1px solid var(--theme-brand-gold)";
+      document.body.appendChild(probe);
+      const styles = getComputedStyle(probe);
+      const result = {
+        page: styles.backgroundColor,
+        navy: styles.color,
+        gold: styles.borderTopColor,
       };
+      probe.remove();
+      return result;
     });
     expect(tokens, path).toEqual({
-      page: "#FFFFFF",
-      navy: "#02037A",
-      gold: "#FFCC00",
+      page: "rgb(255, 255, 255)",
+      navy: "rgb(2, 3, 122)",
+      gold: "rgb(255, 204, 0)",
     });
   }
 });
@@ -259,18 +265,24 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Panoul de administrare" })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    const panelPalette = await page.locator("html").evaluate((root) => {
-      const styles = getComputedStyle(root);
-      return {
-        page: styles.getPropertyValue("--theme-bg-page").trim(),
-        navy: styles.getPropertyValue("--theme-brand-navy").trim(),
-        gold: styles.getPropertyValue("--theme-brand-gold").trim(),
+    const panelPalette = await page.locator("html").evaluate(() => {
+      const probe = document.createElement("span");
+      probe.style.cssText =
+        "color: var(--theme-brand-navy); background-color: var(--theme-bg-page); border: 1px solid var(--theme-brand-gold)";
+      document.body.appendChild(probe);
+      const styles = getComputedStyle(probe);
+      const result = {
+        page: styles.backgroundColor,
+        navy: styles.color,
+        gold: styles.borderTopColor,
       };
+      probe.remove();
+      return result;
     });
     expect(panelPalette).toEqual({
-      page: "#FFFFFF",
-      navy: "#02037A",
-      gold: "#FFCC00",
+      page: "rgb(255, 255, 255)",
+      navy: "rgb(2, 3, 122)",
+      gold: "rgb(255, 204, 0)",
     });
 
     const navigation = page.locator("aside nav");
