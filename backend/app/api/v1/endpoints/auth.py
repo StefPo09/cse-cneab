@@ -138,6 +138,51 @@ async def _active_failed_attempts(
     return attempt.failed_attempts
 
 
+async def _permanently_ban_login_ip(
+    db: AsyncSession,
+    client_address,
+    client_hash: str,
+) -> None:
+    try:
+        newly_banned = permanently_ban_ip(client_address)
+    except (OSError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Nu am putut salva blocarea permanentă a adresei IP. Contactează administratorul.",
+        ) from None
+
+    await db.execute(
+        delete(LoginAttempt).where(LoginAttempt.client_ip_hash == client_hash)
+    )
+    if newly_banned:
+        address_text = client_address.compressed
+        db.add(
+            Notification(
+                username=settings.admin_username or "",
+                title="Blocare permanentă a unei adrese IP",
+                message=(
+                    f"Adresa IP {address_text} a fost blocată permanent după "
+                    f"{MAX_LOGIN_FAILURES} încercări nereușite în intervalul de 15 minute. "
+                    "Pentru deblocare, elimină adresa din fișierul ip_bans.json."
+                ),
+                priority="important",
+                href="/admin#notificari",
+            )
+        )
+    await db.commit()
+    if newly_banned and settings.admin_email:
+        await asyncio.to_thread(
+            send_staff_email,
+            [str(settings.admin_email)],
+            subject="IMPORTANTĂ: adresă IP blocată permanent — CȘE CNEAB",
+            message=(
+                f"Adresa IP {address_text} a fost blocată permanent după "
+                f"{MAX_LOGIN_FAILURES} încercări nereușite în intervalul de 15 minute. "
+                "Elimină adresa din fișierul ip_bans.json pentru a o debloca."
+            ),
+        )
+
+
 def to_response(user: CurrentUser) -> UserResponse:
     return UserResponse(
         username=user.username,
@@ -166,47 +211,7 @@ async def login(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Adresa IP a clientului nu a putut fi identificată.",
             )
-        try:
-            newly_banned = permanently_ban_ip(client_address)
-        except (OSError, ValueError):
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail="Nu am putut salva blocarea permanentă a adresei IP. Contactează administratorul.",
-            ) from None
-
-        # Reset the counter so removing the IP from the JSON file genuinely unbans it.
-        await db.execute(
-            delete(LoginAttempt).where(LoginAttempt.client_ip_hash == client_hash)
-        )
-        if newly_banned:
-            address_text = client_address.compressed
-            db.add(
-                Notification(
-                    username=settings.admin_username or "",
-                    title="Blocare permanentă a unei adrese IP",
-                    message=(
-                        f"Adresa IP {address_text} a fost blocată permanent după "
-                        f"{MAX_LOGIN_FAILURES} încercări nereușite urmate de o nouă "
-                        "încercare de autentificare în intervalul de 15 minute. "
-                        "Pentru deblocare, elimină adresa din fișierul ip_bans.json."
-                    ),
-                    priority="important",
-                    href="/admin#notificari",
-                )
-            )
-        await db.commit()
-        if newly_banned and settings.admin_email:
-            await asyncio.to_thread(
-                send_staff_email,
-                [str(settings.admin_email)],
-                subject="IMPORTANTĂ: adresă IP blocată permanent — CȘE CNEAB",
-                message=(
-                    f"Adresa IP {address_text} a fost blocată permanent după "
-                    f"{MAX_LOGIN_FAILURES} încercări nereușite și o nouă încercare "
-                    "în intervalul de 15 minute. Elimină adresa din fișierul "
-                    "ip_bans.json pentru a o debloca."
-                ),
-            )
+        await _permanently_ban_login_ip(db, client_address, client_hash)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Adresa IP a fost blocată permanent. Contactează administratorul.",
@@ -215,16 +220,26 @@ async def login(
     account = authenticate(payload.username, payload.password)
     if account is None:
         attempts = await _record_failed_attempt(db, client_hash, now)
-        if attempts == MAX_LOGIN_FAILURES:
+        if attempts == MAX_LOGIN_FAILURES - 1:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail=(
                     "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta "
-                    "a fost a cincea încercare nereușită în 15 minute. Încă o încercare "
-                    "de autentificare în această perioadă va duce la blocarea permanentă "
-                    "a adresei IP."
+                    "a fost a patra încercare nereușită în 15 minute. Mai ai o singură "
+                    "încercare înainte ca adresa IP să fie blocată permanent."
                 ),
-                headers={"X-Login-Warning": "permanent-ip-ban-next-attempt"},
+                headers={"X-Login-Warning": "one-attempt-remaining"},
+            )
+        if attempts >= MAX_LOGIN_FAILURES:
+            if client_address is None:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Adresa IP a clientului nu a putut fi identificată.",
+                )
+            await _permanently_ban_login_ip(db, client_address, client_hash)
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Adresa IP a fost blocată permanent. Contactează administratorul.",
             )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
