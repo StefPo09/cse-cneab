@@ -91,7 +91,7 @@ jobs:
         run: npx playwright test ${{ matrix.playwright_args }}
 
   frontend-quality:
-    name: Frontend quality: lint and production build
+    name: "Frontend quality: lint and production build"
     runs-on: ubuntu-latest
     defaults:
       run:
