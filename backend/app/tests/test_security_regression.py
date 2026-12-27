@@ -1,13 +1,14 @@
 from datetime import datetime, timedelta, timezone
+import sqlite3
+
+from sqlalchemy.engine import make_url
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.core.config import settings
-from app.core.db import SessionLocal
 from app.main import app
-from app.models.auth_session import AuthSession
 from app.models.login_attempt import LoginAttempt
 from app.models.notification import Notification
 
@@ -56,24 +57,23 @@ def test_fourth_failure_warns_and_fifth_failure_bans_only_that_browser_profile()
     })
     assert allowed.status_code == 200
 
-    async def verify_records():
-        async with SessionLocal() as db:
-            from app.core.auth import BROWSER_COOKIE, browser_identifier_hash, verify_browser_cookie
-            browser_id = verify_browser_cookie(browser.cookies.get(BROWSER_COOKIE))
-            assert browser_id is not None
-            browser_hash = browser_identifier_hash(browser_id)
-            record = await db.get(LoginAttempt, browser_hash)
-            assert record is not None
-            assert record.failed_attempts == 5
-            notice = (await db.scalars(select(Notification).where(
-                Notification.title == "Browser blocat permanent",
-                Notification.message.contains(browser_hash[:12]),
-            ))).first()
-            assert notice is not None
-            assert notice.priority == "important"
-
-    import asyncio
-    asyncio.run(verify_records())
+    from app.core.auth import BROWSER_COOKIE, browser_identifier_hash, verify_browser_cookie
+    browser_id = verify_browser_cookie(browser.cookies.get(BROWSER_COOKIE))
+    assert browser_id is not None
+    browser_hash = browser_identifier_hash(browser_id)
+    database_path = make_url(settings.database_url).database
+    assert database_path is not None
+    with sqlite3.connect(database_path) as connection:
+        record = connection.execute(
+            "SELECT failed_attempts FROM login_attempts WHERE browser_id_hash = ?",
+            (browser_hash,),
+        ).fetchone()
+        notice = connection.execute(
+            "SELECT priority FROM notifications WHERE title = ? AND message LIKE ?",
+            ("Browser blocat permanent", f"%{browser_hash[:12]}%"),
+        ).fetchone()
+    assert record == (5,)
+    assert notice == ("important",)
 
 
 def test_browser_ban_is_persistent_across_new_browser_sessions() -> None:
@@ -128,11 +128,12 @@ def test_logout_revokes_the_server_side_session_even_if_cookie_is_copied() -> No
     payload = _decode_session_token(stolen_session_cookie)
     assert payload is not None
 
-    async def verify_revocation():
-        async with SessionLocal() as db:
-            session = await db.get(AuthSession, payload["session_id"])
-            assert session is not None
-            assert session.revoked_at is not None
-
-    import asyncio
-    asyncio.run(verify_revocation())
+    database_path = make_url(settings.database_url).database
+    assert database_path is not None
+    with sqlite3.connect(database_path) as connection:
+        session = connection.execute(
+            "SELECT revoked_at FROM auth_sessions WHERE session_id = ?",
+            (payload["session_id"],),
+        ).fetchone()
+    assert session is not None
+    assert session[0] is not None
