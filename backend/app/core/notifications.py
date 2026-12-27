@@ -1,12 +1,13 @@
 from typing import Literal
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import configured_accounts
 from app.models.notification import Notification
+from app.models.user import User
 
 
-def add_staff_notifications(
+async def add_staff_notifications(
     db: AsyncSession,
     *,
     title: str,
@@ -14,15 +15,15 @@ def add_staff_notifications(
     href: str,
     priority: Literal["normal", "important"] = "normal",
 ) -> list[str]:
-    accounts = configured_accounts()
-    for account in accounts:
+    users = (await db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.id))).all()
+    for user in users:
         db.add(
             Notification(
-                username=account.username,
+                user_id=user.id,
                 title=title,
                 message=message,
                 priority=priority,
                 href=href,
             )
         )
-    return [account.email for account in accounts if account.email]
+    return [user.email for user in users if user.email]

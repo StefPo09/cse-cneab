@@ -6,7 +6,6 @@ Platforma pentru Consiliul Școlar al Elevilor de la Colegiul Național Economic
 
 - `frontend/` - Next.js, React, TypeScript și Tailwind CSS
 - `backend/` - FastAPI, SQLAlchemy și Alembic
-- `docker-compose.yml` - PostgreSQL pentru dezvoltare
 
 ## Pornire rapidă cu SQLite
 
@@ -49,55 +48,76 @@ durata cererii; nu înregistrează parole, cookie-uri sau corpul cererii.
 
 ## Conturi pentru panoul de administrare
 
-Panoul este disponibil la http://localhost:3000/admin/login. Înainte de
-prima pornire, configurează în `backend/.env` cheia de sesiune și exact șase
-conturi: unul de admin și cinci pentru membrii BEx. Poți porni de la
-`backend/.env.example`; nu adăuga niciodată parola reală în Git.
-
-Generează cheia de sesiune în Git Bash:
+Panoul este disponibil la http://localhost:3000/admin/login. Conturile sunt
+stocate în baza de date SQLite, iar parolele sunt păstrate doar ca hash
+Argon2id. Înainte de prima pornire, pornește de la `backend/.env.example` și
+generează în Git Bash cheia de sesiune:
 
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Pune rezultatul la `AUTH_SECRET_KEY`, apoi setează nume de utilizator unice și
-parole diferite, de cel puțin 12 caractere, pentru `ADMIN_*` și `BEX_1_*` până
-la `BEX_5_*`. Conturile BEx sunt asociate, în această ordine, cu președintele,
-cei trei vicepreședinți și secretarul executiv. Parolele și cheia rămân doar în
-fișierul local `backend/.env`, ignorat de Git. În producție setează
-`ENVIRONMENT=production` și configurează `CORS_ORIGINS` cu originea reală a
-frontend-ului; loginul și logoutul resping cererile cu o origine neautorizată.
-Dacă numele membrilor se schimbă, actualizează și variabila
-corespunzătoare `BEX_N_NAME`; repornește backend-ul după orice modificare a
-conturilor sau a cheii de sesiune.
-După a patra încercare nereușită de autentificare într-un profil de browser
-într-un interval de 15 minute, pagina de login avertizează că mai există o
-singură încercare. A cincea încercare nereușită blochează permanent acel profil
-de browser, iar autentificarea este redirecționată către pagina `/ip-blocat`.
-Identitatea browserului este un identificator aleatoriu semnat, păstrat într-un
-cookie `HttpOnly`, `SameSite=Lax`, cu durată de un an; baza de date stochează
-doar un HMAC al identificatorului. Profilurile diferite au contoare separate,
-inclusiv când folosesc aceeași adresă IP. Blocarea supraviețuiește închiderii
-browserului cât timp cookie-ul și datele site-ului sunt păstrate. Ștergerea
-cookie-urilor, folosirea navigării private sau crearea unui profil nou poate
-ocoli această identificare; nu este o amprentă hardware și nu identifică sigur
-Chrome, Edge sau Opera. Pentru deblocare, administratorul elimină înregistrarea
-browserului din tabela `login_attempts`. Administratorul primește o notificare
-importantă în panou. Nu mai există blocare permanentă pe IP pentru autentificare.
+Pune rezultatul la `AUTH_SECRET_KEY`. Cheia rămâne doar în fișierul local
+`backend/.env`, ignorat de Git. Apoi, din `backend/`, aplică migrările și
+creează primul administrator (parola se introduce interactiv, minimum 12
+caractere):
 
-Sesiunile autentificate sunt înregistrate în tabela `auth_sessions`; logoutul
-marchează sesiunea ca revocată pe server, astfel încât copierea cookie-ului
-după logout nu mai permite reutilizarea sesiunii. În producție, setează
-`ENVIRONMENT=production`; cookie-urile de autentificare și de identificare
-a browserului vor avea atributul `Secure`, iar documentația OpenAPI publică
-este dezactivată. Migrarea bazei de date trebuie aplicată înainte de pornirea
-versiunii noi (`alembic upgrade head`).
+```bash
+uv run alembic upgrade head
+uv run python -m app.core.users create-admin <utilizator>
+```
 
-Fișierul `backend/.env` rămâne local și nu este urmărit de Git. Pentru
-PostgreSQL prin Docker Compose, configurează `POSTGRES_DB`,
-`POSTGRES_USER` și o parolă puternică `POSTGRES_PASSWORD` în
-`backend/.env`; portul bazei de date este publicat doar pe localhost. Nu
-folosi credențiale implicite sau nu publica portul PostgreSQL pe internet.
+Administratorul creează restul conturilor din secțiunea „Conturi” a panoului,
+alege rolul (administrator, președinte, vicepreședinte sau secretar executiv)
+și, opțional, asociază un profil din echipă. Parola stabilită de administrator
+este temporară și trebuie schimbată la prima autentificare. Conturile nu se
+șterg, ci se dezactivează; ultimul administrator activ nu poate fi dezactivat.
+Fiecare utilizator își poate schimba parola din „Parola mea”.
+
+Alte comenzi, rulate pe server:
+
+```bash
+uv run python -m app.core.users list
+uv run python -m app.core.users reset-password <utilizator>
+uv run python -m app.core.users list-bans
+uv run python -m app.core.users unban <identificator>
+```
+
+### Trecerea de la conturile din `.env`
+
+Instalările care au încă `ADMIN_*` și `BEX_1_*`–`BEX_5_*` în `backend/.env`
+importă conturile o singură dată, după migrare:
+
+```bash
+uv run python -m app.core.users import-env
+```
+
+`BEX_N_NAME` trebuie să fie identic cu numele membrului din echipă (sau să
+lipsească, pentru numele implicit); altfel nu se importă niciun cont. După ce
+verifici autentificarea, șterge variabilele `ADMIN_*` și `BEX_*` din `.env`.
+Migrarea șterge sesiunile și notificările existente.
+
+În producție setează `ENVIRONMENT=production` și configurează `CORS_ORIGINS` cu
+originea reală a frontend-ului; loginul și logoutul resping cererile cu o
+origine neautorizată.
+
+### Protecția autentificării
+
+- **Blocare de browser.** După a patra încercare nereușită într-un interval de
+  15 minute, pagina de login avertizează că mai există o singură încercare. A
+  cincea blochează permanent acel profil de browser și redirecționează către
+  `/ip-blocat`. Identitatea browserului este un identificator aleatoriu semnat,
+  păstrat într-un cookie `HttpOnly`; ștergerea cookie-urilor îl schimbă.
+  Administratorul deblochează din „Browsere blocate” sau cu comanda `unban`.
+- **Întârziere pe adresă IP.** După cinci încercări nereușite de la aceeași
+  adresă (sau același bloc IPv6 /64), urmează o pauză de 30 de secunde care se
+  dublează până la 15 minute. Se resetează după 24 de ore fără eșecuri. Un
+  browser care s-a autentificat în contul respectiv în ultimele 90 de zile nu
+  este întârziat. Baza de date păstrează doar un HMAC al adresei.
+
+Sesiunile sunt înregistrate în `auth_sessions` și pot fi revocate: la logout,
+la schimbarea sau resetarea parolei și la dezactivarea contului. În producție
+cookie-urile au atributul `Secure`, iar documentația OpenAPI este dezactivată.
 
 Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
 statusul sesizărilor și își pot edita propriul profil: biografie,
@@ -107,7 +127,7 @@ secretarul executiv pot adăuga evenimente. Președintele poate edita prezentare
 și ordinea/funcțiile/fotografiile echipei; administratorul poate gestiona toate
 profilurile. Sesiunile sunt cookie-uri HTTP-only,
 semnate și cu expirare; API-ul aplică permisiunile independent de interfață.
-Panoul reîmprospătează notificările la fiecare 30 de secunde.
+Panoul reîmprospătează notificările la fiecare 5 secunde.
 
 ### Noutăți, sondaje, feedback și documente
 
@@ -149,8 +169,8 @@ cel puțin o metodă de contact. Doar administratorul și membrii BEx autentific
 pot vedea detaliile și actualiza stadiul sesizării; notificarea este marcată
 importantă în panou.
 
-Completează `ADMIN_EMAIL` și `BEX_1_EMAIL` până la `BEX_5_EMAIL` în
-`backend/.env`, apoi configurează serverul SMTP folosit de furnizorul tău:
+Adresele de e-mail ale echipei se completează în secțiunea „Conturi” a
+panoului. În `backend/.env` configurează serverul SMTP folosit de furnizorul tău:
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` și
 `SMTP_FROM_EMAIL`. În mod obișnuit se folosește STARTTLS pe portul 587; pentru
 SSL implicit pe portul 465 setează `SMTP_USE_SSL=true` și
@@ -159,19 +179,11 @@ se trimit după salvarea unei sesizări, a unei idei sau a unui eveniment; dacă
 configurat ori nu răspunde, notificarea rămâne în panou și eroarea este
 înregistrată în logul backend-ului.
 
-## PostgreSQL
+## Baza de date
 
-Dacă Docker este disponibil:
-
-```powershell
-docker compose up -d postgres
-```
-
-Apoi setează în `backend/.env`:
-
-```text
-DATABASE_URL=postgresql+asyncpg://cse:cse_password@localhost:5432/cse_cneab
-```
+Aplicația folosește doar SQLite (`DATABASE_URL=sqlite+aiosqlite:///...`), cu
+WAL și chei străine activate. Fișierul trebuie să stea pe un disc local al
+serverului care rulează backendul.
 
 ## Backup și restaurare
 
@@ -186,10 +198,7 @@ Din `backend/`, creează o copie verificată a bazei de date:
 uv run python -m app.core.database_backup backup
 ```
 
-SQLite este copiat prin API-ul său de backup online; PostgreSQL folosește
-`pg_dump` în format custom și verifică arhiva cu `pg_restore --list`. Pentru
-PostgreSQL, instalează și pune `pg_dump`, `pg_restore`, `createdb` și `dropdb`
-în `PATH`. Backup-urile
+Baza de date este copiată prin API-ul de backup online al SQLite. Backup-urile
 generate au prefixul `cse_cneab_`; fișierele mai vechi decât
 `BACKUP_RETENTION_DAYS` (implicit 30) sunt eliminate la următoarea rulare.
 `BACKUP_DIR` poate indica un volum protejat, preferabil separat de serverul
@@ -206,15 +215,10 @@ uv run python -m app.core.database_backup verify /cale/catre/cse_cneab_....sqlit
 uv run python -m app.core.database_backup restore /cale/catre/cse_cneab_....sqlite3
 ```
 
-Înainte de `restore`, setează `RESTORE_DATABASE_URL` în `backend/.env` către o
-bază separată. Restaurarea SQLite refuză să suprascrie un fișier existent;
-pentru PostgreSQL, creează manual o bază goală și configurează URL-ul ei.
-Restaurarea PostgreSQL nu șterge și nu curăță obiecte existente. Comanda de
-restore drill creează o copie nouă și o restaurează într-o bază temporară
-SQLite, apoi o șterge. Pentru PostgreSQL, setează `BACKUP_DRILL_DATABASE_URL`
-la o bază de mentenanță de pe un server de recovery separat; rolul trebuie să
-poată crea și șterge baze de date. Drill-ul restaurează copia într-o bază cu
-nume unic și o elimină la final, inclusiv când restaurarea eșuează:
+Înainte de `restore`, setează `RESTORE_DATABASE_URL` în `backend/.env` către un
+fișier separat; restaurarea refuză să suprascrie un fișier existent. Restore
+drill-ul creează o copie nouă, o restaurează într-o bază temporară și apoi o
+șterge:
 
 ```bash
 uv run python -m app.core.database_backup drill
@@ -234,14 +238,31 @@ directorul de pornire `backend/`; configurează separat o activitate săptămân
 cu argumentul `run python -m app.core.database_backup drill`. Programarea nu
 este activată de repository. Păstrează o copie criptată în afara hostului și
 configurează monitorizarea eșecurilor cron/Task Scheduler.
-Testele exercită backupul/restaurarea SQLite și aplică toate migrările pe o
-bază temporară, apoi verifică schema față de modelele:
+Testele exercită backupul/restaurarea și aplică toate migrările pe o bază
+temporară, apoi verifică schema față de modele:
 
 ```bash
 uv run pytest -q
 ```
 
 ## Deployment
+
+`npm run start` ascultă pe toate adresele, iar reverse proxy-ul poate rula pe
+alt server din aceeași rețea. **Portul 3005 trebuie permis din firewall doar
+pentru adresa proxy-ului.** Altfel, oricine ajunge direct la el poate trimite un
+`X-Forwarded-For` fals, ocolind întârzierea la login și votând de mai multe ori.
+De exemplu, pe Linux cu `ufw` (în această ordine; permite SSH înainte de a
+activa firewall-ul):
+
+```bash
+sudo ufw allow from <IP_PROXY> to any port 3005 proto tcp
+sudo ufw deny 3005/tcp
+```
+
+Proxy-ul trebuie să trimită `X-Forwarded-For` ca în exemplul de mai jos (cu
+adresa serverului Next.js în `proxy_pass`, dacă este alt server): fără adresa
+reală a vizitatorului, toți ar împărți aceeași întârziere la login și același
+vot în sondaje.
 
 Frontendul Next.js este servit în production pe `0.0.0.0:3005` prin
 `npm run start`; `npm run dev` păstrează portul local 3000. Construiește din

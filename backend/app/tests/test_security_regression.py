@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import sqlite3
 
@@ -11,22 +12,20 @@ from app.main import app
 
 
 @pytest.fixture(autouse=True)
-def configure_security_test_accounts(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+def configure_security_test_accounts(monkeypatch: pytest.MonkeyPatch, seed_accounts) -> None:
     monkeypatch.setattr(settings, "auth_secret_key", "security-regression-secret-key-at-least-32")
     monkeypatch.setattr(settings, "environment", "test")
-    monkeypatch.setattr(settings, "admin_username", "admin-security")
-    monkeypatch.setattr(settings, "admin_password", "admin-security-password")
-    monkeypatch.setattr(settings, "admin_email", "admin@example.test")
-    for index, (username, password, name) in enumerate((
-        ("president-security", "president-security-password", "Munteanu Iustinian"),
-        ("vice1-security", "vice-security-password-1", "Ster Briana-Alexandra"),
-        ("vice2-security", "vice-security-password-2", "Hărdălău Mihai-Darius"),
-        ("vice3-security", "vice-security-password-3", "Udrea Matei"),
-        ("secretary-security", "secretary-security-password", "Briciu Alessia-Gabriela"),
-    ), start=1):
-        monkeypatch.setattr(settings, f"bex_{index}_username", username)
-        monkeypatch.setattr(settings, f"bex_{index}_password", password)
-        monkeypatch.setattr(settings, f"bex_{index}_name", name)
+    seed_accounts(
+        (
+            ("admin-security", "admin-security-password", "admin"),
+            ("president-security", "president-security-password", "president"),
+            ("vice1-security", "vice-security-password-1", "vice_president"),
+            ("vice2-security", "vice-security-password-2", "vice_president"),
+            ("vice3-security", "vice-security-password-3", "vice_president"),
+            ("secretary-security", "secretary-security-password", "secretary"),
+        ),
+        emails={"admin-security": "admin@example.test"},
+    )
 
 
 def test_fourth_failure_warns_and_fifth_failure_bans_only_that_browser_profile() -> None:
@@ -45,8 +44,9 @@ def test_fourth_failure_warns_and_fifth_failure_bans_only_that_browser_profile()
     assert "browser" in fifth.json()["detail"].lower()
     assert browser.get("/api/v1/auth/me").status_code == 403
 
-    # A separate browser profile behind the same public IP has an independent identity.
-    other_browser = TestClient(app, client=("198.51.100.61", 5000))
+    # A separate browser profile has an independent identity. It comes from another
+    # address because the first one is now serving its IP delay.
+    other_browser = TestClient(app, client=("198.51.100.62", 5000))
     allowed = other_browser.post("/api/v1/auth/login", json={
         "username": "admin-security",
         "password": "admin-security-password",
@@ -59,7 +59,7 @@ def test_fourth_failure_warns_and_fifth_failure_bans_only_that_browser_profile()
     browser_hash = browser_identifier_hash(browser_id)
     database_path = make_url(settings.database_url).database
     assert database_path is not None
-    with sqlite3.connect(database_path) as connection:
+    with closing(sqlite3.connect(database_path)) as connection:
         record = connection.execute(
             "SELECT failed_attempts FROM login_attempts WHERE browser_id_hash = ?",
             (browser_hash,),
@@ -126,7 +126,7 @@ def test_logout_revokes_the_server_side_session_even_if_cookie_is_copied() -> No
 
     database_path = make_url(settings.database_url).database
     assert database_path is not None
-    with sqlite3.connect(database_path) as connection:
+    with closing(sqlite3.connect(database_path)) as connection:
         session = connection.execute(
             "SELECT revoked_at FROM auth_sessions WHERE session_id = ?",
             (payload["session_id"],),

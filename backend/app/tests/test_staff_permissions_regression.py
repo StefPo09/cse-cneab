@@ -16,23 +16,11 @@ STAFF_ACCOUNTS = (
 
 
 @pytest.fixture(autouse=True)
-def configure_permission_test_accounts(monkeypatch: pytest.MonkeyPatch) -> None:
+def configure_permission_test_accounts(monkeypatch: pytest.MonkeyPatch, seed_accounts) -> None:
     monkeypatch.setattr(
         settings, "auth_secret_key", "staff-permission-regression-secret-at-least-32"
     )
-    monkeypatch.setattr(settings, "admin_username", STAFF_ACCOUNTS[0][0])
-    monkeypatch.setattr(settings, "admin_password", STAFF_ACCOUNTS[0][1])
-    for index, (username, password, _, _) in enumerate(STAFF_ACCOUNTS[1:], start=1):
-        monkeypatch.setattr(settings, f"bex_{index}_username", username)
-        monkeypatch.setattr(settings, f"bex_{index}_password", password)
-        names = (
-            "Munteanu Iustinian",
-            "Ster Briana-Alexandra",
-            "Hărdălău Mihai-Darius",
-            "Udrea Matei",
-            "Briciu Alessia-Gabriela",
-        )
-        monkeypatch.setattr(settings, f"bex_{index}_name", names[index - 1])
+    seed_accounts([account[:3] for account in STAFF_ACCOUNTS])
 
 
 def login(account: tuple[str, str, str, str]) -> TestClient:

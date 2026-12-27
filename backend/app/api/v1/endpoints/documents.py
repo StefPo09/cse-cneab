@@ -40,7 +40,7 @@ async def create_document(
         values.pop("published_at")
     document = Document(**values)
     db.add(document)
-    add_staff_notifications(
+    await add_staff_notifications(
         db,
         title="Document nou",
         message=f"A fost adăugat documentul „{document.title}”.",

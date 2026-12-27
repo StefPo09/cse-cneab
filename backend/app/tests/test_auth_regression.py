@@ -52,18 +52,14 @@ TEST_ACCOUNTS = (
 
 
 @pytest.fixture(autouse=True)
-def configure_isolated_auth_accounts(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
-    """Use synthetic credentials and the migration-seeded test BEx members."""
+def configure_isolated_auth_accounts(monkeypatch: pytest.MonkeyPatch, seed_accounts) -> None:
+    """Use synthetic accounts linked to the migration-seeded BEx members."""
     monkeypatch.setattr(
         settings, "auth_secret_key", "ci-auth-regression-secret-key-at-least-32"
     )
-    monkeypatch.setattr(settings, "admin_username", TEST_ACCOUNTS[0]["username"])
-    monkeypatch.setattr(settings, "admin_password", TEST_ACCOUNTS[0]["password"])
-
-    for index, account in enumerate(TEST_ACCOUNTS[1:], start=1):
-        monkeypatch.setattr(settings, f"bex_{index}_username", account["username"])
-        monkeypatch.setattr(settings, f"bex_{index}_password", account["password"])
-        monkeypatch.setattr(settings, f"bex_{index}_name", account["display_name"])
+    seed_accounts(
+        [(item["username"], item["password"], item["role"]) for item in TEST_ACCOUNTS]
+    )
 
 
 @pytest.mark.parametrize("account", TEST_ACCOUNTS, ids=lambda account: account["role"] + ":" + account["username"])
@@ -133,6 +129,9 @@ def test_successful_login_resets_the_failed_attempt_counter() -> None:
     )
     assert successful_login.status_code == 200
 
+    # The browser counter starts over, but the address keeps its failures, so
+    # each later attempt has to wait out the growing IP delay. This browser now
+    # skips it for its own account.
     for attempt in range(1, 5):
         response = browser.post("/api/v1/auth/login", json=invalid_payload)
         assert response.status_code == 401

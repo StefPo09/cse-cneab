@@ -6,12 +6,15 @@ from app.models.document import Document
 from app.models.event import Event
 from app.models.feedback import Feedback
 from app.models.feedback_rate_limit import FeedbackRateLimit
+from app.models.known_browser import KnownBrowser
 from app.models.login_attempt import LoginAttempt
+from app.models.login_ip_delay import LoginIpDelay
 from app.models.notification import Notification
 from app.models.poll import Poll, PollOption, PollVote
 from app.models.post import Post
 from app.models.team_member import TeamMember
 from app.models.team_presentation import TeamPresentation
+from app.models.user import User
 
 __all__ = [
     "Base",
@@ -19,7 +22,9 @@ __all__ = [
     "Document",
     "Event",
     "Feedback",
+    "KnownBrowser",
     "LoginAttempt",
+    "LoginIpDelay",
     "Notification",
     "Poll",
     "PollOption",
@@ -27,4 +32,5 @@ __all__ = [
     "Post",
     "TeamMember",
     "TeamPresentation",
+    "User",
 ]
