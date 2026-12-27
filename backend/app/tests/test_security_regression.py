@@ -5,12 +5,9 @@ from sqlalchemy.engine import make_url
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
 
 from app.core.config import settings
 from app.main import app
-from app.models.login_attempt import LoginAttempt
-from app.models.notification import Notification
 
 
 @pytest.fixture(autouse=True)
