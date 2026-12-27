@@ -305,7 +305,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
   }
 });
 
-test("sixth failed-window login attempt redirects the banned visitor home", async ({ page }) => {
+test("fifth failed-window login attempt redirects immediately to the block notice", async ({ page }) => {
   let loginAttempts = 0;
   await page.route("**/api/v1/auth/me", (route) =>
     route.fulfill({
@@ -316,15 +316,18 @@ test("sixth failed-window login attempt redirects the banned visitor home", asyn
   );
   await page.route("**/api/v1/auth/login", async (route) => {
     loginAttempts += 1;
-    if (loginAttempts <= 5) {
+    if (loginAttempts <= 4) {
       const warning =
-        loginAttempts === 5
-          ? "Parolă incorectă. ATENȚIE: aceasta a fost a cincea încercare nereușită în 15 minute. Încă o încercare va duce la blocarea permanentă a adresei IP."
+        loginAttempts === 4
+          ? "Parolă incorectă. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent."
           : "Numele de utilizator sau parola sunt incorecte.";
       await route.fulfill({
         status: 401,
         contentType: "application/json",
         body: JSON.stringify({ detail: warning }),
+        headers: loginAttempts === 4
+          ? { "X-Login-Warning": "one-attempt-remaining" }
+          : {},
       });
       return;
     }
@@ -338,21 +341,29 @@ test("sixth failed-window login attempt redirects the banned visitor home", asyn
   });
 
   await page.goto("/admin/login");
-  for (let attempt = 1; attempt <= 5; attempt += 1) {
+  for (let attempt = 1; attempt <= 4; attempt += 1) {
     await page.getByLabel("Nume de utilizator").fill("test-user");
     await page.getByLabel("Parolă").fill("wrong-password");
     await page.getByRole("button", { name: "Intră în panou" }).click();
-    if (attempt === 5) {
+    if (attempt === 4) {
       await expect(page.locator('p[role="alert"]')).toContainText(
-        "a cincea încercare nereușită",
+        "a patra încercare nereușită",
+      );
+      await expect(page.locator('p[role="alert"]')).toContainText(
+        "o singură încercare",
       );
     }
   }
 
+  await page.getByLabel("Nume de utilizator").fill("test-user");
+  await page.getByLabel("Parolă").fill("wrong-password");
   await page.getByRole("button", { name: "Intră în panou" }).click();
-  await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { name: "Consiliul Școlar al Elevilor" })).toBeVisible();
-  expect(loginAttempts).toBe(6);
+  await expect(page).toHaveURL("/ip-blocat");
+  await expect(
+    page.getByRole("heading", { name: "Adresă IP blocată" }),
+  ).toBeVisible();
+  await expect(page.getByText(/contactează administratorul platformei/i)).toBeVisible();
+  expect(loginAttempts).toBe(5);
 });
 
 test("banned IP is redirected from the authentication page to the block notice", async ({ page }) => {
@@ -395,15 +406,15 @@ test("banned IP is also redirected when opening the admin workspace directly", a
   ).toBeVisible();
 });
 
-test("login displays the permanent-ban warning after the fifth failed attempt", async ({ page }) => {
+test("login displays the one-attempt-remaining warning after the fourth failed attempt", async ({ page }) => {
   const warning =
-    "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a cincea încercare nereușită în 15 minute. Încă o încercare de autentificare în această perioadă va duce la blocarea permanentă a adresei IP.";
+    "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent.";
   await page.route("**/api/v1/auth/login", (route) =>
     route.fulfill({
       status: 401,
       contentType: "application/json",
       body: JSON.stringify({ detail: warning }),
-      headers: { "X-Login-Warning": "permanent-ip-ban-next-attempt" },
+      headers: { "X-Login-Warning": "one-attempt-remaining" },
     }),
   );
   await page.goto("/admin/login");
@@ -411,10 +422,10 @@ test("login displays the permanent-ban warning after the fifth failed attempt", 
   await page.getByLabel("Parolă").fill("wrong-password");
   await page.getByRole("button", { name: "Intră în panou" }).click();
   await expect(page.locator('p[role="alert"]')).toContainText(
-    "a cincea încercare nereușită în 15 minute",
+    "a patra încercare nereușită în 15 minute",
   );
   await expect(page.locator('p[role="alert"]')).toContainText(
-    "blocarea permanentă a adresei IP",
+    "o singură încercare",
   );
 });
 
