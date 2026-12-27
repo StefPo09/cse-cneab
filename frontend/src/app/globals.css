@@ -1,19 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f8f5;
-  --foreground: #0f172a;
-  --theme-brand-navy: #0f2744;
-  --theme-brand-emerald: #0e7a56;
-  --theme-brand-gold: #c6922a;
-  --theme-brand-navy-soft: #e8eef5;
-  --theme-brand-emerald-soft: #e7f3ed;
-  --theme-brand-gold-soft: #fbf3df;
-  --theme-bg-page: #f5f8f5;
+  --background: #ffffff;
+  --foreground: #02037A;
+  --theme-brand-navy: #02037A;
+  --theme-brand-emerald: #02037A;
+  --theme-brand-gold: #FFCC00;
+  --theme-brand-navy-soft: #EEF0FF;
+  --theme-brand-emerald-soft: #EEF0FF;
+  --theme-brand-gold-soft: #FFF8D6;
+  --theme-bg-page: #FFFFFF;
   --theme-bg-surface: #ffffff;
-  --theme-text-primary: #0f172a;
-  --theme-text-secondary: #475569;
-  --theme-border-subtle: #e2e8f0;
+  --theme-text-primary: #02037A;
+  --theme-text-secondary: #33356F;
+  --theme-border-subtle: #D9DBF2;
   --theme-alert-red: #c81e1e;
   --theme-alert-red-bg: #fef2f2;
   --theme-alert-red-border: #fecaca;
@@ -48,14 +48,14 @@
   --color-status-success-bg: var(--theme-status-success-bg);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-montserrat);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-montserrat), sans-serif;
 }
 
 :root[data-theme="dark"] {
@@ -67,8 +67,8 @@ body {
   --theme-text-primary: #e8edf0;
   --theme-text-secondary: #afbdc2;
   --theme-border-subtle: #3b4a52;
-  --theme-brand-navy-soft: #263744;
-  --theme-brand-emerald-soft: #203b31;
+  --theme-brand-navy-soft: #252957;
+  --theme-brand-emerald-soft: #252957;
   --theme-brand-gold-soft: #3b3425;
   --theme-alert-red: #ff8181;
   --theme-alert-red-bg: #3a2225;
@@ -92,8 +92,8 @@ body {
     --theme-text-primary: #e8edf0;
     --theme-text-secondary: #afbdc2;
     --theme-border-subtle: #3b4a52;
-    --theme-brand-navy-soft: #263744;
-    --theme-brand-emerald-soft: #203b31;
+    --theme-brand-navy-soft: #252957;
+    --theme-brand-emerald-soft: #252957;
     --theme-brand-gold-soft: #3b3425;
     --theme-alert-red: #ff8181;
     --theme-alert-red-bg: #3a2225;
@@ -150,7 +150,7 @@ body {
 :root[data-theme="dark"] .site-nav-link:hover,
 :root[data-theme="dark"] .text-brand-emerald,
 :root[data-theme="dark"] .admin-secondary-button {
-  color: #72cda2;
+  color: #FFCC00;
 }
 
 :root[data-theme="dark"] .bg-white.text-brand-navy {
@@ -164,7 +164,7 @@ body {
 
 :root[data-theme="dark"] :focus-visible {
   outline-color: var(--color-bg-surface) !important;
-  box-shadow: 0 0 0 5px #72cda2 !important;
+  box-shadow: 0 0 0 5px #FFCC00 !important;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -181,7 +181,7 @@ body {
   :root[data-theme="system"] .site-nav-link:hover,
   :root[data-theme="system"] .text-brand-emerald,
   :root[data-theme="system"] .admin-secondary-button {
-    color: #72cda2;
+    color: #FFCC00;
   }
 
   :root:not([data-theme]) .bg-white.text-brand-navy,
@@ -199,7 +199,7 @@ body {
   :root:not([data-theme]) :focus-visible,
   :root[data-theme="system"] :focus-visible {
     outline-color: var(--color-bg-surface) !important;
-    box-shadow: 0 0 0 5px #72cda2 !important;
+    box-shadow: 0 0 0 5px #FFCC00 !important;
   }
 }
 
@@ -236,9 +236,9 @@ body {
 }
 
 .brand-card {
-  border: 1px solid rgb(15 39 68 / 12%);
-  border-top: 3px solid var(--color-brand-emerald);
-  box-shadow: 0 2px 12px rgb(15 39 68 / 5%);
+  border: 1px solid rgb(2 3 122 / 12%);
+  border-top: 3px solid var(--color-brand-navy);
+  box-shadow: 0 2px 12px rgb(2 3 122 / 5%);
 }
 
 .brand-card-gold {
@@ -246,14 +246,14 @@ body {
 }
 
 .brand-heading-rule {
-  background: var(--color-brand-emerald);
+  background: var(--color-brand-gold);
 }
 
 .admin-panel {
   border: 1px solid var(--color-border-subtle);
   border-top: 3px solid var(--color-brand-emerald);
   background: var(--color-bg-surface);
-  box-shadow: 0 2px 12px rgb(15 39 68 / 4%);
+  box-shadow: 0 2px 12px rgb(2 3 122 / 4%);
 }
 
 .admin-nav-link {
@@ -279,7 +279,7 @@ body {
 
 .admin-input:focus {
   border-color: var(--color-brand-emerald);
-  box-shadow: 0 0 0 2px rgb(14 122 86 / 15%);
+  box-shadow: 0 0 0 2px rgb(2 3 122 / 15%);
 }
 
 .admin-primary-button,
@@ -321,61 +321,3 @@ body {
 
 
 
-
-/* CSE branding preview — intentionally scoped to the homepage only. */
-.home-cse-brand {
-  --theme-brand-navy: #02037A;
-  --theme-brand-emerald: #02037A;
-  --theme-brand-gold: #FFCC00;
-  --theme-brand-navy-soft: #EEF0FF;
-  --theme-brand-emerald-soft: #EEF0FF;
-  --theme-brand-gold-soft: #FFF8D6;
-  --theme-bg-page: #FFFFFF;
-  --theme-bg-surface: #FFFFFF;
-  --theme-text-primary: #02037A;
-  --theme-text-secondary: #33356F;
-  --theme-border-subtle: #D9DBF2;
-  font-family: var(--font-montserrat), sans-serif;
-}
-.home-cse-brand .brand-card {
-  border-color: #D9DBF2;
-  border-top-color: #02037A;
-  box-shadow: 0 2px 12px rgb(2 3 122 / 7%);
-}
-.home-cse-brand .brand-card-gold { border-top-color: #FFCC00; }
-.home-cse-brand .brand-heading-rule { background: #FFCC00; }
-.home-cse-brand .site-header,
-.home-cse-brand .brand-photo-hero { border-color: #FFCC00; }
-.home-cse-brand .site-footer {
-  border-color: #FFCC00;
-  background: #02037A;
-}
-
-
-/* Keep the user's explicit dark-mode choice functional on the homepage. */
-:root[data-theme="dark"] .home-cse-brand {
-  --theme-bg-page: #111a22;
-  --theme-bg-surface: #1b2831;
-  --theme-text-primary: #e8edf0;
-  --theme-text-secondary: #c4cce5;
-  --theme-border-subtle: #3b466b;
-  --theme-brand-navy-soft: #252957;
-  --theme-brand-emerald-soft: #252957;
-  --theme-brand-gold-soft: #3b3425;
-}
-
-
-/* Follow the system color scheme when the user selects "system". */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .home-cse-brand,
-  :root[data-theme="system"] .home-cse-brand {
-    --theme-bg-page: #111a22;
-    --theme-bg-surface: #1b2831;
-    --theme-text-primary: #e8edf0;
-    --theme-text-secondary: #c4cce5;
-    --theme-border-subtle: #3b466b;
-    --theme-brand-navy-soft: #252957;
-    --theme-brand-emerald-soft: #252957;
-    --theme-brand-gold-soft: #3b3425;
-  }
-}
