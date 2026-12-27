@@ -37,6 +37,22 @@ test("homepage keeps the idea and complaint forms separate", async ({ page }) =>
   ).toHaveAttribute("href", "#trimite-sesizare");
 });
 
+test("theme choice can be changed and persists across page loads", async ({
+  page,
+}) => {
+  await stubPublicRequests(page);
+  await page.goto("/");
+
+  const selector = page.getByLabel("Temă de afișare");
+  await selector.selectOption("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+
+  await page.reload();
+  await expect(page.getByLabel("Temă de afișare")).toHaveValue("dark");
+  await page.getByLabel("Temă de afișare").selectOption("system");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+});
+
 test("mobile menu opens and exposes public navigation", async ({ page }) => {
   await stubPublicRequests(page);
   await page.setViewportSize({ width: 375, height: 812 });

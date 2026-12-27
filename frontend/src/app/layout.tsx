@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt";
+import { ThemeSelector } from "@/components/theme-selector";
 import { WebVitals } from "@/components/web-vitals";
 import { absoluteSiteUrl } from "@/lib/site";
 import "./globals.css";
@@ -38,8 +40,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="ro"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">
+        <Script id="theme-preference-init" strategy="beforeInteractive">
+          {`try {
+  const theme = window.localStorage.getItem("cneab-theme");
+  if (theme === "system" || theme === "light" || theme === "dark") {
+    document.documentElement.dataset.theme = theme;
+  }
+} catch (error) {
+  console.warn("Nu am putut citi preferința pentru temă.", error);
+}`}
+        </Script>
+        <ThemeSelector />
         <PwaInstallPrompt />
         <WebVitals />
         {children}
