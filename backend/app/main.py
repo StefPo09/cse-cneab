@@ -49,6 +49,10 @@ async def enforce_browser_bans(request: Request, call_next):
         browser_id = issue_browser_id()
     request.state.browser_id = browser_id
 
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > 1_000_000:
+        return JSONResponse(status_code=413, content={"detail": "Cererea depășește dimensiunea maximă permisă."})
+
     path = request.url.path
     if path.startswith("/api/v1/") and not path.startswith("/api/v1/health"):
         browser_hash = browser_identifier_hash(browser_id)
