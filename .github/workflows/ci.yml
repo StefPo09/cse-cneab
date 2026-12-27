@@ -65,11 +65,11 @@ jobs:
           - name: "Staff navigation: role-specific options"
             playwright_args: '--grep "admin panel navigation matches each staff role"'
           - name: "IP-ban redirects: blocked visitor routes"
-            playwright_args: '--grep "sixth failed-window login attempt redirects the banned visitor home|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the permanent-ban warning after the fifth failed attempt"'
+            playwright_args: '--grep "fifth failed-window login attempt redirects immediately to the block notice|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the one-attempt-remaining warning after the fourth failed attempt"'
           - name: "Public site: pages, PWA and accessibility"
             playwright_args: >-
               --grep-invert
-              "app stays in light mode and exposes no theme switcher|approved brand palette stays identical across the whole app|admin login reports rejected credentials accessibly|admin panel navigation matches each staff role|sixth failed-window login attempt redirects the banned visitor home|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the permanent-ban warning after the fifth failed attempt"
+              "app stays in light mode and exposes no theme switcher|approved brand palette stays identical across the whole app|admin login reports rejected credentials accessibly|admin panel navigation matches each staff role|fifth failed-window login attempt redirects immediately to the block notice|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the one-attempt-remaining warning after the fourth failed attempt"
     defaults:
       run:
         working-directory: frontend
