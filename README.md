@@ -70,9 +70,19 @@ frontend-ului; loginul și logoutul resping cererile cu o origine neautorizată.
 Dacă numele membrilor se schimbă, actualizează și variabila
 corespunzătoare `BEX_N_NAME`; repornește backend-ul după orice modificare a
 conturilor sau a cheii de sesiune.
-După cinci parole greșite de la aceeași adresă într-un interval de 15 minute,
-loginul acelei adrese este blocat timp de 15 minute. Backendul păstrează doar
-un HMAC al adresei clientului pentru această limitare, nu adresa brută.
+După cinci încercări nereușite de autentificare de la aceeași adresă IP în
+15 minute, pagina de login afișează un avertisment. Următoarea încercare de
+autentificare în aceeași fereastră blochează permanent IP-ul, indiferent de
+contul sau parola trimisă. Blocarea este aplicată tuturor rutelor API și este
+salvată în fișierul JSON indicat de `IP_BAN_FILE` (implicit
+`./data/ip_bans.json`, relativ la directorul de lucru al backend-ului).
+Fișierul conține o listă JSON de adrese IP; eliminarea unei adrese din listă o
+deblochează la următoarea cerere. Păstrează fișierul pe un volum persistent
+pentru ca blocările să supraviețuiască redeploy-urilor. Administratorul primește
+o notificare importantă în panou și un e-mail dacă sunt configurate
+`ADMIN_EMAIL` și setările SMTP. Backend-ul folosește adresa clientului văzută
+de server; configurează Uvicorn să accepte antete proxy numai de la proxy-uri
+de încredere.
 
 Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
 statusul sesizărilor și își pot edita propriul profil: biografie,
