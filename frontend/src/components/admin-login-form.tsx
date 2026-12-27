@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { adminLogin, getCurrentUser } from "@/lib/api";
 
-function isPermanentIpBanError(error: unknown): error is Error {
+function isPermanentBrowserBanError(error: unknown): error is Error {
   return (
     error instanceof Error &&
     /^Acest browser a fost blocat permanent\b/i.test(error.message)
@@ -21,7 +21,7 @@ export function AdminLoginForm() {
   useEffect(() => {
     let active = true;
     getCurrentUser().catch((accessError: unknown) => {
-      if (active && isPermanentIpBanError(accessError)) {
+      if (active && isPermanentBrowserBanError(accessError)) {
         router.replace("/ip-blocat");
       }
     });
@@ -44,7 +44,7 @@ export function AdminLoginForm() {
       router.replace("/admin");
       router.refresh();
     } catch (loginError) {
-      if (isPermanentIpBanError(loginError)) {
+      if (isPermanentBrowserBanError(loginError)) {
         router.replace("/ip-blocat");
         router.refresh();
         return;
