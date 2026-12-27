@@ -175,7 +175,7 @@ async def login(
         value=token,
         max_age=settings.session_ttl_seconds,
         httponly=True,
-        secure=settings.environment != "development",
+        secure=settings.environment == "production",
         samesite="lax",
         path="/",
     )
