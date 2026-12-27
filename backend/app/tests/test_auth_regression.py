@@ -57,7 +57,6 @@ def configure_isolated_auth_accounts(monkeypatch: pytest.MonkeyPatch, tmp_path) 
     monkeypatch.setattr(
         settings, "auth_secret_key", "ci-auth-regression-secret-key-at-least-32"
     )
-    monkeypatch.setattr(settings, "ip_ban_file", tmp_path / "ip_bans.json")
     monkeypatch.setattr(settings, "admin_username", TEST_ACCOUNTS[0]["username"])
     monkeypatch.setattr(settings, "admin_password", TEST_ACCOUNTS[0]["password"])
 
