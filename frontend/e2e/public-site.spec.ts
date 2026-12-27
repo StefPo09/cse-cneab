@@ -109,7 +109,6 @@ test("public pages and PWA resources are served", async ({ page, request }) => {
     "/sondaje",
     "/documente",
     "/admin/login",
-    "/manifest.webmanifest",
     "/robots.txt",
     "/sw.js",
     "/offline.html",
@@ -120,12 +119,9 @@ test("public pages and PWA resources are served", async ({ page, request }) => {
     expect(response.ok(), `${path} should be available`).toBeTruthy();
   }
 
-  const manifestResponse = await request.get("/manifest.webmanifest");
-  const manifest = await manifestResponse.json();
-  expect(manifest.name).toBe("Consiliul Elevilor CNEAB");
-  expect(manifest.short_name).toBe("Consiliul Elevilor");
-  expect(manifest.display).toBe("standalone");
-  expect(manifest.icons).toHaveLength(2);
+  const guestManifestResponse = await request.get("/pwa/manifest");
+  expect(guestManifestResponse.status()).toBe(404);
+  expect(guestManifestResponse.headers()["cache-control"]).toContain("no-store");
 
   await page.goto("/evenimente");
   await expect(page).toHaveTitle("Evenimente | Consiliul Elevilor CNEAB");

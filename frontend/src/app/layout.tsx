@@ -27,6 +27,7 @@ export const metadata: Metadata = {
   title: "Consiliul Elevilor CNEAB",
   description: "Consiliul Școlar al Elevilor - Colegiul Național Economic „Andrei Bârseanu” Brașov",
   alternates: { canonical: "/" },
+  manifest: "/pwa/manifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
