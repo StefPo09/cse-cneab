@@ -17,7 +17,7 @@ export function AdminLoginForm() {
       if (
         active &&
         accessError instanceof Error &&
-        accessError.message.includes("Adresa IP este blocată permanent")
+        accessError.message.includes("blocată permanent")
       ) {
         router.replace("/ip-blocat");
       }
@@ -43,7 +43,7 @@ export function AdminLoginForm() {
     } catch (loginError) {
       if (
         loginError instanceof Error &&
-        loginError.message.includes("Adresa IP este blocată permanent")
+        loginError.message.includes("blocată permanent")
       ) {
         router.replace("/");
         router.refresh();
