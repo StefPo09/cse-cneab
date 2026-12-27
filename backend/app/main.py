@@ -8,50 +8,79 @@ from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import settings
-from app.core.client_ip import normalized_client_ip
-from app.core.ip_bans import is_ip_banned
+from app.core.auth import (
+    BROWSER_COOKIE,
+    BROWSER_COOKIE_MAX_AGE,
+    browser_identifier_hash,
+    issue_browser_id,
+    sign_browser_id,
+    verify_browser_cookie,
+)
+from app.core.db import SessionLocal
+from app.models.login_attempt import LoginAttempt
 
 logger = logging.getLogger("app.requests")
 
+production = settings.environment == "production"
 app = FastAPI(
     title="CȘE CNEAB API",
     version="0.1.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url=None if production else "/docs",
+    redoc_url=None if production else "/redoc",
+    openapi_url=None if production else "/openapi.json",
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Requested-With"],
 )
 
 
 @app.middleware("http")
-async def enforce_permanent_ip_bans(request: Request, call_next):
+async def enforce_browser_bans(request: Request, call_next):
+    browser_id = verify_browser_cookie(request.cookies.get(BROWSER_COOKIE))
+    new_browser_cookie = browser_id is None
+    if browser_id is None:
+        browser_id = issue_browser_id()
+    request.state.browser_id = browser_id
+
     path = request.url.path
     if path.startswith("/api/v1/") and not path.startswith("/api/v1/health"):
-        address = normalized_client_ip(request)
-        if address is not None:
-            try:
-                banned = is_ip_banned(address)
-            except (OSError, ValueError):
-                return JSONResponse(
-                    status_code=503,
-                    content={
-                        "detail": "Lista blocărilor IP nu poate fi citită. Contactează administratorul."
-                    },
-                )
-            if banned:
-                return JSONResponse(
+        browser_hash = browser_identifier_hash(browser_id)
+        async with SessionLocal() as db:
+            attempt = await db.get(LoginAttempt, browser_hash)
+            if attempt is not None and attempt.failed_attempts >= 5:
+                response = JSONResponse(
                     status_code=403,
-                    content={
-                        "detail": "Adresa IP este blocată permanent. Contactează administratorul."
-                    },
+                    content={"detail": "Acest browser a fost blocat permanent după cinci încercări nereușite. Contactează administratorul."},
                 )
-    return await call_next(request)
+                if new_browser_cookie:
+                    response.set_cookie(
+                        key=BROWSER_COOKIE,
+                        value=sign_browser_id(browser_id),
+                        max_age=BROWSER_COOKIE_MAX_AGE,
+                        httponly=True,
+                        secure=production,
+                        samesite="lax",
+                        path="/",
+                    )
+                return response
+
+    response = await call_next(request)
+    if new_browser_cookie:
+        response.set_cookie(
+            key=BROWSER_COOKIE,
+            value=sign_browser_id(browser_id),
+            max_age=BROWSER_COOKIE_MAX_AGE,
+            httponly=True,
+            secure=production,
+            samesite="lax",
+            path="/",
+        )
+    return response
 
 
 @app.middleware("http")
