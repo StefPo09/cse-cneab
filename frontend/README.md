@@ -35,3 +35,17 @@ Site-ul poate fi instalat ca PWA prin manifestul generat de Next.js. Service
 worker-ul păstrează local doar pagina simplă `offline.html` și o afișează când
 lipsește conexiunea; nu salvează pagini, formulare, date private sau răspunsuri
 API. Instalarea pe dispozitive necesită HTTPS.
+
+## Verificări frontend
+
+```bash
+npm run lint
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Testele Playwright pornesc buildul production local pe portul 3010, separat de
+portul 3005 folosit de aplicația production. Workflow-ul GitHub Actions rulează
+testele backend, lint-ul, buildul și smoke testele browserului la push și pull
+request.
