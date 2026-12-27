@@ -55,6 +55,46 @@ test("app stays in light mode and exposes no theme switcher", async ({ page }) =
   await expect(page.locator("main")).toHaveCSS("background-color", "rgb(255, 255, 255)");
 });
 
+test("approved brand palette stays identical across the whole app", async ({ page }) => {
+  await stubPublicRequests(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => {
+    window.localStorage.setItem("cneab-theme", "dark");
+  });
+
+  for (const path of [
+    "/",
+    "/noutati",
+    "/rezultate",
+    "/evenimente",
+    "/echipa",
+    "/sondaje",
+    "/documente",
+    "/admin/login",
+  ]) {
+    await page.goto(path);
+    await expect(page.locator("html"), path).toHaveAttribute("data-theme", "light");
+    await expect(
+      page.getByRole("button", { name: /Temă de afișare/ }),
+      path,
+    ).toHaveCount(0);
+
+    const tokens = await page.locator("html").evaluate((root) => {
+      const styles = getComputedStyle(root);
+      return {
+        page: styles.getPropertyValue("--theme-bg-page").trim(),
+        navy: styles.getPropertyValue("--theme-brand-navy").trim(),
+        gold: styles.getPropertyValue("--theme-brand-gold").trim(),
+      };
+    });
+    expect(tokens, path).toEqual({
+      page: "#FFFFFF",
+      navy: "#02037A",
+      gold: "#FFCC00",
+    });
+  }
+});
+
 test("mobile menu opens and exposes public navigation", async ({ page }) => {
   await stubPublicRequests(page);
   await page.setViewportSize({ width: 375, height: 812 });
