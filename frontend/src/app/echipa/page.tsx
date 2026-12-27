@@ -6,9 +6,9 @@ import { TeamGrid } from "@/components/team-grid";
 import { TeamPresentationCopy } from "@/components/team-presentation-copy";
 
 export const metadata: Metadata = {
-  title: "Biroul Executiv (BEx) | Consiliul Elevilor CNEAB",
+  title: "Biroul executiv (BEx) | Consiliul Elevilor CNEAB",
   description:
-    "Cunoaște Biroul Executiv al Consiliului Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” Brașov.",
+    "Cunoaște Biroul executiv al Consiliului Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” Brașov.",
   alternates: { canonical: "/echipa" },
 };
 
@@ -67,11 +67,8 @@ export default function TeamPage() {
       <section className="brand-hero px-5 py-14 text-white md:py-20">
         <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-[1fr_340px] md:gap-16">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-              Echipa CȘE CNEAB
-            </p>
             <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
-              Biroul Executiv
+              Biroul executiv
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">
               Elevii care coordonează activitatea Consiliului Școlar al
@@ -96,9 +93,6 @@ export default function TeamPage() {
 
       <section className="px-5 py-12 md:py-16">
         <div className="mx-auto max-w-7xl">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
-            Despre BEx
-          </p>
           <TeamPresentationCopy />
         </div>
       </section>
@@ -107,9 +101,6 @@ export default function TeamPage() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-8 flex flex-col justify-between gap-3 border-b border-border-subtle pb-5 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
-                Reprezentanții elevilor
-              </p>
               <h2 className="mt-2 font-serif text-3xl font-bold text-brand-navy sm:text-4xl">
                 Membrii Biroului Executiv
               </h2>
@@ -144,7 +135,7 @@ export default function TeamPage() {
 
       <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · Biroul Executiv</p>
+          <p className="font-semibold">CȘE CNEAB · Biroul executiv</p>
           <Link className="text-white/75 transition hover:text-white" href="/">
             Înapoi la pagina principală
           </Link>

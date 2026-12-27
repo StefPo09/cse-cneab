@@ -17,9 +17,6 @@ export default function NewsPage() {
       <NewsHeader />
       <section className="brand-hero px-5 py-14 text-white md:py-20">
         <div className="mx-auto max-w-7xl">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-            CȘE CNEAB · Brașov
-          </p>
           <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
             Noutăți și anunțuri
           </h1>
