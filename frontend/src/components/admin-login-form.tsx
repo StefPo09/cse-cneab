@@ -45,7 +45,7 @@ export function AdminLoginForm() {
         loginError instanceof Error &&
         loginError.message.includes("blocată permanent")
       ) {
-        router.replace("/");
+        router.replace("/ip-blocat");
         router.refresh();
         return;
       }
