@@ -347,10 +347,10 @@ test("fifth failed-window login attempt redirects immediately to the block notic
     await page.getByRole("button", { name: "Intră în panou" }).click();
     await expect.poll(() => loginAttempts).toBe(attempt);
     if (attempt === 4) {
-      await expect(page.getByRole("alert")).toContainText(
+      await expect(page.locator('form p[role="alert"]')).toContainText(
         "a patra încercare nereușită",
       );
-      await expect(page.getByRole("alert")).toContainText("o singură încercare");
+      await expect(page.locator('form p[role="alert"]')).toContainText("o singură încercare");
     }
   }
 
@@ -428,10 +428,10 @@ test("login displays the one-attempt-remaining warning after the fourth failed a
   await page.getByLabel("Nume de utilizator").fill("admin-test");
   await page.getByLabel("Parolă").fill("wrong-password");
   await page.getByRole("button", { name: "Intră în panou" }).click();
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.locator('form p[role="alert"]')).toContainText(
     "a patra încercare nereușită în 15 minute",
   );
-  await expect(page.getByRole("alert")).toContainText("o singură încercare");
+  await expect(page.locator('form p[role="alert"]')).toContainText("o singură încercare");
 });
 
 test("keyboard navigation shows a visible focus indicator", async ({ page }) => {
