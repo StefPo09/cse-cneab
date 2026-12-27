@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     backend_port: int = Field(default=8000, ge=1, le=65535)
     backup_dir: Path = Path("./backups")
     backup_retention_days: int = Field(default=30, ge=1, le=3650)
+    ip_ban_file: Path = Path("./data/ip_bans.json")
     restore_database_url: str | None = None
     backup_drill_database_url: str | None = None
     cors_origins: list[str] = [
