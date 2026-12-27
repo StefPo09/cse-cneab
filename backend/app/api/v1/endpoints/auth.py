@@ -110,7 +110,7 @@ async def _notify_browser_ban(db: AsyncSession, browser_hash: str) -> None:
         title="Browser blocat permanent",
         message=(
             f"Un profil de browser a fost blocat permanent după {MAX_LOGIN_FAILURES} "
-            f"încercări nereușite în 15 minute. Identificator intern: {browser_hash[:12]}. "
+            f"încercări nereușite în 15 minute. Identificator intern: {browser_hash}. "
             "Pentru deblocare, șterge înregistrarea corespunzătoare din tabela login_attempts."
         ),
         priority="important",
@@ -124,7 +124,7 @@ async def _notify_browser_ban(db: AsyncSession, browser_hash: str) -> None:
             subject="IMPORTANTĂ: profil de browser blocat — CȘE CNEAB",
             message=(
                 f"Un profil de browser a fost blocat permanent după {MAX_LOGIN_FAILURES} "
-                f"încercări nereușite în 15 minute. Identificator intern: {browser_hash[:12]}. "
+                f"încercări nereușite în 15 minute. Identificator intern: {browser_hash}. "
                 "Pentru deblocare, elimină înregistrarea din tabela login_attempts."
             ),
         )
