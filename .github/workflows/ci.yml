@@ -26,7 +26,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --no-install-project --locked --group dev
-      - run: uv run pytest -q
+      - name: Run backend suite, including authentication regression tests
+        run: uv run pytest -q
 
   frontend:
     name: Frontend lint, build, and browser smoke tests
