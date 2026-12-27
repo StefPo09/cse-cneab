@@ -4,6 +4,9 @@ from pydantic import EmailStr, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+PUBLIC_SITE_ORIGIN = "https://cse-cneab.adv.ro"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -23,6 +26,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        PUBLIC_SITE_ORIGIN,
     ]
     auth_secret_key: str | None = None
     admin_username: str | None = None
@@ -58,6 +62,14 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     smtp_timeout_seconds: float = Field(default=10, ge=1, le=60)
     frontend_url: str = "http://localhost:3000"
+
+    @field_validator("cors_origins")
+    @classmethod
+    def include_public_site_origin(cls, value: list[str]) -> list[str]:
+        """Keep the deployed public site trusted even when CORS_ORIGINS is overridden."""
+        if PUBLIC_SITE_ORIGIN not in value:
+            return [*value, PUBLIC_SITE_ORIGIN]
+        return value
 
     @field_validator(
         "admin_email",
