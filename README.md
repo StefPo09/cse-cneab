@@ -158,7 +158,8 @@ uv run python -m app.core.database_backup backup
 
 SQLite este copiat prin API-ul său de backup online; PostgreSQL folosește
 `pg_dump` în format custom și verifică arhiva cu `pg_restore --list`. Pentru
-PostgreSQL, instalează și pune `pg_dump`/`pg_restore` în `PATH`. Backup-urile
+PostgreSQL, instalează și pune `pg_dump`, `pg_restore`, `createdb` și `dropdb`
+în `PATH`. Backup-urile
 generate au prefixul `cse_cneab_`; fișierele mai vechi decât
 `BACKUP_RETENTION_DAYS` (implicit 30) sunt eliminate la următoarea rulare.
 `BACKUP_DIR` poate indica un volum protejat, preferabil separat de serverul
@@ -179,15 +180,30 @@ uv run python -m app.core.database_backup restore /cale/catre/cse_cneab_....sqli
 bază separată. Restaurarea SQLite refuză să suprascrie un fișier existent;
 pentru PostgreSQL, creează manual o bază goală și configurează URL-ul ei.
 Restaurarea PostgreSQL nu șterge și nu curăță obiecte existente. Comanda de
-backup trebuie programată la nivel de host; de exemplu, cron zilnic la 02:00:
+restore drill creează o copie nouă și o restaurează într-o bază temporară
+SQLite, apoi o șterge. Pentru PostgreSQL, setează `BACKUP_DRILL_DATABASE_URL`
+la o bază de mentenanță de pe un server de recovery separat; rolul trebuie să
+poată crea și șterge baze de date. Drill-ul restaurează copia într-o bază cu
+nume unic și o elimină la final, inclusiv când restaurarea eșuează:
+
+```bash
+uv run python -m app.core.database_backup drill
+```
+
+Programează backupul zilnic și restore drill-ul săptămânal la nivel de host;
+de exemplu:
 
 ```cron
 0 2 * * * cd /cale/catre/cse-cneab/backend && /cale/catre/uv run python -m app.core.database_backup backup
+0 3 * * 0 cd /cale/catre/cse-cneab/backend && /cale/catre/uv run python -m app.core.database_backup drill
 ```
 
 Pe Windows, creează o activitate zilnică în Task Scheduler cu programul
 `uv.exe`, argumentele `run python -m app.core.database_backup backup` și
-directorul de pornire `backend/`. Programarea nu este activată de repository.
+directorul de pornire `backend/`; configurează separat o activitate săptămânală
+cu argumentul `run python -m app.core.database_backup drill`. Programarea nu
+este activată de repository. Păstrează o copie criptată în afara hostului și
+configurează monitorizarea eșecurilor cron/Task Scheduler.
 Testele exercită backupul/restaurarea SQLite și aplică toate migrările pe o
 bază temporară, apoi verifică schema față de modelele:
 
@@ -240,3 +256,14 @@ location / {
 Dacă hostul folosește alt proxy/platformă, configurează echivalentul acestei
 reguli numai pentru domeniul CȘE. Configurația TLS, DNS-ul și pornirea automată
 după reboot rămân pași la nivel de host; nu au fost schimbate aici.
+
+După publicarea unei versiuni, verifică readiness-ul API-ului, un endpoint API
+public, sitemap-ul și manifestul PWA prin URL-ul site-ului:
+
+```bash
+bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro
+```
+
+Smoke check-ul folosește `curl` și `python3`; rulează-l după deploy sau din
+monitorizarea existentă. Repository-ul nu definește un proces de deploy sau
+un process manager, deci verificarea nu este legată de un anumit host.

@@ -7,6 +7,7 @@ import sqlite3
 import subprocess
 import tempfile
 import time
+import uuid
 
 from sqlalchemy.engine import URL, make_url
 
@@ -33,9 +34,12 @@ def _postgres_dsn(url: URL) -> str:
         for key, value in url.query.items()
         if key.casefold() != "password"
     }
-    return url.set(
+    return URL.create(
         drivername="postgresql",
-        password=None,
+        username=url.username,
+        host=url.host,
+        port=url.port,
+        database=url.database,
         query=query,
     ).render_as_string(hide_password=False)
 
@@ -47,7 +51,14 @@ def _run_postgres_command(
 ) -> None:
     environment = os.environ.copy()
     if url is not None:
-        password = url.password or url.query.get("password")
+        password = url.password or next(
+            (
+                value
+                for key, value in url.query.items()
+                if key.casefold() == "password"
+            ),
+            None,
+        )
         if isinstance(password, str):
             environment["PGPASSWORD"] = password
 
@@ -232,10 +243,81 @@ def restore_backup(backup: Path, target_url: str) -> None:
     raise ValueError("Backup format and restore database type do not match.")
 
 
+def run_restore_drill() -> Path:
+    database_url = make_url(settings.database_url)
+    backend = database_url.get_backend_name()
+    maintenance_url: URL | None = None
+    if backend == "postgresql":
+        if not settings.backup_drill_database_url:
+            raise ValueError(
+                "Set BACKUP_DRILL_DATABASE_URL to a PostgreSQL maintenance "
+                "database with permission to create and drop databases."
+            )
+        maintenance_url = make_url(settings.backup_drill_database_url)
+        if maintenance_url.get_backend_name() != "postgresql" or not maintenance_url.database:
+            raise ValueError(
+                "BACKUP_DRILL_DATABASE_URL must target a PostgreSQL maintenance database."
+            )
+    elif backend != "sqlite":
+        raise ValueError(f"Database backend is not supported: {backend}.")
+
+    backup = create_backup()
+    if backend == "sqlite":
+        with tempfile.TemporaryDirectory(prefix="cse-cneab-restore-drill-") as directory:
+            restored_path = Path(directory) / "restored.sqlite3"
+            target_url = URL.create(
+                "sqlite",
+                database=str(restored_path),
+            ).render_as_string(hide_password=False)
+            restore_backup(backup, target_url)
+            verify_backup(restored_path)
+        return backup
+
+    if maintenance_url is None:
+        raise RuntimeError("PostgreSQL maintenance URL was not resolved.")
+    drill_database = f"cse_cneab_drill_{uuid.uuid4().hex}"
+    maintenance_dsn = _postgres_dsn(maintenance_url)
+    _run_postgres_command(
+        [
+            "createdb",
+            "--no-password",
+            "--template=template0",
+            "--maintenance-db",
+            maintenance_dsn,
+            drill_database,
+        ],
+        url=maintenance_url,
+    )
+    try:
+        target_url = maintenance_url.set(database=drill_database).render_as_string(
+            hide_password=False
+        )
+        restore_backup(backup, target_url)
+    finally:
+        _run_postgres_command(
+            [
+                "dropdb",
+                "--no-password",
+                "--if-exists",
+                "--maintenance-db",
+                maintenance_dsn,
+                drill_database,
+            ],
+            url=maintenance_url,
+        )
+    return backup
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Create and verify CȘE CNEAB database backups.")
+    parser = argparse.ArgumentParser(
+        description="Create, verify and restore CȘE CNEAB database backups."
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("backup", help="Create and verify a database backup.")
+    commands.add_parser(
+        "drill",
+        help="Create a backup, restore it into a temporary database and clean up.",
+    )
     verify_parser = commands.add_parser("verify", help="Verify a backup archive.")
     verify_parser.add_argument("archive", type=Path)
     restore_parser = commands.add_parser(
@@ -247,6 +329,9 @@ def main() -> None:
 
     if args.command == "backup":
         print(create_backup())
+    elif args.command == "drill":
+        backup = run_restore_drill()
+        print(f"Backup restore drill passed: {backup}")
     elif args.command == "verify":
         verify_backup(args.archive)
         print("Backup integrity verified.")

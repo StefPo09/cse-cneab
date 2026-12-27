@@ -17,6 +17,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - run: bash -n ../scripts/deployment-smoke-check.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
