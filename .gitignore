@@ -10,3 +10,5 @@ backend/backups/
 .env.local
 frontend/playwright-report/
 frontend/test-results/
+backend/data/ip_bans.json
+backend/data/ip_bans.json.tmp
