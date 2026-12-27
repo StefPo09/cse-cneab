@@ -30,7 +30,6 @@ const manifest = {
   ],
 };
 
-export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   const session = request.cookies.get("cse_admin_session")?.value;
