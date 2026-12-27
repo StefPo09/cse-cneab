@@ -32,7 +32,7 @@ def configure_security_test_accounts(monkeypatch: pytest.MonkeyPatch, tmp_path) 
         monkeypatch.setattr(settings, f"bex_{index}_name", name)
 
 
-def test_fifth_failed_login_warns_and_next_attempt_permanently_bans_ip(
+def test_fourth_failure_warns_and_fifth_failure_permanently_bans_ip(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.api.v1.endpoints import auth as auth_endpoint
@@ -50,27 +50,21 @@ def test_fifth_failed_login_warns_and_next_attempt_permanently_bans_ip(
         "password": "definitely-not-the-password",
     }
 
-    for attempt in range(1, 6):
+    for attempt in range(1, 5):
         response = browser.post("/api/v1/auth/login", json=invalid_payload)
         assert response.status_code == 401
-        if attempt < 5:
+        if attempt < 4:
             assert "X-Login-Warning" not in response.headers
             assert "ATENȚIE" not in response.json()["detail"]
         else:
-            assert response.headers["X-Login-Warning"] == "permanent-ip-ban-next-attempt"
-            assert "a cincea încercare nereușită" in response.json()["detail"]
-            assert "blocarea permanentă" in response.json()["detail"]
+            assert response.headers["X-Login-Warning"] == "one-attempt-remaining"
+            assert "a patra încercare nereușită" in response.json()["detail"]
+            assert "o singură încercare" in response.json()["detail"]
 
-    # The sixth login request is blocked before credentials are evaluated.
-    sixth_attempt = browser.post(
-        "/api/v1/auth/login",
-        json={
-            "username": "admin-security",
-            "password": "admin-security-password",
-        },
-    )
-    assert sixth_attempt.status_code == 403
-    assert "blocată permanent" in sixth_attempt.json()["detail"]
+    # The fifth failed request creates the permanent ban immediately.
+    fifth_attempt = browser.post("/api/v1/auth/login", json=invalid_payload)
+    assert fifth_attempt.status_code == 403
+    assert "blocată permanent" in fifth_attempt.json()["detail"]
 
     ban_file = settings.ip_ban_file
     assert json.loads(ban_file.read_text(encoding="utf-8")) == [address]
@@ -132,7 +126,7 @@ def test_removing_ip_from_ban_file_unbans_it_immediately() -> None:
     assert unblocked.status_code == 200
 
 
-def test_five_failed_attempt_window_expires_without_a_permanent_ban(
+def test_four_failed_attempt_window_expires_without_a_permanent_ban(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.api.v1.endpoints import auth as auth_endpoint
@@ -142,7 +136,7 @@ def test_five_failed_attempt_window_expires_without_a_permanent_ban(
     browser = TestClient(app, client=("198.51.100.81", 5000))
     invalid = {"username": "admin-security", "password": "wrong-password"}
 
-    for _ in range(5):
+    for _ in range(4):
         assert browser.post("/api/v1/auth/login", json=invalid).status_code == 401
 
     monkeypatch.setattr(
