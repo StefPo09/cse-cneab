@@ -1,7 +1,7 @@
 """Add server-side session revocation and browser-scoped login bans.
 
 Revision ID: c4e71a9b2d60
-Revises: 9c51d2e7a640
+Revises: 4b7c9e2a1f60
 Create Date: 2026-12-27
 """
 from typing import Sequence, Union
