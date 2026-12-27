@@ -6,7 +6,7 @@ import { TeamGrid } from "@/components/team-grid";
 import { TeamPresentationCopy } from "@/components/team-presentation-copy";
 
 export const metadata: Metadata = {
-  title: "Biroul Executiv (BEx) | CȘE CNEAB",
+  title: "Biroul Executiv (BEx) | Consiliul Elevilor CNEAB",
   description:
     "Cunoaște Biroul Executiv al Consiliului Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” Brașov.",
   alternates: { canonical: "/echipa" },

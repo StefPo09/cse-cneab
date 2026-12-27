@@ -23,11 +23,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const event = await getPublishedEventBySlug(slug);
   if (!event) {
-    return { title: "Eveniment indisponibil | CȘE CNEAB" };
+    return { title: "Eveniment indisponibil | Consiliul Elevilor CNEAB" };
   }
 
   const description = event.description.replace(/\s+/g, " ").trim().slice(0, 180);
-  const title = `${event.title} | Evenimente CȘE CNEAB`;
+  const title = `${event.title} | Evenimente Consiliul Elevilor CNEAB`;
   return {
     title,
     description,

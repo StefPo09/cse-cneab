@@ -18,16 +18,16 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(absoluteSiteUrl("/")),
-  title: "CȘE CNEAB",
+  title: "Consiliul Elevilor CNEAB",
   description: "Consiliul Școlar al Elevilor - Colegiul Național Economic „Andrei Bârseanu” Brașov",
   alternates: { canonical: "/" },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "CȘE CNEAB",
+    title: "Consiliul Elevilor CNEAB",
   },
   openGraph: {
-    siteName: "CȘE CNEAB",
+    siteName: "Consiliul Elevilor CNEAB",
     locale: "ro_RO",
     type: "website",
   },

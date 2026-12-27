@@ -5,7 +5,7 @@ import { NewsHeader } from "@/components/news-header";
 import { ResultsArchive } from "@/components/results-archive";
 
 export const metadata: Metadata = {
-  title: "Ce am făcut | CȘE CNEAB",
+  title: "Ce am făcut | Consiliul Elevilor CNEAB",
   description:
     "Proiecte, inițiative și rezultate realizate de Consiliul Școlar al Elevilor CNEAB Brașov.",
   alternates: { canonical: "/rezultate" },

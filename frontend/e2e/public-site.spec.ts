@@ -23,6 +23,7 @@ test("homepage keeps the idea and complaint forms separate", async ({ page }) =>
   await stubPublicRequests(page);
   await page.goto("/");
 
+  await expect(page).toHaveTitle("Consiliul Elevilor CNEAB");
   await expect(page.locator("#trimite-idee")).toContainText("Cutia cu idei");
   await expect(
     page.locator("#trimite-idee").locator('textarea[name="message"]'),
@@ -103,8 +104,15 @@ test("public pages and PWA resources are served", async ({ page, request }) => {
 
   const manifestResponse = await request.get("/manifest.webmanifest");
   const manifest = await manifestResponse.json();
+  expect(manifest.name).toBe("Consiliul Elevilor CNEAB");
+  expect(manifest.short_name).toBe("Consiliul Elevilor");
   expect(manifest.display).toBe("standalone");
   expect(manifest.icons).toHaveLength(2);
+
+  await page.goto("/evenimente");
+  await expect(page).toHaveTitle("Evenimente | Consiliul Elevilor CNEAB");
+  await page.goto("/offline.html");
+  await expect(page).toHaveTitle("Ești offline | Consiliul Elevilor CNEAB");
 });
 
 test("admin login reports rejected credentials accessibly", async ({ page }) => {
@@ -116,6 +124,7 @@ test("admin login reports rejected credentials accessibly", async ({ page }) => 
     }),
   );
   await page.goto("/admin/login");
+  await expect(page).toHaveTitle("Autentificare | Consiliul Elevilor CNEAB");
 
   await page.getByLabel("Nume de utilizator").fill("invalid-user");
   await page.getByLabel("Parolă").fill("wrong-password");

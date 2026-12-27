@@ -19,11 +19,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await getPublishedPostBySlug(slug);
   if (!post) {
-    return { title: "Articol indisponibil | CȘE CNEAB" };
+    return { title: "Articol indisponibil | Consiliul Elevilor CNEAB" };
   }
 
   const description = articleDescription(post.content, post.excerpt);
-  const title = `${post.title} | Noutăți CȘE CNEAB`;
+  const title = `${post.title} | Noutăți Consiliul Elevilor CNEAB`;
   return {
     title,
     description,
