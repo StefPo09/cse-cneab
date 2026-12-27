@@ -24,11 +24,27 @@ export function PwaInstallPrompt() {
 
   useEffect(() => {
     let active = true;
+    let serviceWorkerRegistrationStarted = false;
 
     const refreshAuthorization = async () => {
       try {
         const user = await getCurrentUser();
-        if (active) setAuthorized(INSTALLABLE_ROLES.has(user.role));
+        const canInstall = INSTALLABLE_ROLES.has(user.role);
+        if (!active) return;
+
+        setAuthorized(canInstall);
+        if (
+          canInstall &&
+          !serviceWorkerRegistrationStarted &&
+          "serviceWorker" in navigator
+        ) {
+          serviceWorkerRegistrationStarted = true;
+          navigator.serviceWorker
+            .register("/sw.js")
+            .catch((error: unknown) =>
+              console.error("Nu am putut înregistra service worker-ul PWA.", error),
+            );
+        }
       } catch {
         if (active) setAuthorized(false);
       }
@@ -49,14 +65,6 @@ export function PwaInstallPrompt() {
         void refreshAuthorization();
       }
     };
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js")
-        .catch((error: unknown) =>
-          console.error("Nu am putut înregistra service worker-ul PWA.", error),
-        );
-    }
 
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);
     window.addEventListener("appinstalled", handleInstalled);
