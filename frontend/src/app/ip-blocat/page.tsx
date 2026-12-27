@@ -26,7 +26,7 @@ export default function IpBlockedPage() {
           Browser blocat
         </h1>
         <p className="mt-4 text-base leading-7 text-text-secondary">
-          Profilul acestui browser a fost blocată
+          Profilul acestui browser a fost blocat
           permanent după prea multe încercări nereușite de autentificare.
         </p>
         <p className="mt-3 text-base leading-7 text-text-secondary">
