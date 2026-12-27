@@ -96,3 +96,7 @@ The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way
 - `docs/feedback-data-retention.md`: do not add automatic deletion or new retention periods for ideas or complaints until the listed decisions are approved.
 - `docs/editorial-media-workflow.md`: do not add placeholder portraits of team members or upload infrastructure without confirmation.
 - Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.
+
+## Git
+
+Do not add Claude as co-author to commits, or any Claude attribution to pull request descriptions.
