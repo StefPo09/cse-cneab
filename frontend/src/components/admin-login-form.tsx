@@ -2,14 +2,30 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
-import { adminLogin } from "@/lib/api";
+import { adminLogin, getCurrentUser } from "@/lib/api";
 
 export function AdminLoginForm() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getCurrentUser().catch((accessError: unknown) => {
+      if (
+        active &&
+        accessError instanceof Error &&
+        accessError.message.includes("Adresa IP este blocată permanent")
+      ) {
+        router.replace("/ip-blocat");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,6 +41,14 @@ export function AdminLoginForm() {
       router.replace("/admin");
       router.refresh();
     } catch (loginError) {
+      if (
+        loginError instanceof Error &&
+        loginError.message.includes("Adresa IP este blocată permanent")
+      ) {
+        router.replace("/");
+        router.refresh();
+        return;
+      }
       setError(
         loginError instanceof Error
           ? loginError.message
