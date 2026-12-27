@@ -41,6 +41,8 @@ app.add_middleware(
 
 @app.middleware("http")
 async def enforce_browser_bans(request: Request, call_next):
+    if not settings.auth_secret_key or len(settings.auth_secret_key) < 32:
+        return await call_next(request)
     browser_id = verify_browser_cookie(request.cookies.get(BROWSER_COOKIE))
     new_browser_cookie = browser_id is None
     if browser_id is None:
