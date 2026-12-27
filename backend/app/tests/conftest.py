@@ -9,6 +9,7 @@ import pytest
 
 _test_database_directory = tempfile.TemporaryDirectory(prefix="cse-cneab-tests-")
 _test_database = Path(_test_database_directory.name) / "test.sqlite3"
+os.environ["ENVIRONMENT"] = "test"
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_test_database.as_posix()}"
 
 
