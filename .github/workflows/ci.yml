@@ -9,14 +9,35 @@ permissions:
   contents: read
 
 jobs:
-  backend-authentication:
-    name: Authentication regression tests
+  backend-regressions:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "Authentication: each staff account can sign in"
+            pytest_args: "app/tests/test_auth_regression.py"
+          - name: "IP-ban: failed-attempt enforcement and unban"
+            pytest_args: "app/tests/test_security_regression.py"
+          - name: "Staff permissions: role-based access matrix"
+            pytest_args: "app/tests/test_staff_permissions_regression.py"
+          - name: "Polls: one vote per IP"
+            pytest_args: "app/tests/test_health.py -k poll"
+          - name: "Backend core regression tests"
+            pytest_args: >-
+              --ignore=app/tests/test_auth_regression.py
+              --ignore=app/tests/test_security_regression.py
+              --ignore=app/tests/test_staff_permissions_regression.py
+              -k "not poll"
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+      - name: Check deployment smoke script syntax
+        if: contains(matrix.name, 'Backend core')
+        run: bash -n ../scripts/deployment-smoke-check.sh
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -25,90 +46,30 @@ jobs:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --no-install-project --locked --group dev
-      - run: uv run pytest -q app/tests/test_auth_regression.py
+      - name: Run this regression suite
+        run: uv run pytest -q ${{ matrix.pytest_args }}
 
-  backend-security:
-    name: Security and IP-ban regression tests
+  frontend-regressions:
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - run: uv sync --no-install-project --locked --group dev
-      - run: uv run pytest -q app/tests/test_security_regression.py
-
-  backend-permissions:
-    name: Staff permissions regression tests
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - run: uv sync --no-install-project --locked --group dev
-      - run: uv run pytest -q app/tests/test_staff_permissions_regression.py
-
-  backend-other:
-    name: Backend core and poll tests
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-      - run: bash -n ../scripts/deployment-smoke-check.sh
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: backend/uv.lock
-      - run: uv sync --no-install-project --locked --group dev
-      - name: Run remaining backend tests
-        run: >-
-          uv run pytest -q
-          --ignore=app/tests/test_auth_regression.py
-          --ignore=app/tests/test_security_regression.py
-          --ignore=app/tests/test_staff_permissions_regression.py
-
-  frontend-quality:
-    name: Frontend lint and production build
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build
-
-  frontend-e2e:
-    name: Frontend browser regression tests
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "Light mode: theme cannot be changed"
+            playwright_args: '--grep "app stays in light mode and exposes no theme switcher"'
+          - name: "Brand palette: approved colors across the app"
+            playwright_args: '--grep "approved brand palette stays identical across the whole app"'
+          - name: "Frontend authentication: rejected credentials"
+            playwright_args: '--grep "admin login reports rejected credentials accessibly"'
+          - name: "Staff navigation: role-specific options"
+            playwright_args: '--grep "admin panel navigation matches each staff role"'
+          - name: "IP-ban redirects: blocked visitor routes"
+            playwright_args: '--grep "sixth failed-window login attempt redirects the banned visitor home|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the permanent-ban warning after the fifth failed attempt"'
+          - name: "Public site: pages, PWA and accessibility"
+            playwright_args: >-
+              --grep-invert
+              "app stays in light mode and exposes no theme switcher|approved brand palette stays identical across the whole app|admin login reports rejected credentials accessibly|admin panel navigation matches each staff role|sixth failed-window login attempt redirects the banned visitor home|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the permanent-ban warning after the fifth failed attempt"
     defaults:
       run:
         working-directory: frontend
@@ -126,4 +87,24 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Run this browser regression suite
+        run: npx playwright test ${{ matrix.playwright_args }}
+
+  frontend-quality:
+    name: Frontend quality: lint and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
