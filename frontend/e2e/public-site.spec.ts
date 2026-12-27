@@ -46,11 +46,26 @@ test("theme choice can be changed and persists across page loads", async ({
   const selector = page.getByLabel("Temă de afișare");
   await selector.selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(17, 26, 34)",
+  );
 
   await page.reload();
   await expect(page.getByLabel("Temă de afișare")).toHaveValue("dark");
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.getByLabel("Temă de afișare").selectOption("system");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(17, 26, 34)",
+  );
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(page.locator("main")).toHaveCSS(
+    "background-color",
+    "rgb(245, 248, 245)",
+  );
 });
 
 test("mobile menu opens and exposes public navigation", async ({ page }) => {
