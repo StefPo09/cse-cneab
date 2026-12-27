@@ -155,7 +155,7 @@ export function ThemeSelector() {
         aria-expanded={isOpen}
         aria-label={`Temă de afișare: ${themeLabels[theme]}`}
         aria-controls="theme-options"
-        className="flex min-h-16 items-center gap-3 border border-white/15 border-l-4 border-l-brand-gold bg-brand-navy px-3 text-left shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+        className="flex min-h-16 cursor-pointer items-center gap-3 border border-white/15 border-l-4 border-l-brand-gold bg-brand-navy px-3 text-left shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
       >
         <span
           aria-hidden="true"
@@ -230,7 +230,7 @@ export function ThemeSelector() {
               tabIndex={selected ? 0 : -1}
               onClick={() => handleThemeSelect(option)}
               onKeyDown={handleOptionKeyDown}
-              className={`flex min-h-11 min-w-52 items-center justify-between gap-6 px-3 text-left text-sm font-medium transition ${
+              className={`flex min-h-11 min-w-52 cursor-pointer items-center justify-between gap-6 px-3 text-left text-sm font-medium transition ${
                 selected
                   ? "bg-brand-emerald text-white"
                   : "text-white/85 hover:bg-white/10 hover:text-white"
