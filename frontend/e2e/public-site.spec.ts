@@ -41,16 +41,42 @@ test("mobile menu opens and exposes public navigation", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
 
-  const menu = page.locator("details");
-  const mobileNavigation = page.getByRole("navigation", {
-    name: "Navigare mobilă",
-  });
+  const mobileNavigation = page.locator('nav[aria-label="Navigare mobilă"]');
+  const menu = page.locator("details").filter({ has: mobileNavigation });
   await expect(mobileNavigation).not.toBeVisible();
   await menu.locator("summary").click();
   await expect(mobileNavigation).toBeVisible();
   await expect(
     mobileNavigation.getByRole("link", { name: "Evenimente" }),
   ).toHaveAttribute("href", "/evenimente");
+});
+
+test("desktop header keeps its navigation and actions on one row", async ({
+  page,
+}) => {
+  await stubPublicRequests(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+
+  const header = page.locator(".site-header");
+  const navigation = header.getByRole("navigation", {
+    name: "Navigare principală",
+  });
+  const topRow = [
+    header.getByRole("link", { name: "CȘE CNEAB - Acasă" }),
+    navigation,
+    header.getByRole("link", { name: "Trimite o idee" }),
+    header.getByRole("link", { name: "Trimite o sesizare" }),
+  ];
+  const topCoordinates = await Promise.all(
+    topRow.map(async (element) => (await element.boundingBox())?.y ?? 0),
+  );
+  expect(Math.max(...topCoordinates) - Math.min(...topCoordinates)).toBeLessThan(
+    12,
+  );
+
+  await navigation.getByText("Mai multe").click();
+  await expect(navigation.getByRole("link", { name: "Sondaje" })).toBeVisible();
 });
 
 test("public pages and PWA resources are served", async ({ page, request }) => {

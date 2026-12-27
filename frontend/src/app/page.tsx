@@ -49,10 +49,10 @@ export default function Home() {
   return (
     <main id="top" className="overflow-hidden bg-bg-page text-text-primary">
       <header className="site-header">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-5 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8 xl:flex-nowrap">
           <a
             href="#top"
-            className="flex items-center gap-3"
+            className="flex shrink-0 items-center gap-2"
             aria-label="CȘE CNEAB - Acasă"
           >
             <Image
@@ -61,10 +61,10 @@ export default function Home() {
               width={56}
               height={56}
               priority
-              className="size-14 object-contain md:size-16"
+              className="size-12 object-contain"
             />
             <span className="leading-tight">
-              <span className="block font-serif text-base font-bold text-brand-navy sm:text-lg">
+              <span className="block font-serif text-base font-bold text-brand-navy">
                 <span className="sm:hidden">CȘE CNEAB</span>
                 <span className="hidden sm:inline">
                   Consiliul Școlar al Elevilor
@@ -78,7 +78,7 @@ export default function Home() {
 
           <nav
             aria-label="Navigare principală"
-            className="order-2 hidden flex-wrap items-center justify-center gap-x-4 gap-y-2 md:flex lg:gap-x-6"
+            className="order-2 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm md:flex xl:order-none xl:flex-1 xl:justify-end xl:gap-x-4"
           >
             <a className="site-nav-link" href="#despre">
               Despre CȘE
@@ -95,32 +95,57 @@ export default function Home() {
             <Link className="site-nav-link" href="/echipa">
               Echipa
             </Link>
-            <Link className="site-nav-link" href="/sondaje">
-              Sondaje
-            </Link>
-            <Link className="site-nav-link" href="/documente">
-              Documente
-            </Link>
-            <Link className="site-nav-link" href="/admin/login">
-              Autentificare
-            </Link>
-            <a className="site-nav-link" href="#contact">
-              Contact
-            </a>
+            <details className="relative">
+              <summary className="site-nav-link flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-2 py-2">
+                Mai multe
+                <span aria-hidden="true" className="text-xs">
+                  ⌄
+                </span>
+              </summary>
+              <div className="absolute right-0 top-full z-50 grid min-w-44 rounded-sm border border-border-subtle bg-bg-surface p-2 shadow-lg">
+                <Link
+                  className="site-nav-link rounded-sm px-3 py-2"
+                  href="/sondaje"
+                >
+                  Sondaje
+                </Link>
+                <Link
+                  className="site-nav-link rounded-sm px-3 py-2"
+                  href="/documente"
+                >
+                  Documente
+                </Link>
+                <Link
+                  className="site-nav-link rounded-sm px-3 py-2"
+                  href="/admin/login"
+                >
+                  Autentificare
+                </Link>
+                <a
+                  className="site-nav-link rounded-sm px-3 py-2"
+                  href="#contact"
+                >
+                  Contact
+                </a>
+              </div>
+            </details>
           </nav>
 
-          <div className="order-3 flex w-full gap-2 md:order-3 md:w-auto">
+          <div className="order-3 flex w-full gap-2 md:w-auto xl:order-none xl:shrink-0">
             <a
               href="#trimite-idee"
-              className="flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy sm:text-sm md:flex-none md:px-4"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy md:flex-none xl:px-4 xl:text-sm"
             >
               Trimite o idee <span aria-hidden="true">&nbsp;↗</span>
             </a>
             <a
               href="#trimite-sesizare"
-              className="flex min-h-11 flex-1 items-center justify-center rounded-sm border border-alert-red px-3 py-2.5 text-center text-xs font-semibold text-alert-red transition hover:bg-alert-red hover:text-white sm:text-sm md:flex-none md:px-4"
+              aria-label="Trimite o sesizare"
+              className="flex min-h-11 flex-1 items-center justify-center rounded-sm border border-alert-red px-3 py-2.5 text-center text-xs font-semibold text-alert-red transition hover:bg-alert-red hover:text-white md:flex-none xl:px-3 xl:text-sm"
             >
-              Trimite o sesizare <span aria-hidden="true">&nbsp;↗</span>
+              <span className="md:hidden xl:inline">Trimite o sesizare</span>
+              <span className="hidden md:inline xl:hidden">Sesizare</span>
+              <span aria-hidden="true">&nbsp;↗</span>
             </a>
           </div>
 
