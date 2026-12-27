@@ -4,9 +4,12 @@ from time import perf_counter
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
+from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.client_ip import normalized_client_ip
+from app.core.ip_bans import is_ip_banned
 
 logger = logging.getLogger("app.requests")
 
@@ -24,6 +27,31 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def enforce_permanent_ip_bans(request: Request, call_next):
+    path = request.url.path
+    if path.startswith("/api/v1/") and not path.startswith("/api/v1/health"):
+        address = normalized_client_ip(request)
+        if address is not None:
+            try:
+                banned = is_ip_banned(address)
+            except (OSError, ValueError):
+                return JSONResponse(
+                    status_code=503,
+                    content={
+                        "detail": "Lista blocărilor IP nu poate fi citită. Contactează administratorul."
+                    },
+                )
+            if banned:
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "detail": "Adresa IP este blocată permanent. Contactează administratorul."
+                    },
+                )
+    return await call_next(request)
 
 
 @app.middleware("http")
