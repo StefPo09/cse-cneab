@@ -19,10 +19,10 @@ def configure_test_auth(monkeypatch: pytest.MonkeyPatch) -> None:
     for index, (username, name) in enumerate(
         (
             ("president-test", "Munteanu Iustinian"),
-            ("vice1-test", "Ster Briana"),
-            ("vice2-test", "Hardalau Darius"),
+            ("vice1-test", "Ster Briana-Alexandra"),
+            ("vice2-test", "Hărdălău Mihai-Darius"),
             ("vice3-test", "Udrea Matei"),
-            ("secretary-test", "Briciu Alessia"),
+            ("secretary-test", "Briciu Alessia-Gabriela"),
         ),
         start=1,
     ):
@@ -581,10 +581,10 @@ def test_bex_members_are_listed_in_requested_order() -> None:
     assert response.status_code == 200
     assert [(member["name"], member["position"]) for member in response.json()] == [
         ("Munteanu Iustinian", "Președinte"),
-        ("Ster Briana", "Vicepreședinte"),
-        ("Hardalau Darius", "Vicepreședinte"),
+        ("Ster Briana-Alexandra", "Vicepreședinte"),
+        ("Hărdălău Mihai-Darius", "Vicepreședinte"),
         ("Udrea Matei", "Vicepreședinte"),
-        ("Briciu Alessia", "Secretar Executiv"),
+        ("Briciu Alessia-Gabriela", "Secretar Executiv"),
     ]
     assert all(member["photo_url"] is None for member in response.json())
 
@@ -733,7 +733,7 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
     president_member = members[0]
     vice_member = members[1]
     assert president_member["name"] == "Munteanu Iustinian"
-    assert vice_member["name"] == "Ster Briana"
+    assert vice_member["name"] == "Ster Briana-Alexandra"
     original_profile = {
         key: president_member[key]
         for key in (
