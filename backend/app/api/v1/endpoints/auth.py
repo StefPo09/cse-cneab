@@ -227,7 +227,7 @@ async def logout(
     response.delete_cookie(
         key=SESSION_COOKIE,
         httponly=True,
-        secure=settings.environment != "development",
+        secure=settings.environment == "production",
         samesite="lax",
         path="/",
     )
