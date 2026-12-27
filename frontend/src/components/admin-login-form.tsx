@@ -6,6 +6,13 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import { adminLogin, getCurrentUser } from "@/lib/api";
 
+function isPermanentIpBanError(error: unknown): error is Error {
+  return (
+    error instanceof Error &&
+    /^Adresa IP (?:a fost|este) blocată permanent\b/i.test(error.message)
+  );
+}
+
 export function AdminLoginForm() {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -14,11 +21,7 @@ export function AdminLoginForm() {
   useEffect(() => {
     let active = true;
     getCurrentUser().catch((accessError: unknown) => {
-      if (
-        active &&
-        accessError instanceof Error &&
-        accessError.message.includes("blocată permanent")
-      ) {
+      if (active && isPermanentIpBanError(accessError)) {
         router.replace("/ip-blocat");
       }
     });
@@ -41,10 +44,7 @@ export function AdminLoginForm() {
       router.replace("/admin");
       router.refresh();
     } catch (loginError) {
-      if (
-        loginError instanceof Error &&
-        loginError.message.includes("blocată permanent")
-      ) {
+      if (isPermanentIpBanError(loginError)) {
         router.replace("/ip-blocat");
         router.refresh();
         return;
