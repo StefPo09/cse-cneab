@@ -79,6 +79,13 @@ class Settings(BaseSettings):
             ]
             if any(not username or not password or len(password) < 12 for username, password in accounts):
                 raise ValueError("Production requires all six unique staff accounts with passwords of at least 12 characters.")
+            if not self.cors_origins or any(
+                not origin.startswith("https://")
+                or "localhost" in origin.casefold()
+                or "127.0.0.1" in origin
+                for origin in self.cors_origins
+            ):
+                raise ValueError("Production CORS_ORIGINS must contain only explicit HTTPS origins.")
             usernames = [username.casefold() for username, _ in accounts if username]
             passwords = [password for _, password in accounts if password]
             if len(set(usernames)) != 6 or len(set(passwords)) != 6:
