@@ -12,10 +12,11 @@ client = TestClient(app, client=("127.0.0.1", 5000))
 
 
 @pytest.fixture(autouse=True)
-def configure_test_auth(monkeypatch: pytest.MonkeyPatch) -> None:
+def configure_test_auth(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setattr(settings, "auth_secret_key", "test-session-secret-key-that-is-long-enough")
     monkeypatch.setattr(settings, "admin_username", "admin-test")
     monkeypatch.setattr(settings, "admin_password", "admin-test-password-123")
+    monkeypatch.setattr(settings, "ip_ban_file", tmp_path / "ip_bans.json")
     for index, (username, name) in enumerate(
         (
             ("president-test", "Munteanu Iustinian"),
