@@ -307,46 +307,36 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
 
 test("fifth failed-window login attempt redirects immediately to the block notice", async ({ page }) => {
   let loginAttempts = 0;
-  await page.route("**/api/v1/**", async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    if (path.includes("/auth/me")) {
+  await page.route("**/api/v1/auth/me", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "Sesiune invalidă." }),
+    }),
+  );
+  await page.route("**/api/v1/auth/login", async (route) => {
+    loginAttempts += 1;
+    if (loginAttempts <= 4) {
+      const warning =
+        loginAttempts === 4
+          ? "Parolă incorectă. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent."
+          : "Numele de utilizator sau parola sunt incorecte.";
       await route.fulfill({
         status: 401,
         contentType: "application/json",
-        body: JSON.stringify({ detail: "Sesiune invalidă." }),
-      });
-      return;
-    }
-    if (path.includes("/auth/login")) {
-      loginAttempts += 1;
-      if (loginAttempts <= 4) {
-        const warning =
-          loginAttempts === 4
-            ? "Parolă incorectă. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent."
-            : "Numele de utilizator sau parola sunt incorecte.";
-        await route.fulfill({
-          status: 401,
-          contentType: "application/json",
-          body: JSON.stringify({ detail: warning }),
-          headers: loginAttempts === 4
-            ? { "X-Login-Warning": "one-attempt-remaining" }
-            : {},
-        });
-        return;
-      }
-      await route.fulfill({
-        status: 403,
-        contentType: "application/json",
-        body: JSON.stringify({
-          detail: "Adresa IP a fost blocată permanent. Contactează administratorul.",
-        }),
+        body: JSON.stringify({ detail: warning }),
+        headers: loginAttempts === 4
+          ? { "X-Login-Warning": "one-attempt-remaining" }
+          : {},
       });
       return;
     }
     await route.fulfill({
-      status: 404,
+      status: 403,
       contentType: "application/json",
-      body: JSON.stringify({ detail: `Unhandled API request in test: ${path}` }),
+      body: JSON.stringify({
+        detail: "Adresa IP a fost blocată permanent. Contactează administratorul.",
+      }),
     });
   });
 
@@ -355,25 +345,24 @@ test("fifth failed-window login attempt redirects immediately to the block notic
     await page.getByLabel("Nume de utilizator").fill("test-user");
     await page.getByLabel("Parolă").fill("wrong-password");
     await page.getByRole("button", { name: "Intră în panou" }).click();
+    await expect.poll(() => loginAttempts).toBe(attempt);
     if (attempt === 4) {
-      await expect(page.locator('p[role="alert"]')).toContainText(
+      await expect(page.getByRole("alert")).toContainText(
         "a patra încercare nereușită",
       );
-      await expect(page.locator('p[role="alert"]')).toContainText(
-        "o singură încercare",
-      );
+      await expect(page.getByRole("alert")).toContainText("o singură încercare");
     }
   }
 
   await page.getByLabel("Nume de utilizator").fill("test-user");
   await page.getByLabel("Parolă").fill("wrong-password");
   await page.getByRole("button", { name: "Intră în panou" }).click();
+  await expect.poll(() => loginAttempts).toBe(5);
   await expect(page).toHaveURL("/ip-blocat");
   await expect(
     page.getByRole("heading", { name: "Adresă IP blocată" }),
   ).toBeVisible();
   await expect(page.getByText(/contactează administratorul platformei/i)).toBeVisible();
-  expect(loginAttempts).toBe(5);
 });
 
 test("banned IP is redirected from the authentication page to the block notice", async ({ page }) => {
@@ -419,41 +408,30 @@ test("banned IP is also redirected when opening the admin workspace directly", a
 test("login displays the one-attempt-remaining warning after the fourth failed attempt", async ({ page }) => {
   const warning =
     "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent.";
-  await page.route("**/api/v1/**", async (route) => {
-    const path = new URL(route.request().url()).pathname;
-    if (path.includes("/auth/me")) {
-      await route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: "Sesiune invalidă." }),
-      });
-      return;
-    }
-    if (path.includes("/auth/login")) {
-      await route.fulfill({
-        status: 401,
-        contentType: "application/json",
-        body: JSON.stringify({ detail: warning }),
-        headers: { "X-Login-Warning": "one-attempt-remaining" },
-      });
-      return;
-    }
-    await route.fulfill({
-      status: 404,
+  await page.route("**/api/v1/auth/me", (route) =>
+    route.fulfill({
+      status: 401,
       contentType: "application/json",
-      body: JSON.stringify({ detail: `Unhandled API request in test: ${path}` }),
-    });
-  });
+      body: JSON.stringify({ detail: "Sesiune invalidă." }),
+    }),
+  );
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: warning }),
+      headers: { "X-Login-Warning": "one-attempt-remaining" },
+    }),
+  );
+
   await page.goto("/admin/login");
   await page.getByLabel("Nume de utilizator").fill("admin-test");
   await page.getByLabel("Parolă").fill("wrong-password");
   await page.getByRole("button", { name: "Intră în panou" }).click();
-  await expect(page.locator('p[role="alert"]')).toContainText(
+  await expect(page.getByRole("alert")).toContainText(
     "a patra încercare nereușită în 15 minute",
   );
-  await expect(page.locator('p[role="alert"]')).toContainText(
-    "o singură încercare",
-  );
+  await expect(page.getByRole("alert")).toContainText("o singură încercare");
 });
 
 test("keyboard navigation shows a visible focus indicator", async ({ page }) => {
