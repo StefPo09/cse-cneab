@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import EmailStr, Field, field_validator
+from pydantic import EmailStr, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -63,6 +63,27 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     smtp_timeout_seconds: float = Field(default=10, ge=1, le=60)
     frontend_url: str = "http://localhost:3000"
+
+    @model_validator(mode="after")
+    def require_production_credentials(self):
+        if self.environment == "production":
+            if not self.auth_secret_key or len(self.auth_secret_key) < 32:
+                raise ValueError("Production requires AUTH_SECRET_KEY with at least 32 characters.")
+            accounts = [
+                (self.admin_username, self.admin_password),
+                (self.bex_1_username, self.bex_1_password),
+                (self.bex_2_username, self.bex_2_password),
+                (self.bex_3_username, self.bex_3_password),
+                (self.bex_4_username, self.bex_4_password),
+                (self.bex_5_username, self.bex_5_password),
+            ]
+            if any(not username or not password or len(password) < 12 for username, password in accounts):
+                raise ValueError("Production requires all six unique staff accounts with passwords of at least 12 characters.")
+            usernames = [username.casefold() for username, _ in accounts if username]
+            passwords = [password for _, password in accounts if password]
+            if len(set(usernames)) != 6 or len(set(passwords)) != 6:
+                raise ValueError("Production staff usernames and passwords must be unique.")
+        return self
 
     @field_validator("environment")
     @classmethod
