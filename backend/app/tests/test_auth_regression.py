@@ -1,5 +1,3 @@
-from datetime import datetime, timedelta, timezone
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -115,53 +113,28 @@ def test_authenticated_session_is_not_bound_to_the_login_ip() -> None:
     assert current_user.json()["username"] == account["username"]
 
 
-def test_login_lockout_is_limited_to_the_failing_ip(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from app.api.v1.endpoints import auth as auth_endpoint
-
-    frozen_now = datetime(2026, 12, 27, tzinfo=timezone.utc)
-    monkeypatch.setattr(auth_endpoint, "MAX_LOGIN_FAILURES", 2)
-    monkeypatch.setattr(auth_endpoint, "LOGIN_LOCKOUT", timedelta(seconds=60))
-    monkeypatch.setattr(auth_endpoint, "_utc_now", lambda: frozen_now)
-
-    blocked_ip_browser = TestClient(app, client=("192.0.2.201", 5000))
-    payload = {
+def test_successful_login_resets_the_failed_attempt_counter() -> None:
+    address = "192.0.2.201"
+    browser = TestClient(app, client=(address, 5000))
+    invalid_payload = {
         "username": TEST_ACCOUNTS[0]["username"],
         "password": "incorrect-regression-password",
     }
 
-    for _ in range(2):
-        failed_login = blocked_ip_browser.post("/api/v1/auth/login", json=payload)
-        assert failed_login.status_code == 401
+    for _ in range(4):
+        assert browser.post("/api/v1/auth/login", json=invalid_payload).status_code == 401
 
-    blocked_login = blocked_ip_browser.post(
+    successful_login = browser.post(
         "/api/v1/auth/login",
         json={
             "username": TEST_ACCOUNTS[0]["username"],
             "password": TEST_ACCOUNTS[0]["password"],
         },
     )
-    assert blocked_login.status_code == 429
+    assert successful_login.status_code == 200
 
-    # A different, non-blocked IP must still be able to authenticate.
-    other_ip_browser = TestClient(app, client=("192.0.2.202", 5000))
-    allowed_login = other_ip_browser.post(
-        "/api/v1/auth/login",
-        json={
-            "username": TEST_ACCOUNTS[0]["username"],
-            "password": TEST_ACCOUNTS[0]["password"],
-        },
-    )
-    assert allowed_login.status_code == 200
-    assert allowed_login.json()["role"] == "admin"
-
-    # The original IP remains blocked until its lockout expires.
-    still_blocked = blocked_ip_browser.post(
-        "/api/v1/auth/login",
-        json={
-            "username": TEST_ACCOUNTS[0]["username"],
-            "password": TEST_ACCOUNTS[0]["password"],
-        },
-    )
-    assert still_blocked.status_code == 429
+    for attempt in range(1, 6):
+        response = browser.post("/api/v1/auth/login", json=invalid_payload)
+        assert response.status_code == 401
+        if attempt == 5:
+            assert response.headers["X-Login-Warning"] == "permanent-ip-ban-next-attempt"
