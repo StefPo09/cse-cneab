@@ -163,7 +163,7 @@ async def create_feedback(
     feedback = Feedback(**payload.model_dump())
     db.add(feedback)
     is_complaint = feedback.category == "sesizare"
-    recipients = add_staff_notifications(
+    recipients = await add_staff_notifications(
         db,
         title=(
             "IMPORTANTĂ · Sesizare nouă"

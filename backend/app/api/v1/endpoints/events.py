@@ -41,7 +41,7 @@ async def create_event(
         raise HTTPException(status_code=409, detail="Event slug already exists")
     event = Event(**payload.model_dump())
     db.add(event)
-    recipients = add_staff_notifications(
+    recipients = await add_staff_notifications(
         db,
         title="Eveniment nou",
         message=f"A fost adăugat evenimentul „{event.title}”.",

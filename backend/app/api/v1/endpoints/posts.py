@@ -44,7 +44,7 @@ async def create_post(
         raise HTTPException(status_code=409, detail="Post slug already exists")
     post = Post(**payload.model_dump())
     db.add(post)
-    add_staff_notifications(
+    await add_staff_notifications(
         db,
         title="Noutate nouă",
         message=f"A fost adăugat articolul „{post.title}”.",

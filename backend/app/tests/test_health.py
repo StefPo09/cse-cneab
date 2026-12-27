@@ -11,28 +11,18 @@ from app.main import app
 client = TestClient(app, client=("127.0.0.1", 5000))
 
 
+ROLES = ("president", "vice_president", "vice_president", "vice_president", "secretary")
+USERNAMES = ("president-test", "vice1-test", "vice2-test", "vice3-test", "secretary-test")
+ACCOUNTS = (("admin-test", "admin-test-password-123", "admin"),) + tuple(
+    (username, f"bex-test-password-{index}-long", role)
+    for index, (username, role) in enumerate(zip(USERNAMES, ROLES), start=1)
+)
+
+
 @pytest.fixture(autouse=True)
-def configure_test_auth(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+def configure_test_auth(monkeypatch: pytest.MonkeyPatch, seed_accounts) -> None:
     monkeypatch.setattr(settings, "auth_secret_key", "test-session-secret-key-that-is-long-enough")
-    monkeypatch.setattr(settings, "admin_username", "admin-test")
-    monkeypatch.setattr(settings, "admin_password", "admin-test-password-123")
-    for index, (username, name) in enumerate(
-        (
-            ("president-test", "Munteanu Iustinian"),
-            ("vice1-test", "Ster Briana-Alexandra"),
-            ("vice2-test", "Hărdălău Mihai-Darius"),
-            ("vice3-test", "Udrea Matei"),
-            ("secretary-test", "Briciu Alessia-Gabriela"),
-        ),
-        start=1,
-    ):
-        monkeypatch.setattr(settings, f"bex_{index}_username", username)
-        monkeypatch.setattr(settings, f"bex_{index}_password", f"bex-test-password-{index}-long")
-        monkeypatch.setattr(settings, f"bex_{index}_name", name)
-    database_path = make_url(settings.database_url).database
-    assert database_path is not None
-    with sqlite3.connect(database_path) as connection:
-        connection.execute("DELETE FROM feedback_rate_limits")
+    seed_accounts(ACCOUNTS)
 
 
 @pytest.fixture
@@ -867,6 +857,7 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
 
 def test_feedback_and_event_notifications_schedule_email(
     login_client,
+    seed_accounts,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from app.api.v1.endpoints import events as events_endpoint
@@ -875,9 +866,10 @@ def test_feedback_and_event_notifications_schedule_email(
     addresses = ["admin@example.test"] + [
         f"bex{index}@example.test" for index in range(1, 6)
     ]
-    monkeypatch.setattr(settings, "admin_email", addresses[0])
-    for index, address in enumerate(addresses[1:], start=1):
-        monkeypatch.setattr(settings, f"bex_{index}_email", address)
+    seed_accounts(
+        ACCOUNTS,
+        emails={account[0]: address for account, address in zip(ACCOUNTS, addresses)},
+    )
 
     scheduled: list[tuple[list[str], str, str]] = []
 

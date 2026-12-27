@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useState,
-  type ReactNode,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -47,6 +46,10 @@ import {
   type TeamPresentation,
   type User,
 } from "@/lib/api";
+import { AdminAccounts } from "@/components/admin-accounts";
+import { AdminBans } from "@/components/admin-bans";
+import { AdminPasswordForm } from "@/components/admin-password-form";
+import { Field, SectionTitle } from "@/components/admin-ui";
 
 type DashboardData = {
   notifications: StaffNotification[];
@@ -232,7 +235,7 @@ export function AdminDashboard() {
   }, [router]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.must_change_password) return;
     let active = true;
     Promise.resolve()
       .then(loadData)
@@ -254,7 +257,7 @@ export function AdminDashboard() {
   }, [user, loadData]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.must_change_password) return;
     let active = true;
     const notificationInterval = window.setInterval(() => {
       getStaffNotifications()
@@ -292,7 +295,7 @@ export function AdminDashboard() {
   }, [user]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.must_change_password) return;
     let active = true;
     const interval = window.setInterval(() => {
       getAdminPolls()
@@ -358,6 +361,34 @@ export function AdminDashboard() {
     return (
       <main className="grid min-h-screen place-items-center bg-bg-page px-5 text-text-secondary">
         Se încarcă panoul...
+      </main>
+    );
+  }
+
+  if (user.must_change_password) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-bg-page px-5 py-10 text-text-primary">
+        <div className="admin-panel w-full max-w-md p-6 sm:p-8">
+          <AdminPasswordForm
+            forced
+            onChanged={() => {
+              setLoading(true);
+              setUser({ ...user, must_change_password: false });
+            }}
+          />
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-4 text-sm font-semibold text-brand-emerald underline underline-offset-2"
+          >
+            Deconectare
+          </button>
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-alert-red">
+              {error}
+            </p>
+          )}
+        </div>
       </main>
     );
   }
@@ -565,6 +596,19 @@ export function AdminDashboard() {
                 Sondaje
               </a>
             )}
+            {isAdmin && (
+              <>
+                <a className="admin-nav-link" href="#conturi">
+                  Conturi
+                </a>
+                <a className="admin-nav-link" href="#browsere-blocate">
+                  Browsere blocate
+                </a>
+              </>
+            )}
+            <a className="admin-nav-link" href="#parola">
+              Parola mea
+            </a>
           </nav>
         </aside>
 
@@ -1072,6 +1116,17 @@ export function AdminDashboard() {
               onAction={runAction}
             />
           )}
+
+          {isAdmin && (
+            <>
+              <AdminAccounts members={data.members} currentUsername={user.username} />
+              <AdminBans />
+            </>
+          )}
+
+          <section id="parola" className="admin-panel scroll-mt-6 p-5 sm:p-7">
+            <AdminPasswordForm />
+          </section>
         </div>
       </div>
     </main>
@@ -1079,53 +1134,6 @@ export function AdminDashboard() {
 }
 
 type EventInputStatus = "draft" | "published" | "cancelled" | "archived";
-
-function SectionTitle({
-  eyebrow,
-  title,
-  count,
-}: {
-  eyebrow: string;
-  title: string;
-  count?: number;
-}) {
-  return (
-    <div>
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-emerald">
-        {eyebrow}
-      </p>
-      <h2 className="mt-1 flex items-center gap-3 font-serif text-2xl font-bold text-brand-navy">
-        {title}
-        {count !== undefined && count > 0 && (
-          <span className="rounded-full bg-brand-emerald px-2.5 py-1 font-sans text-xs text-white">
-            {count}
-          </span>
-        )}
-      </h2>
-      <span
-        aria-hidden="true"
-        className="brand-heading-rule mt-3 block h-0.5 w-16"
-      />
-    </div>
-  );
-}
-
-function Field({
-  label,
-  full = false,
-  children,
-}: {
-  label: string;
-  full?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <label className={`grid gap-1.5 text-sm font-medium ${full ? "sm:col-span-2" : ""}`}>
-      {label}
-      {children}
-    </label>
-  );
-}
 
 function TeamMemberEditor({
   member,

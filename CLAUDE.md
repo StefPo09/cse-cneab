@@ -1,0 +1,98 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Website and admin panel for the student council (CȘE) of Colegiul Național Economic „Andrei Bârseanu”, Brașov. `frontend/` is Next.js 16 / React 19 / Tailwind 4; `backend/` is FastAPI / async SQLAlchemy / Alembic. UI copy and project docs are in Romanian, with diacritics.
+
+## Commands
+
+Backend (run from `backend/`; settings read `.env` and the default SQLite path relative to the working directory):
+
+```bash
+uv sync --no-install-project --locked --group dev
+uv run python run.py            # applies migrations, then serves :8000 (/docs outside production)
+uv run pytest -q
+uv run pytest -q app/tests/test_health.py::test_feedback_submission
+uv run alembic revision --autogenerate -m "message"
+uv run python -m app.core.database_backup backup   # also: verify, restore, drill
+uv run python -m app.core.users list             # also: create-admin, reset-password, list-bans, unban, import-env
+```
+
+`ENVIRONMENT` defaults to `production`. Unless `backend/.env` sets `ENVIRONMENT=development`, the server, Alembic and backup commands refuse to start without `AUTH_SECRET_KEY` and HTTPS-only `CORS_ORIGINS` (`app/core/config.py`). Tests set `ENVIRONMENT=test` in `conftest.py`.
+
+The README's pip/venv route uses `requirements.txt`, so dependency changes must go in `pyproject.toml`, `uv.lock` and `requirements.txt`. `backend/main.py` starts the server without applying migrations; use `run.py`.
+
+Frontend (run from `frontend/`):
+
+```bash
+npm ci
+npm run dev                     # :3000
+npm run lint
+npm run build
+npm run start                   # production, 0.0.0.0:3005; a firewall must admit only the proxy
+npx playwright install chromium
+npm run test:e2e                # serves the existing build on :3010, so run `npm run build` first
+npx playwright test -g "mobile menu"
+```
+
+CI (`.github/workflows/ci.yml`) is split into named checks: backend pytest suites on Python 3.11, Playwright groups and a lint/build job on Node 22, all with no backend running. The build must therefore not need the API, and e2e tests stub `**/api/v1/**` with `page.route`. Backend jobs select tests by file or `-k poll`. Playwright jobs select them by exact title, so renaming an e2e test means updating both `--grep` and `--grep-invert` in `ci.yml`.
+
+SQLite is the only supported database; `config.py` rejects any other `DATABASE_URL`.
+
+## Architecture
+
+### Request flow
+
+The browser only calls same-origin `/api/v1/*`, which `next.config.ts` rewrites to `BACKEND_URL` (set it at both build time and runtime). There are two separate data paths in the frontend:
+
+- `src/lib/api.ts`: client-side fetches with relative URLs, plus the shared TypeScript types. These types are hand-written mirrors of `backend/app/schemas/`, so change both together. Public list and item getters return `null` on failure; admin calls throw an `Error` carrying the API's `detail`.
+- `src/lib/server/*` and `app/sitemap.ts`: server-side fetches straight to `BACKEND_URL`, used for article and event detail pages (metadata, 404s) and the sitemap.
+
+Other public pages are thin `page.tsx` files that render client components from `src/components/`. The admin panel is `admin-dashboard.tsx` plus the `admin-*.tsx` components. `cacheComponents` is enabled, so request-time data needs a Suspense boundary or `loading.tsx`.
+
+`frontend/AGENTS.md` applies: this Next.js version differs from older ones, so read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
+
+### Accounts and permissions
+
+Accounts are rows in `users` (roles: admin, president, vice_president, secretary), hashed with Argon2id (`app/core/passwords.py`). The admin manages them in the panel (`endpoints/users.py`) or with `python -m app.core.users`; shared rules are in `app/core/accounts.py`. Accounts are deactivated, never deleted, and the last active admin is protected.
+
+- Sessions are HMAC-signed HTTP-only cookies carrying only a session id; the `auth_sessions` row and the user are checked on every request.
+- `get_current_user` rejects accounts with `must_change_password`. Only `/auth/me` and `/auth/password` use `get_authenticated_user`.
+- A BEx account links to its profile by `users.member_id`; a linked profile cannot be deleted, and deactivating it blocks the account.
+- `require_roles(...)` guards protected endpoints and also checks the `Origin` header against `CORS_ORIGINS`. Permissions are enforced in the API; the dashboard only mirrors them.
+- Endpoints serving both the public and staff use `get_optional_current_user` and filter out unpublished content for everyone else.
+
+### Login protection and request limits
+
+- Browser ban: five failures within 15 minutes permanently ban the profile identified by the signed `cse_browser_id` cookie. Middleware in `app/main.py` then returns 403 for all of `/api/v1/*` except health. Admins unban in the panel or by command line.
+- IP delay (`app/core/login_delay.py`): from the fifth failure, 30 s doubling to 15 min, answered with 429. An attempt is counted before the password is checked and given back on success. A browser that recently signed in to that account skips it.
+- The frontend detects a ban by matching the start of the Romanian error text (`admin-login-form.tsx`), so change that text in `main.py`, `endpoints/auth.py` and the form together. The notice page is still named `/ip-blocat`.
+- The middleware rejects requests whose `Content-Length` exceeds 1 MB. CORS allows only the listed methods and headers.
+
+### Domain conventions
+
+- `Post.post_type` splits one table into two sections: `news` at `/noutati` and `impact` at `/rezultate`.
+- Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.
+- Creating content awaits `add_staff_notifications()` before the commit, adding one row per active user. Feedback and events also send email through `BackgroundTasks`; email failures are logged and do not fail the request.
+- Poll votes (one per IP) and feedback limits store an HMAC of the client IP, login delays an HMAC of the client IP, and browser bans an HMAC of the browser identifier, keyed with `AUTH_SECRET_KEY`. Raw values are never stored.
+- Media and documents are URLs only; there is no file upload. `next/image` remote hosts are allowlisted in `next.config.ts`.
+
+### Database changes
+
+New models must be imported in `app/models/__init__.py` for Alembic to see them. `test_migrations.py` applies every migration to a fresh SQLite database and runs `alembic check`, so any difference between models and migrations fails the tests. Some migrations also seed or correct data (BEx members, team presentation). Foreign keys are enforced by the app engine only (`core/db.py`); keep them off in Alembic, where table rebuilds would otherwise cascade deletes.
+
+Tests run against a temporary migrated SQLite database created in `conftest.py`. Despite its name, `test_health.py` holds most of the API tests and the `login_client` fixture; authentication, bans and role permissions have their own `test_*_regression.py` files, and account management is in `test_accounts.py`. Use the `seed_accounts` fixture to create users.
+
+### Styling and PWA
+
+Colours are CSS variables in `globals.css` exposed as Tailwind tokens (`bg-bg-page`, `text-text-primary`, `brand-navy`, and so on); use these instead of raw colours. The site is deliberately locked to light mode and a fixed palette; e2e tests verify both, so changing brand colours means updating them. `theme-selector.tsx` is left over and unused.
+
+Only signed-in staff can install the PWA: `src/app/pwa/manifest/route.ts` returns 404 to everyone else, and `pwa-install-prompt.tsx` registers the service worker only for them.
+
+The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way: pages, forms and API responses must not be stored.
+
+## Constraints from the docs
+
+- `docs/feedback-data-retention.md`: do not add automatic deletion or new retention periods for ideas or complaints until the listed decisions are approved.
+- `docs/editorial-media-workflow.md`: do not add placeholder portraits of team members or upload infrastructure without confirmation.
+- Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.

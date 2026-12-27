@@ -20,7 +20,7 @@ async def list_notifications(
 ) -> list[Notification]:
     result = await db.execute(
         select(Notification)
-        .where(Notification.username == user.username)
+        .where(Notification.user_id == user.id)
         .order_by(Notification.created_at.desc())
         .limit(limit)
     )
@@ -38,7 +38,7 @@ async def mark_notification_read(
     notification = await db.scalar(
         select(Notification).where(
             Notification.id == notification_id,
-            Notification.username == user.username,
+            Notification.user_id == user.id,
         )
     )
     if notification is None:

@@ -1,0 +1,237 @@
+"""Manage staff accounts from the server: python -m app.core.users --help"""
+
+import argparse
+import asyncio
+import getpass
+import os
+from pathlib import Path
+import sys
+
+from dotenv import dotenv_values
+from pydantic import EmailStr, TypeAdapter, ValidationError
+from sqlalchemy import select
+
+from app.core.accounts import (
+    end_user_access,
+    find_user,
+    list_bans,
+    remove_ban,
+    username_key,
+)
+from app.core.db import SessionLocal, engine
+from app.core.passwords import check_new_password, hash_password_sync
+from app.models.team_member import TeamMember
+from app.models.user import User
+
+# The six .env slots, in the order that used to decide each account's role.
+ENV_ACCOUNTS = (
+    ("ADMIN", "admin", None),
+    ("BEX_1", "president", "Munteanu Iustinian"),
+    ("BEX_2", "vice_president", "Ster Briana-Alexandra"),
+    ("BEX_3", "vice_president", "Hărdălău Mihai-Darius"),
+    ("BEX_4", "vice_president", "Udrea Matei"),
+    ("BEX_5", "secretary", "Briciu Alessia-Gabriela"),
+)
+
+
+class AccountError(Exception):
+    pass
+
+
+def _read_env(env_file: Path) -> dict[str, str]:
+    values = {}
+    if env_file.is_file():
+        values = {key.upper(): value or "" for key, value in dotenv_values(env_file, encoding="utf-8").items()}
+    values.update({key.upper(): value for key, value in os.environ.items()})
+    return values
+
+
+def _email(value: str, label: str) -> str | None:
+    if not value.strip():
+        return None
+    try:
+        return TypeAdapter(EmailStr).validate_python(value.strip())
+    except ValidationError as error:
+        raise AccountError(f"{label}: adresa de e-mail nu este validă.") from error
+
+
+def _password(value: str, label: str) -> str:
+    try:
+        check_new_password(value)
+    except ValueError as error:
+        raise AccountError(f"{label}: {error}") from error
+    return value
+
+
+async def _import_account(db, values, prefix, role, default_name, seen) -> str:
+    username = values.get(f"{prefix}_USERNAME", "").strip()
+    password = values.get(f"{prefix}_PASSWORD", "")
+    if not username or not password:
+        raise AccountError(f"{prefix}: lipsește numele de utilizator sau parola.")
+    if username_key(username) in seen:
+        raise AccountError(f"{prefix}: numele de utilizator se repetă.")
+    seen.add(username_key(username))
+    if await find_user(db, username) is not None:
+        return f"{prefix}: contul există deja, omis."
+
+    display_name, member_id = "Administrator", None
+    if default_name is not None:
+        display_name = values.get(f"{prefix}_NAME", "").strip() or default_name
+        member_id = await db.scalar(select(TeamMember.id).where(TeamMember.name == display_name))
+        if member_id is None:
+            names = ", ".join(await db.scalars(select(TeamMember.name).order_by(TeamMember.display_order)))
+            raise AccountError(
+                f"{prefix}: nu există membrul „{display_name}”. Corectează {prefix}_NAME; "
+                f"membrii existenți: {names}."
+            )
+        if await db.scalar(select(User.id).where(User.member_id == member_id)) is not None:
+            raise AccountError(f"{prefix}: „{display_name}” are deja un cont.")
+
+    db.add(User(
+        username=username,
+        username_key=username_key(username),
+        password_hash=hash_password_sync(_password(password, prefix)),
+        display_name=display_name,
+        email=_email(values.get(f"{prefix}_EMAIL", ""), prefix),
+        role=role,
+        member_id=member_id,
+    ))
+    await db.flush()
+    return f"{prefix}: cont creat ({role})."
+
+
+async def import_env(env_file: Path) -> list[str]:
+    """Create the .env accounts. All or nothing; existing usernames are skipped."""
+    values = _read_env(env_file)
+    report: list[str] = []
+    problems: list[str] = []
+    async with SessionLocal() as db:
+        seen: set[str] = set()
+        for prefix, role, default_name in ENV_ACCOUNTS:
+            try:
+                report.append(await _import_account(db, values, prefix, role, default_name, seen))
+            except AccountError as error:
+                problems.append(str(error))
+        if problems:
+            raise AccountError("\n".join(["Nu s-a importat niciun cont.", *problems]))
+        await db.commit()
+    return report
+
+
+async def create_admin(username: str, password: str, email: str | None = None) -> None:
+    async with SessionLocal() as db:
+        if not username.strip():
+            raise AccountError("Numele de utilizator nu poate fi gol.")
+        if await find_user(db, username) is not None:
+            raise AccountError("Numele de utilizator există deja.")
+        db.add(User(
+            username=username.strip(),
+            username_key=username_key(username),
+            password_hash=hash_password_sync(_password(password, "Parolă")),
+            display_name="Administrator",
+            email=_email(email or "", "E-mail"),
+            role="admin",
+        ))
+        await db.commit()
+
+
+async def reset_password(username: str, password: str) -> None:
+    async with SessionLocal() as db:
+        user = await find_user(db, username)
+        if user is None:
+            raise AccountError("Contul nu există.")
+        user.password_hash = hash_password_sync(_password(password, "Parolă"))
+        user.must_change_password = True
+        user.is_active = True
+        await end_user_access(db, user.id)
+        await db.commit()
+
+
+async def describe_users() -> list[str]:
+    async with SessionLocal() as db:
+        users = await db.scalars(select(User).order_by(User.id))
+        return [
+            f"{user.username}\t{user.role}\t{'activ' if user.is_active else 'dezactivat'}"
+            for user in users
+        ]
+
+
+async def describe_bans() -> list[str]:
+    async with SessionLocal() as db:
+        return [
+            f"{attempt.browser_id_hash}\t{attempt.banned_at}\t{attempt.browser_label or '-'}\t{username or '-'}"
+            for attempt, username in await list_bans(db)
+        ]
+
+
+async def unban(identifier: str) -> None:
+    """Accepts the full identifier or an unambiguous start of at least 8 characters."""
+    async with SessionLocal() as db:
+        matches = [
+            attempt.browser_id_hash
+            for attempt, _ in await list_bans(db)
+            if len(identifier) >= 8 and attempt.browser_id_hash.startswith(identifier)
+        ]
+        if len(matches) != 1:
+            raise AccountError("Identificatorul nu corespunde exact unei blocări.")
+        await remove_ban(db, matches[0])
+        await db.commit()
+
+
+def _prompt_password() -> str:
+    password = getpass.getpass("Parolă nouă: ")
+    if password != getpass.getpass("Repetă parola: "):
+        raise AccountError("Parolele nu coincid.")
+    return password
+
+
+async def _run(args: argparse.Namespace) -> None:
+    try:
+        if args.command == "import-env":
+            print("\n".join(await import_env(args.env_file)))
+        elif args.command == "create-admin":
+            await create_admin(args.username, _prompt_password(), args.email)
+            print("Administrator creat.")
+        elif args.command == "reset-password":
+            await reset_password(args.username, _prompt_password())
+            print("Parola a fost resetată. Utilizatorul o schimbă la următoarea autentificare.")
+        elif args.command == "list":
+            print("\n".join(await describe_users()) or "Nu există conturi.")
+        elif args.command == "list-bans":
+            print("\n".join(await describe_bans()) or "Nu există browsere blocate.")
+        else:
+            await unban(args.identifier)
+            print("Browser deblocat.")
+    finally:
+        await engine.dispose()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Administrează conturile CȘE CNEAB.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    importer = commands.add_parser("import-env", help="Importă o singură dată conturile din .env.")
+    importer.add_argument("--env-file", type=Path, default=Path(".env"))
+    creator = commands.add_parser("create-admin", help="Creează un administrator.")
+    creator.add_argument("username")
+    creator.add_argument("--email")
+    resetter = commands.add_parser("reset-password", help="Setează o parolă temporară.")
+    resetter.add_argument("username")
+    commands.add_parser("list", help="Afișează conturile.")
+    commands.add_parser("list-bans", help="Afișează browserele blocate.")
+    unbanner = commands.add_parser("unban", help="Deblochează un browser.")
+    unbanner.add_argument("identifier")
+
+    # A console or log file that cannot encode Romanian letters must not crash a command.
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="replace")
+
+    # Keep the SQL echo used in development out of the command output.
+    engine.echo = False
+    try:
+        asyncio.run(_run(parser.parse_args()))
+    except AccountError as error:
+        sys.exit(str(error))
+
+
+if __name__ == "__main__":
+    main()

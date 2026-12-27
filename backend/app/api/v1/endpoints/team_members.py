@@ -11,6 +11,7 @@ from app.core.auth import (
 )
 from app.core.db import get_db
 from app.models.team_member import TeamMember
+from app.models.user import User
 from app.schemas.team_member import TeamMemberCreate, TeamMemberResponse, TeamMemberUpdate
 
 router = APIRouter()
@@ -119,5 +120,10 @@ async def delete_team_member(
     member = await db.get(TeamMember, member_id)
     if member is None:
         raise HTTPException(status_code=404, detail="Team member not found")
+    if await db.scalar(select(User.id).where(User.member_id == member_id)) is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Membrul are un cont. Dezleagă contul înainte de a șterge profilul.",
+        )
     await db.delete(member)
     await db.commit()

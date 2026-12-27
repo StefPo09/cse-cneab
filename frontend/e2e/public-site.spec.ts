@@ -466,3 +466,262 @@ test("reduced-motion preference suppresses site transitions", async ({ page }) =
     });
   expect(longestTransition).toBeLessThanOrEqual(1);
 });
+
+const json = (body: unknown, status = 200) => ({
+  status,
+  contentType: "application/json",
+  body: JSON.stringify(body),
+});
+
+function staffUser(role: string, extra: Record<string, unknown> = {}) {
+  return { username: `ci-${role}`, display_name: "Membru CI", role, member_id: null, ...extra };
+}
+
+test("admin manages accounts and removes a browser ban", async ({ page }) => {
+  const banId = "a".repeat(64);
+  let banned = true;
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/me")) return route.fulfill(json(staffUser("admin")));
+    if (path.endsWith("/users")) {
+      return route.fulfill(
+        json([
+          {
+            id: 2,
+            username: "ci-secretar",
+            display_name: "Secretar CI",
+            email: null,
+            role: "secretary",
+            member_id: null,
+            is_active: true,
+            must_change_password: true,
+          },
+        ]),
+      );
+    }
+    if (path.endsWith("/login-bans")) {
+      return route.fulfill(
+        json(
+          banned
+            ? [{ id: banId, banned_at: "2026-01-01T00:00:00+00:00", browser: "Chrome pe Windows", username: "ci-secretar" }]
+            : [],
+        ),
+      );
+    }
+    if (path.endsWith(`/login-bans/${banId}`)) {
+      banned = false;
+      return route.fulfill({ status: 204 });
+    }
+    if (path.endsWith("/team-presentation")) {
+      return route.fulfill(json({ title: "CȘE", description: "Test.", updated_at: "2026-01-01T00:00:00Z" }));
+    }
+    return route.fulfill(json([]));
+  });
+
+  await page.goto("/admin");
+  await expect(page.getByRole("article", { name: "Cont ci-secretar" })).toContainText("parolă temporară");
+  const bans = page.locator("#browsere-blocate");
+  await expect(bans).toContainText("Chrome pe Windows");
+  await bans.getByRole("button", { name: "Deblochează" }).click();
+  await expect(bans).toContainText("Nu există browsere blocate.");
+});
+
+test("a temporary password must be replaced before the panel opens", async ({ page }) => {
+  let changed = false;
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/me")) {
+      return route.fulfill(json(staffUser("secretary", { must_change_password: !changed })));
+    }
+    if (path.endsWith("/auth/password")) {
+      changed = true;
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill(json([]));
+  });
+
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Alege o parolă nouă" })).toBeVisible();
+  await expect(page.locator("#notificari")).toHaveCount(0);
+  await page.getByLabel("Parola temporară").fill("temporary-password");
+  await page.getByLabel("Parola nouă (minimum 12 caractere)").fill("a-brand-new-password");
+  await page.getByLabel("Repetă parola nouă").fill("a-brand-new-password");
+  await page.getByRole("button", { name: "Schimbă parola" }).click();
+  await expect(page.locator("#notificari")).toBeVisible();
+});
+
+test("login shows how long a delayed address has to wait", async ({ page }) => {
+  await page.route("**/api/v1/auth/me", (route) => route.fulfill(json({ detail: "Sesiune invalidă." }, 401)));
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill(
+      json({ detail: "Prea multe încercări de autentificare. Încearcă din nou peste 30 secunde." }, 429),
+    ),
+  );
+
+  await page.goto("/admin/login");
+  await page.getByLabel("Nume de utilizator").fill("admin-test");
+  await page.getByLabel("Parolă").fill("wrong-password");
+  await page.getByRole("button", { name: "Intră în panou" }).click();
+  await expect(page.locator('form p[role="alert"]')).toContainText("peste 30 secunde");
+});
+
+type SentRequest = { method: string; path: string; body: unknown };
+
+// A small stateful stand-in for the account API that records every change sent.
+async function openAccountsPanel(page: Page, failWith?: { status: number; detail: unknown }) {
+  const sent: SentRequest[] = [];
+  const member = {
+    id: 7,
+    name: "Membru Liber",
+    position: "Vicepreședinte",
+    bio: null,
+    responsibilities: null,
+    projects: null,
+    achievements: null,
+    contact_email: null,
+    contact_url: null,
+    photo_url: null,
+    display_order: 1,
+    is_active: true,
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+  const account = {
+    id: 2,
+    username: "ci-secretar",
+    display_name: "Secretar CI",
+    email: null as string | null,
+    role: "secretary",
+    member_id: null as number | null,
+    is_active: true,
+    must_change_password: false,
+  };
+  const accounts = [account];
+
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/api/v1", "");
+    if (request.method() !== "GET") {
+      const body: unknown = request.postDataJSON();
+      sent.push({ method: request.method(), path, body });
+      if (failWith) return route.fulfill(json({ detail: failWith.detail }, failWith.status));
+      if (path === "/users") {
+        const created = { ...account, ...(body as object), id: 3, must_change_password: true };
+        accounts.push(created);
+        return route.fulfill(json(created, 201));
+      }
+      if (path === "/users/2") {
+        Object.assign(account, body);
+        return route.fulfill(json(account));
+      }
+      return route.fulfill({ status: 204 });
+    }
+    if (path === "/auth/me") return route.fulfill(json(staffUser("admin")));
+    if (path === "/users") return route.fulfill(json(accounts));
+    if (path === "/team-members") return route.fulfill(json([member]));
+    if (path === "/team-presentation") {
+      return route.fulfill(json({ title: "CȘE", description: "Test.", updated_at: "2026-01-01T00:00:00Z" }));
+    }
+    return route.fulfill(json([]));
+  });
+
+  await page.goto("/admin");
+  const section = page.locator("#conturi");
+  const card = section.getByRole("article", { name: "Cont ci-secretar" });
+  await expect(card).toBeVisible();
+  const createForm = section
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: "Creează contul" }) });
+  return { sent, section, card, createForm };
+}
+
+async function fillNewAccount(createForm: ReturnType<Page["locator"]>) {
+  await createForm.getByLabel("Utilizator").fill("  nou.membru ");
+  await createForm.getByLabel("Numele persoanei").fill("Membru Nou");
+  await createForm.getByLabel("Parolă inițială (temporară)").fill("temporary-password");
+}
+
+test("admin creates an account from the panel", async ({ page }) => {
+  const { sent, section, createForm } = await openAccountsPanel(page);
+
+  await fillNewAccount(createForm);
+  await createForm.getByLabel("Rolul contului").selectOption("president");
+  await createForm.getByLabel("Profil asociat").selectOption("7");
+  await createForm.getByRole("button", { name: "Creează contul" }).click();
+
+  await expect(section.getByRole("status")).toContainText("Contul a fost creat");
+  expect(sent).toEqual([
+    {
+      method: "POST",
+      path: "/users",
+      body: {
+        username: "nou.membru",
+        display_name: "Membru Nou",
+        email: null,
+        role: "president",
+        member_id: 7,
+        password: "temporary-password",
+      },
+    },
+  ]);
+  await expect(section.getByRole("article", { name: "Cont nou.membru" })).toContainText("parolă temporară");
+  await expect(createForm.getByLabel("Utilizator")).toHaveValue("");
+});
+
+test("admin edits, resets and deactivates an account from the panel", async ({ page }) => {
+  const { sent, section, card } = await openAccountsPanel(page);
+  const status = section.getByRole("status");
+
+  await card.getByRole("combobox", { name: /^Rol/ }).selectOption("vice_president");
+  await expect(status).toContainText("Rolul a fost actualizat");
+  await card.getByLabel("Profil din echipă").selectOption("7");
+  await expect(status).toContainText("Profilul asociat a fost actualizat");
+
+  await card.getByLabel("Nume afișat").fill("Nume Schimbat");
+  await card.getByLabel("E-mail").fill("membru@example.com");
+  await card.getByRole("button", { name: "Salvează" }).click();
+  await expect(status).toContainText("Contul a fost actualizat");
+
+  await card.getByLabel("Parolă temporară nouă").fill("another-temporary-one");
+  await card.getByRole("button", { name: "Resetează parola" }).click();
+  await expect(status).toContainText("Parola temporară a fost setată");
+  await expect(card.getByLabel("Parolă temporară nouă")).toHaveValue("");
+
+  await card.getByRole("button", { name: "Dezactivează" }).click();
+  await expect(card).toContainText("dezactivat");
+  await card.getByRole("button", { name: "Reactivează" }).click();
+  await expect(card.getByRole("button", { name: "Dezactivează" })).toBeVisible();
+
+  expect(sent).toEqual([
+    { method: "PATCH", path: "/users/2", body: { role: "vice_president" } },
+    { method: "PATCH", path: "/users/2", body: { member_id: 7 } },
+    { method: "PATCH", path: "/users/2", body: { display_name: "Nume Schimbat", email: "membru@example.com" } },
+    { method: "POST", path: "/users/2/password", body: { password: "another-temporary-one" } },
+    { method: "PATCH", path: "/users/2", body: { is_active: false } },
+    { method: "PATCH", path: "/users/2", body: { is_active: true } },
+  ]);
+});
+
+test("account form keeps its values and shows why saving failed", async ({ page }) => {
+  const { section, createForm } = await openAccountsPanel(page, {
+    status: 409,
+    detail: "Numele de utilizator există deja.",
+  });
+
+  await fillNewAccount(createForm);
+  await createForm.getByRole("button", { name: "Creează contul" }).click();
+
+  await expect(section.getByRole("alert")).toHaveText("Numele de utilizator există deja.");
+  await expect(createForm.getByLabel("Numele persoanei")).toHaveValue("Membru Nou");
+});
+
+test("account form turns a validation error list into a readable message", async ({ page }) => {
+  const { section, createForm } = await openAccountsPanel(page, {
+    status: 422,
+    detail: [{ loc: ["body", "email"], msg: "value is not a valid email address" }],
+  });
+
+  await fillNewAccount(createForm);
+  await createForm.getByRole("button", { name: "Creează contul" }).click();
+
+  await expect(section.getByRole("alert")).toHaveText("Date invalide. Verifică câmpurile.");
+});

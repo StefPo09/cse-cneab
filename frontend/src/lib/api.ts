@@ -3,6 +3,34 @@ export type User = {
   display_name: string;
   role: "admin" | "president" | "vice_president" | "secretary";
   member_id: number | null;
+  must_change_password?: boolean;
+};
+
+export type Account = {
+  id: number;
+  username: string;
+  display_name: string;
+  email: string | null;
+  role: User["role"];
+  member_id: number | null;
+  is_active: boolean;
+  must_change_password: boolean;
+};
+
+export type AccountInput = {
+  username: string;
+  display_name: string;
+  email: string | null;
+  role: User["role"];
+  member_id: number | null;
+  password: string;
+};
+
+export type LoginBan = {
+  id: string;
+  banned_at: string | null;
+  browser: string | null;
+  username: string | null;
 };
 
 export type StaffNotification = {
@@ -164,8 +192,10 @@ async function adminRequest<T>(
   if (!response.ok) {
     let message = "Operația nu a reușit.";
     try {
-      const body = (await response.json()) as { detail?: string };
-      if (body.detail) message = body.detail;
+      const body = (await response.json()) as { detail?: unknown };
+      // Validation errors (422) carry a list rather than a message.
+      if (typeof body.detail === "string") message = body.detail;
+      else if (body.detail) message = "Date invalide. Verifică câmpurile.";
     } catch {
       message = `Eroare de server (${response.status}).`;
     }
@@ -188,6 +218,59 @@ export function getCurrentUser(): Promise<User> {
 
 export function adminLogout(): Promise<void> {
   return adminRequest<void>("/auth/logout", { method: "POST" });
+}
+
+export function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  return adminRequest<void>("/auth/password", {
+    method: "POST",
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+    }),
+  });
+}
+
+export function getAccounts(): Promise<Account[]> {
+  return adminRequest<Account[]>("/users");
+}
+
+export function createAccount(account: AccountInput): Promise<Account> {
+  return adminRequest<Account>("/users", {
+    method: "POST",
+    body: JSON.stringify(account),
+  });
+}
+
+export function updateAccount(
+  id: number,
+  updates: Partial<
+    Pick<Account, "display_name" | "email" | "role" | "member_id" | "is_active">
+  >,
+): Promise<Account> {
+  return adminRequest<Account>(`/users/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export function resetAccountPassword(id: number, password: string): Promise<void> {
+  return adminRequest<void>(`/users/${id}/password`, {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function getLoginBans(): Promise<LoginBan[]> {
+  return adminRequest<LoginBan[]>("/login-bans");
+}
+
+export function removeLoginBan(id: string): Promise<void> {
+  return adminRequest<void>(`/login-bans/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 
 export function getStaffNotifications(): Promise<StaffNotification[]> {

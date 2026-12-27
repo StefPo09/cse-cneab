@@ -129,7 +129,7 @@ async def create_poll(
         options=[PollOption(**option) for option in options],
     )
     db.add(poll)
-    add_staff_notifications(
+    await add_staff_notifications(
         db,
         title="Sondaj nou",
         message=f"A fost creat sondajul „{poll.question}”.",
