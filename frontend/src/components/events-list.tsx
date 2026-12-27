@@ -35,7 +35,7 @@ function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }
     >
       <time
         dateTime={event.starts_at}
-        className="flex min-h-20 flex-row items-center gap-3 bg-gradient-to-b from-brand-navy to-brand-emerald px-4 py-3 text-white sm:flex-col sm:justify-center sm:gap-0 sm:px-3"
+        className="flex min-h-20 flex-row items-center gap-3 bg-brand-navy px-4 py-3 text-white sm:flex-col sm:justify-center sm:gap-0 sm:px-3"
       >
         <span className="font-serif text-3xl font-bold leading-none">
           {startsAt.getDate()}

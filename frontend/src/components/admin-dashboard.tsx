@@ -489,7 +489,7 @@ export function AdminDashboard() {
 
   return (
     <main className="min-h-screen bg-bg-page text-text-primary">
-      <header className="border-b-4 border-brand-gold bg-gradient-to-r from-brand-navy via-brand-navy to-brand-emerald px-5 py-6 text-white">
+      <header className="border-b-2 border-brand-gold bg-brand-navy px-5 py-6 text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">

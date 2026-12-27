@@ -120,11 +120,7 @@ body {
   bottom: -0.3rem;
   left: 0;
   height: 2px;
-  background: linear-gradient(
-    90deg,
-    var(--color-brand-emerald),
-    var(--color-brand-gold)
-  );
+  background: var(--color-brand-emerald);
   content: "";
   transform: scaleX(0);
   transform-origin: left;
@@ -221,43 +217,28 @@ body {
 }
 
 .site-header {
-  border-bottom: 3px solid var(--color-brand-gold);
-  background: linear-gradient(
-    90deg,
-    var(--color-brand-emerald-soft),
-    var(--color-bg-surface) 24%,
-    var(--color-bg-surface) 76%,
-    var(--color-brand-gold-soft)
-  );
+  border-bottom: 2px solid var(--color-brand-gold);
+  background: var(--color-bg-surface);
 }
 
 .brand-hero {
-  border-bottom: 4px solid var(--color-brand-gold);
-  background: linear-gradient(
-    115deg,
-    var(--color-brand-navy),
-    var(--color-brand-emerald)
-  );
+  border-bottom: 2px solid var(--color-brand-gold);
+  background: var(--color-brand-navy);
 }
 
 .brand-photo-hero {
-  border-bottom: 4px solid var(--color-brand-gold);
+  border-bottom: 2px solid var(--color-brand-gold);
 }
 
 .site-footer {
-  border-top: 4px solid var(--color-brand-gold);
-  background: linear-gradient(
-    110deg,
-    var(--color-brand-navy),
-    var(--color-brand-navy) 70%,
-    var(--color-brand-emerald)
-  );
+  border-top: 2px solid var(--color-brand-gold);
+  background: var(--color-brand-navy);
 }
 
 .brand-card {
   border: 1px solid rgb(15 39 68 / 12%);
   border-top: 3px solid var(--color-brand-emerald);
-  box-shadow: 0 3px 18px rgb(15 39 68 / 7%);
+  box-shadow: 0 2px 12px rgb(15 39 68 / 5%);
 }
 
 .brand-card-gold {
@@ -265,18 +246,14 @@ body {
 }
 
 .brand-heading-rule {
-  background: linear-gradient(
-    90deg,
-    var(--color-brand-emerald),
-    var(--color-brand-gold)
-  );
+  background: var(--color-brand-emerald);
 }
 
 .admin-panel {
   border: 1px solid var(--color-border-subtle);
   border-top: 3px solid var(--color-brand-emerald);
   background: var(--color-bg-surface);
-  box-shadow: 0 3px 18px rgb(15 39 68 / 5%);
+  box-shadow: 0 2px 12px rgb(15 39 68 / 4%);
 }
 
 .admin-nav-link {

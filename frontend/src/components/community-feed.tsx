@@ -143,7 +143,7 @@ export function CommunityFeed() {
                 >
                   <time
                     dateTime={event.starts_at}
-                    className="flex min-w-16 flex-col items-center justify-center bg-gradient-to-b from-brand-navy to-brand-emerald px-3 py-2 text-center text-xs font-semibold text-white"
+                    className="flex min-w-16 flex-col items-center justify-center bg-brand-navy px-3 py-2 text-center text-xs font-semibold text-white"
                   >
                     <span className="font-serif text-lg leading-6">
                       {new Date(event.starts_at).getDate()}

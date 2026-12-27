@@ -206,8 +206,7 @@ export default function Home() {
           <div
             className="absolute inset-0"
             style={{
-              background:
-                "linear-gradient(115deg,rgba(15,39,68,0.88),rgba(14,122,86,0.72))",
+              background: "rgb(15 39 68 / 78%)",
             }}
           />
         </div>
@@ -307,7 +306,6 @@ export default function Home() {
       </section>
 
       <section className="relative bg-brand-navy px-5 py-16 text-white md:py-20">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(14,122,86,0.2),transparent_55%)]" />
         <div className="relative mx-auto max-w-7xl">
           <SectionHeading
             eyebrow="Cine suntem"
