@@ -307,36 +307,46 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
 
 test("fifth failed-window login attempt redirects immediately to the block notice", async ({ page }) => {
   let loginAttempts = 0;
-  await page.route("**/api/v1/auth/me", (route) =>
-    route.fulfill({
-      status: 401,
-      contentType: "application/json",
-      body: JSON.stringify({ detail: "Sesiune invalidă." }),
-    }),
-  );
-  await page.route("**/api/v1/auth/login", async (route) => {
-    loginAttempts += 1;
-    if (loginAttempts <= 4) {
-      const warning =
-        loginAttempts === 4
-          ? "Parolă incorectă. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent."
-          : "Numele de utilizator sau parola sunt incorecte.";
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/me")) {
       await route.fulfill({
         status: 401,
         contentType: "application/json",
-        body: JSON.stringify({ detail: warning }),
-        headers: loginAttempts === 4
-          ? { "X-Login-Warning": "one-attempt-remaining" }
-          : {},
+        body: JSON.stringify({ detail: "Sesiune invalidă." }),
+      });
+      return;
+    }
+    if (path.endsWith("/auth/login")) {
+      loginAttempts += 1;
+      if (loginAttempts <= 4) {
+        const warning =
+          loginAttempts === 4
+            ? "Parolă incorectă. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent."
+            : "Numele de utilizator sau parola sunt incorecte.";
+        await route.fulfill({
+          status: 401,
+          contentType: "application/json",
+          body: JSON.stringify({ detail: warning }),
+          headers: loginAttempts === 4
+            ? { "X-Login-Warning": "one-attempt-remaining" }
+            : {},
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({
+          detail: "Adresa IP a fost blocată permanent. Contactează administratorul.",
+        }),
       });
       return;
     }
     await route.fulfill({
-      status: 403,
+      status: 200,
       contentType: "application/json",
-      body: JSON.stringify({
-        detail: "Adresa IP a fost blocată permanent. Contactează administratorul.",
-      }),
+      body: "[]",
     });
   });
 
@@ -409,14 +419,31 @@ test("banned IP is also redirected when opening the admin workspace directly", a
 test("login displays the one-attempt-remaining warning after the fourth failed attempt", async ({ page }) => {
   const warning =
     "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent.";
-  await page.route("**/api/v1/auth/login", (route) =>
-    route.fulfill({
-      status: 401,
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/me")) {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: "Sesiune invalidă." }),
+      });
+      return;
+    }
+    if (path.endsWith("/auth/login")) {
+      await route.fulfill({
+        status: 401,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: warning }),
+        headers: { "X-Login-Warning": "one-attempt-remaining" },
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ detail: warning }),
-      headers: { "X-Login-Warning": "one-attempt-remaining" },
-    }),
-  );
+      body: "[]",
+    });
+  });
   await page.goto("/admin/login");
   await page.getByLabel("Nume de utilizator").fill("admin-test");
   await page.getByLabel("Parolă").fill("wrong-password");
