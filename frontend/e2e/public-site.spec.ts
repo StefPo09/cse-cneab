@@ -89,7 +89,7 @@ test("theme choice can be changed and persists across page loads", async ({
   await page.emulateMedia({ colorScheme: "light" });
   await expect(page.locator("main")).toHaveCSS(
     "background-color",
-    "rgb(247, 248, 255)",
+    "rgb(255, 255, 255)",
   );
 });
 
