@@ -243,10 +243,7 @@ export default function Home() {
 
       <section id="despre" className="scroll-mt-6 bg-bg-page px-5 py-16 md:py-20">
         <div className="mx-auto max-w-7xl">
-          <SectionHeading
-            eyebrow="Despre consiliu"
-            title="Vocea elevilor, în centrul comunității"
-          />
+          <SectionHeading title="Vocea elevilor, în centrul comunității" />
           <p className="mx-auto mt-5 max-w-3xl text-center text-[15px] leading-8 text-text-secondary">
             Consiliul Școlar al Elevilor de la CNEAB este format din elevi care
             își asumă să reprezinte colegii, să aducă ideile lor în discuție și
@@ -289,9 +286,6 @@ export default function Home() {
       <section className="bg-brand-emerald-soft px-5 py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
-              Idei transformate în acțiuni
-            </p>
             <h2 className="mt-2 font-serif text-2xl font-bold text-brand-navy">
               Vezi ce am construit împreună.
             </h2>
@@ -308,7 +302,6 @@ export default function Home() {
       <section className="relative bg-brand-navy px-5 py-16 text-white md:py-20">
         <div className="relative mx-auto max-w-7xl">
           <SectionHeading
-            eyebrow="Cine suntem"
             title="Viziune · Misiune · Valori · Deviză"
             light
           />
@@ -336,8 +329,7 @@ export default function Home() {
       >
         <div className="mx-auto max-w-7xl">
           <SectionHeading
-            eyebrow="Reprezentanții elevilor"
-            title="Biroul Executiv (BEx)"
+            title="Biroul executiv (BEx)"
           />
           <p className="mx-auto mt-5 max-w-2xl text-center text-[15px] leading-7 text-text-secondary">
             Cunoaște elevii care reprezintă comunitatea școlară și lucrează
@@ -363,9 +355,6 @@ export default function Home() {
       >
         <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div className="pt-2">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
-              Fă-te auzit
-            </p>
             <h2 className="mt-3 font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
               Schimbarea începe cu o idee.
             </h2>
@@ -384,15 +373,12 @@ export default function Home() {
       >
         <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div className="pt-2">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-alert-red">
-              Canal separat de Cutia cu idei
-            </p>
             <h2 className="mt-3 font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
               Ai o sesizare?
             </h2>
             <p className="mt-4 max-w-md text-[15px] leading-7 text-text-secondary">
               Trimite-ne detaliile și datele tale de contact. Administratorul
-              și Biroul Executiv vor putea analiza sesizarea și actualiza
+              și Biroul executiv vor putea analiza sesizarea și actualiza
               stadiul ei.
             </p>
           </div>
@@ -453,25 +439,16 @@ export default function Home() {
 }
 
 function SectionHeading({
-  eyebrow,
   title,
   light = false,
 }: {
-  eyebrow: string;
   title: string;
   light?: boolean;
 }) {
   return (
     <div className="text-center">
-      <p
-        className={`text-xs font-bold uppercase tracking-[0.2em] ${
-          light ? "text-brand-gold" : "text-brand-emerald"
-        }`}
-      >
-        {eyebrow}
-      </p>
       <h2
-        className={`mt-2 font-serif text-3xl font-bold leading-tight sm:text-4xl ${
+        className={`font-serif text-3xl font-bold leading-tight sm:text-4xl ${
           light ? "text-white" : "text-brand-navy"
         }`}
       >
