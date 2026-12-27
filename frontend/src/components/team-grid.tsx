@@ -53,7 +53,7 @@ export function TeamGrid() {
           key={member.id}
           href={`/echipa/${member.id}`}
           aria-label={`Vezi profilul lui ${member.name}`}
-          className="brand-card brand-card-gold bg-bg-surface text-center transition-shadow hover:shadow-lg"
+          className="brand-card brand-card-gold bg-bg-surface text-center transition-shadow hover:shadow-md"
         >
           <div className="relative aspect-[4/5] overflow-hidden border-b border-brand-gold/30 bg-brand-navy-soft">
             {member.photo_url ? (

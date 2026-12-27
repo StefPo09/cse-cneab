@@ -61,9 +61,9 @@ export function PwaInstallPrompt() {
     <button
       type="button"
       onClick={installApp}
-      className="fixed bottom-4 right-4 z-50 rounded-full border border-brand-emerald bg-brand-navy px-5 py-3 text-sm font-semibold text-white shadow-xl transition hover:bg-brand-emerald focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
+      className="fixed bottom-4 right-4 z-50 cursor-pointer rounded-sm border border-brand-emerald bg-brand-navy px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-brand-emerald focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-gold"
     >
-      Instalează aplicația CȘE
+      Instalează aplicația Consiliul Elevilor CNEAB
     </button>
   );
 }

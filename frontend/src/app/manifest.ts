@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Consiliul Școlar al Elevilor CNEAB",
-    short_name: "CȘE CNEAB",
+    name: "Consiliul Elevilor CNEAB",
+    short_name: "Consiliul Elevilor",
     description:
       "Noutăți, evenimente și rezultate ale Consiliului Școlar al Elevilor CNEAB Brașov.",
     start_url: "/",

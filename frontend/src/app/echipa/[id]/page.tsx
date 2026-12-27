@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { MemberProfile } from "@/components/member-profile";
 
 export const metadata: Metadata = {
-  title: "Profil membru | CȘE CNEAB",
+  title: "Profil membru | Consiliul Elevilor CNEAB",
   description:
     "Biografia unui membru al Biroului Executiv al Consiliului Școlar al Elevilor CNEAB.",
 };

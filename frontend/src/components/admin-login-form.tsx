@@ -44,7 +44,7 @@ export function AdminLoginForm() {
         ← Înapoi la site
       </Link>
       <p className="mt-8 text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
-        CȘE CNEAB · acces echipă
+        Consiliul Elevilor CNEAB · acces echipă
       </p>
       <h1 className="mt-2 font-serif text-3xl font-bold text-brand-navy">
         Autentificare

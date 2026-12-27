@@ -6,7 +6,7 @@ import { TeamGrid } from "@/components/team-grid";
 import { TeamPresentationCopy } from "@/components/team-presentation-copy";
 
 export const metadata: Metadata = {
-  title: "Biroul Executiv (BEx) | CȘE CNEAB",
+  title: "Biroul Executiv (BEx) | Consiliul Elevilor CNEAB",
   description:
     "Cunoaște Biroul Executiv al Consiliului Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” Brașov.",
   alternates: { canonical: "/echipa" },
@@ -81,7 +81,7 @@ export default function TeamPage() {
               Colegiul Național Economic „Andrei Bârseanu” · Brașov
             </p>
           </div>
-          <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden bg-brand-navy-soft shadow-[0_16px_48px_rgba(15,39,68,0.25)]">
+          <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden bg-brand-navy-soft shadow-[0_8px_24px_rgba(15,39,68,0.18)]">
             <Image
               src="/bex-logo.png"
               alt="Sigla Biroului Executiv al CȘE CNEAB"
@@ -124,7 +124,7 @@ export default function TeamPage() {
       </section>
 
       <section className="px-5 py-12 md:py-16">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 border-l-4 border-brand-gold bg-bg-surface p-6 shadow-[0_2px_16px_rgba(15,39,68,0.06)] sm:flex-row sm:items-center sm:p-8">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-6 border-l-4 border-brand-gold bg-bg-surface p-6 shadow-[0_2px_10px_rgba(15,39,68,0.05)] sm:flex-row sm:items-center sm:p-8">
           <div>
             <h2 className="font-serif text-2xl font-bold text-brand-navy">
               Ai o idee sau o întrebare pentru BEx?

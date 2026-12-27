@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PublicDocuments } from "@/components/public-documents";
 
 export const metadata: Metadata = {
-  title: "Documente | CȘE CNEAB",
+  title: "Documente | Consiliul Elevilor CNEAB",
   description:
     "Documente și resurse publice ale Consiliului Școlar al Elevilor CNEAB.",
   alternates: { canonical: "/documente" },

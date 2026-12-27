@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PublicPolls } from "@/components/public-polls";
 
 export const metadata: Metadata = {
-  title: "Sondaje | CȘE CNEAB",
+  title: "Sondaje | Consiliul Elevilor CNEAB",
   description:
     "Exprimă-ți opinia în sondajele Consiliului Școlar al Elevilor CNEAB.",
   alternates: { canonical: "/sondaje" },

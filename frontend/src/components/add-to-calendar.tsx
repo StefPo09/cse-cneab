@@ -42,7 +42,7 @@ function createCalendarFile(event: Event): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//CSE CNEAB//Evenimente//RO",
+    "PRODID:-//Consiliul Elevilor CNEAB//Evenimente//RO",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

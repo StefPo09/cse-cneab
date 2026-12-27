@@ -5,7 +5,7 @@ import Link from "next/link";
 import { EventsList } from "@/components/events-list";
 
 export const metadata: Metadata = {
-  title: "Evenimente | CȘE CNEAB",
+  title: "Evenimente | Consiliul Elevilor CNEAB",
   description:
     "Evenimente și activități organizate de Consiliul Școlar al Elevilor CNEAB.",
   alternates: { canonical: "/evenimente" },
