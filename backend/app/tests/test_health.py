@@ -145,11 +145,11 @@ def test_five_failed_attempts_warn_and_expired_window_resets(
     browser = TestClient(app, client=("192.0.2.99", 5000))
     payload = {"username": "admin-test", "password": "wrong-password"}
 
-    for attempt in range(1, 6):
+    for attempt in range(1, 5):
         response = browser.post("/api/v1/auth/login", json=payload)
         assert response.status_code == 401
-        if attempt == 5:
-            assert response.headers["X-Login-Warning"] == "permanent-ip-ban-next-attempt"
+        if attempt == 4:
+            assert response.headers["X-Login-Warning"] == "one-attempt-remaining"
 
     monkeypatch.setattr(
         auth_endpoint,

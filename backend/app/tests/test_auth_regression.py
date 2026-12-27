@@ -134,8 +134,12 @@ def test_successful_login_resets_the_failed_attempt_counter() -> None:
     )
     assert successful_login.status_code == 200
 
-    for attempt in range(1, 6):
+    for attempt in range(1, 5):
         response = browser.post("/api/v1/auth/login", json=invalid_payload)
         assert response.status_code == 401
-        if attempt == 5:
-            assert response.headers["X-Login-Warning"] == "permanent-ip-ban-next-attempt"
+        if attempt == 4:
+            assert response.headers["X-Login-Warning"] == "one-attempt-remaining"
+
+    fifth_failure = browser.post("/api/v1/auth/login", json=invalid_payload)
+    assert fifth_failure.status_code == 403
+    assert "blocată permanent" in fifth_failure.json()["detail"]

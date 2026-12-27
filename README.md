@@ -70,10 +70,11 @@ frontend-ului; loginul și logoutul resping cererile cu o origine neautorizată.
 Dacă numele membrilor se schimbă, actualizează și variabila
 corespunzătoare `BEX_N_NAME`; repornește backend-ul după orice modificare a
 conturilor sau a cheii de sesiune.
-După cinci încercări nereușite de autentificare de la aceeași adresă IP în
-15 minute, pagina de login afișează un avertisment. Următoarea încercare de
-autentificare în aceeași fereastră blochează permanent IP-ul, indiferent de
-contul sau parola trimisă. Blocarea este aplicată tuturor rutelor API și este
+După a patra încercare nereușită de autentificare de la aceeași adresă IP în
+15 minute, pagina de login avertizează că mai există o singură încercare.
+A cincea încercare nereușită blochează imediat și permanent IP-ul, iar
+utilizatorul este redirecționat către pagina dedicată care îi cere să contacteze
+administratorul pentru deblocare. Blocarea este aplicată tuturor rutelor API și este
 salvată în fișierul JSON indicat de `IP_BAN_FILE` (implicit
 `./data/ip_bans.json`, relativ la directorul de lucru al backend-ului).
 Fișierul conține o listă JSON de adrese IP; eliminarea unei adrese din listă o
