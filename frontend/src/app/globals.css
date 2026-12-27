@@ -335,3 +335,30 @@ body {
   --theme-text-secondary: #775968;
   --theme-border-subtle: #f0d8e3;
 }
+
+
+/* Respect the site's existing dark-mode preference on the homepage. */
+:root[data-theme="dark"] .home-pink {
+  --theme-bg-page: #111a22;
+  --theme-bg-surface: #1b2831;
+  --theme-text-primary: #e8edf0;
+  --theme-text-secondary: #afbdc2;
+  --theme-border-subtle: #3b4a52;
+  --theme-brand-navy-soft: #263744;
+  --theme-brand-emerald-soft: #3b2633;
+  --theme-brand-gold-soft: #3b3425;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .home-pink,
+  :root[data-theme="system"] .home-pink {
+    --theme-bg-page: #111a22;
+    --theme-bg-surface: #1b2831;
+    --theme-text-primary: #e8edf0;
+    --theme-text-secondary: #afbdc2;
+    --theme-border-subtle: #3b4a52;
+    --theme-brand-navy-soft: #263744;
+    --theme-brand-emerald-soft: #3b2633;
+    --theme-brand-gold-soft: #3b3425;
+  }
+}
