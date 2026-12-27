@@ -98,7 +98,6 @@ PostgreSQL prin Docker Compose, configurează `POSTGRES_DB`,
 `POSTGRES_USER` și o parolă puternică `POSTGRES_PASSWORD` în
 `backend/.env`; portul bazei de date este publicat doar pe localhost. Nu
 folosi credențiale implicite sau nu publica portul PostgreSQL pe internet.
-de încredere.
 
 Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
 statusul sesizărilor și își pot edita propriul profil: biografie,
