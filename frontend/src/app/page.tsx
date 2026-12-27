@@ -206,7 +206,7 @@ export default function Home() {
           <div
             className="absolute inset-0"
             style={{
-              background: "rgb(112 39 70 / 80%)",
+              background: "rgb(2 3 122 / 80%)",
             }}
           />
         </div>
