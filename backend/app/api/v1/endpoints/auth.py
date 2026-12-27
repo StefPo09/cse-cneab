@@ -1,8 +1,9 @@
+import asyncio
 import hashlib
 import hmac
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import case, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -151,7 +152,6 @@ async def login(
     payload: LoginRequest,
     request: Request,
     response: Response,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ) -> UserResponse:
     validate_request_origin(request)
@@ -194,19 +194,19 @@ async def login(
                     href="/admin#notificari",
                 )
             )
-            if settings.admin_email:
-                background_tasks.add_task(
-                    send_staff_email,
-                    [str(settings.admin_email)],
-                    subject="IMPORTANTĂ: adresă IP blocată permanent — CȘE CNEAB",
-                    message=(
-                        f"Adresa IP {address_text} a fost blocată permanent după "
-                        f"{MAX_LOGIN_FAILURES} încercări nereușite și o nouă încercare "
-                        "în intervalul de 15 minute. Elimină adresa din fișierul "
-                        "ip_bans.json pentru a o debloca."
-                    ),
-                )
         await db.commit()
+        if newly_banned and settings.admin_email:
+            await asyncio.to_thread(
+                send_staff_email,
+                [str(settings.admin_email)],
+                subject="IMPORTANTĂ: adresă IP blocată permanent — CȘE CNEAB",
+                message=(
+                    f"Adresa IP {address_text} a fost blocată permanent după "
+                    f"{MAX_LOGIN_FAILURES} încercări nereușite și o nouă încercare "
+                    "în intervalul de 15 minute. Elimină adresa din fișierul "
+                    "ip_bans.json pentru a o debloca."
+                ),
+            )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Adresa IP a fost blocată permanent. Contactează administratorul.",
