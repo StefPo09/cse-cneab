@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Adresă IP blocată | Consiliul Elevilor CNEAB",
+  title: "Browser blocat | Consiliul Elevilor CNEAB",
   robots: { index: false, follow: false },
 };
 
@@ -23,16 +23,16 @@ export default function IpBlockedPage() {
           id="blocked-heading"
           className="mt-6 font-serif text-3xl font-bold text-brand-navy"
         >
-          Adresă IP blocată
+          Browser blocat
         </h1>
         <p className="mt-4 text-base leading-7 text-text-secondary">
-          Adresa IP de la care încerci să accesezi platforma a fost blocată
+          Profilul acestui browser a fost blocată
           permanent după prea multe încercări nereușite de autentificare.
         </p>
         <p className="mt-3 text-base leading-7 text-text-secondary">
           Pentru a solicita deblocarea, contactează administratorul platformei
           prin canalele oficiale ale Colegiului. Blocarea va rămâne activă până
-          când administratorul elimină adresa din lista de IP-uri blocate.
+          când administratorul elimină înregistrarea browserului din baza de date.
         </p>
         <Link
           href="/"
