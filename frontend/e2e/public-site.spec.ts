@@ -188,6 +188,97 @@ test("admin login reports rejected credentials accessibly", async ({ page }) => 
   );
 });
 
+test("admin panel navigation matches each staff role", async ({ page }) => {
+  const roleCases = [
+    {
+      role: "admin",
+      events: true,
+      presentation: true,
+      siteContent: true,
+      pollsShortcut: false,
+    },
+    {
+      role: "president",
+      events: true,
+      presentation: true,
+      siteContent: false,
+      pollsShortcut: true,
+    },
+    {
+      role: "vice_president",
+      events: false,
+      presentation: false,
+      siteContent: false,
+      pollsShortcut: true,
+    },
+    {
+      role: "secretary",
+      events: true,
+      presentation: false,
+      siteContent: false,
+      pollsShortcut: true,
+    },
+  ] as const;
+
+  for (const roleCase of roleCases) {
+    await page.unrouteAll();
+    await page.route("**/api/v1/**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith("/auth/me")) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            username: `ci-${roleCase.role}`,
+            display_name: "Membru CI",
+            role: roleCase.role,
+            member_id: null,
+          }),
+        });
+        return;
+      }
+      if (path.endsWith("/team-presentation")) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            title: "Consiliul Elevilor",
+            description: "Prezentare de test.",
+            updated_at: "2026-01-01T00:00:00Z",
+          }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: "[]",
+      });
+    });
+
+    await page.goto("/admin");
+    await expect(page.getByRole("heading", { name: "Panoul de administrare" })).toBeVisible();
+
+    const navigation = page.locator("aside nav");
+    await expect(navigation.getByRole("link", { name: "Notificări" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Sesizări" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Cutia cu idei" })).toBeVisible();
+
+    await expect(navigation.getByRole("link", { name: "Evenimente" })).toHaveCount(
+      roleCase.events ? 1 : 0,
+    );
+    await expect(
+      navigation.getByRole("link", { name: "Prezentarea BEx" }),
+    ).toHaveCount(roleCase.presentation ? 1 : 0);
+    await expect(
+      navigation.getByRole("link", { name: "Conținut site" }),
+    ).toHaveCount(roleCase.siteContent ? 1 : 0);
+    await expect(navigation.getByRole("link", { name: "Sondaje" })).toHaveCount(
+      roleCase.pollsShortcut ? 1 : 0,
+    );
+  }
+});
+
 test("login displays the permanent-ban warning after the fifth failed attempt", async ({ page }) => {
   const warning =
     "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a cincea încercare nereușită în 15 minute. Încă o încercare de autentificare în această perioadă va duce la blocarea permanentă a adresei IP.";
