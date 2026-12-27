@@ -82,3 +82,51 @@ def test_post_type_migration_preserves_existing_articles(
         ).fetchone()
 
     assert existing_post == ("Existing news", "news", "Saved excerpt", "Saved content")
+
+
+def test_bex_name_migration_updates_seeded_members(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    database = tmp_path / "bex_names.sqlite3"
+    monkeypatch.setattr(
+        settings,
+        "database_url",
+        f"sqlite+aiosqlite:///{database.as_posix()}",
+    )
+    backend_dir = Path(__file__).resolve().parents[2]
+    alembic_config = Config(str(backend_dir / "alembic.ini"))
+
+    command.upgrade(alembic_config, "7d3a6c1b9e42")
+    with sqlite3.connect(database) as connection:
+        seeded_names = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM team_members ORDER BY display_order"
+            )
+        }
+
+    assert seeded_names == {
+        "Munteanu Iustinian",
+        "Ster Briana",
+        "Hardalau Darius",
+        "Udrea Matei",
+        "Briciu Alessia",
+    }
+
+    command.upgrade(alembic_config, "head")
+    with sqlite3.connect(database) as connection:
+        updated_names = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM team_members ORDER BY display_order"
+            )
+        }
+
+    assert updated_names == {
+        "Munteanu Iustinian",
+        "Ster Briana-Alexandra",
+        "Hărdălău Mihai-Darius",
+        "Udrea Matei",
+        "Briciu Alessia-Gabriela",
+    }
