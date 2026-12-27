@@ -150,6 +150,11 @@ DATABASE_URL=postgresql+asyncpg://cse:cse_password@localhost:5432/cse_cneab
 
 ## Backup și restaurare
 
+Inventarul datelor din formularele de idei/sesizări și deciziile de retenție
+care așteaptă aprobare sunt documentate în
+[`docs/feedback-data-retention.md`](docs/feedback-data-retention.md). Nu este
+activată ștergerea automată a mesajelor.
+
 Din `backend/`, creează o copie verificată a bazei de date:
 
 ```bash
