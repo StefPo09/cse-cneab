@@ -169,7 +169,7 @@ export default function Home() {
         className="brand-photo-hero relative flex min-h-[440px] items-center justify-center bg-brand-navy bg-cover bg-center px-6 py-20 text-center text-white sm:min-h-[520px]"
         aria-labelledby="hero-heading"
       >
-        <div aria-hidden="true" className="absolute inset-0">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
           <Image
             src="https://cneab.ro/wp/wp-content/uploads/2023/09/sediul-principal-1.jpeg"
             alt=""

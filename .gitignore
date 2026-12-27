@@ -8,3 +8,5 @@ __pycache__/
 backend/backups/
 .env
 .env.local
+frontend/playwright-report/
+frontend/test-results/

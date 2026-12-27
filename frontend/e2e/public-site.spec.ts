@@ -1,0 +1,133 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+const transparentGif = Buffer.from(
+  "R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
+  "base64",
+);
+
+async function stubPublicRequests(page: Page) {
+  await page.route("**/api/v1/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: "[]",
+    }),
+  );
+  await page.route("**/_next/image**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/gif", body: transparentGif }),
+  );
+}
+
+test("homepage keeps the idea and complaint forms separate", async ({ page }) => {
+  await stubPublicRequests(page);
+  await page.goto("/");
+
+  await expect(page.locator("#trimite-idee")).toContainText("Cutia cu idei");
+  await expect(
+    page.locator("#trimite-idee").locator('textarea[name="message"]'),
+  ).toHaveAttribute("required", "");
+  await expect(page.locator("#trimite-sesizare")).toContainText("Sesizare");
+  await expect(
+    page.locator("#trimite-sesizare").locator('input[name="name"]'),
+  ).toHaveAttribute("required", "");
+  await expect(
+    page.getByRole("link", { name: /Trimite o sesizare/ }).first(),
+  ).toHaveAttribute("href", "#trimite-sesizare");
+});
+
+test("mobile menu opens and exposes public navigation", async ({ page }) => {
+  await stubPublicRequests(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+
+  const menu = page.locator("details");
+  const mobileNavigation = page.getByRole("navigation", {
+    name: "Navigare mobilă",
+  });
+  await expect(mobileNavigation).not.toBeVisible();
+  await menu.locator("summary").click();
+  await expect(mobileNavigation).toBeVisible();
+  await expect(
+    mobileNavigation.getByRole("link", { name: "Evenimente" }),
+  ).toHaveAttribute("href", "/evenimente");
+});
+
+test("public pages and PWA resources are served", async ({ page, request }) => {
+  await stubPublicRequests(page);
+
+  for (const path of [
+    "/noutati",
+    "/rezultate",
+    "/evenimente",
+    "/echipa",
+    "/sondaje",
+    "/documente",
+    "/admin/login",
+    "/manifest.webmanifest",
+    "/robots.txt",
+    "/sw.js",
+    "/offline.html",
+    "/icon-192.png",
+    "/icon-512.png",
+  ]) {
+    const response = await request.get(path);
+    expect(response.ok(), `${path} should be available`).toBeTruthy();
+  }
+
+  const manifestResponse = await request.get("/manifest.webmanifest");
+  const manifest = await manifestResponse.json();
+  expect(manifest.display).toBe("standalone");
+  expect(manifest.icons).toHaveLength(2);
+});
+
+test("admin login reports rejected credentials accessibly", async ({ page }) => {
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "Autentificare respinsă pentru test." }),
+    }),
+  );
+  await page.goto("/admin/login");
+
+  await page.getByLabel("Nume de utilizator").fill("invalid-user");
+  await page.getByLabel("Parolă").fill("wrong-password");
+  await page.getByRole("button", { name: "Intră în panou" }).click();
+  await expect(page.locator('p[role="alert"]')).toHaveText(
+    "Autentificare respinsă pentru test.",
+  );
+});
+
+test("keyboard navigation shows a visible focus indicator", async ({ page }) => {
+  await stubPublicRequests(page);
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+
+  const outlineWidth = await page.evaluate(() => {
+    const activeElement = document.activeElement;
+    return activeElement instanceof HTMLElement
+      ? Number.parseFloat(getComputedStyle(activeElement).outlineWidth)
+      : 0;
+  });
+  expect(outlineWidth).toBeGreaterThanOrEqual(2);
+});
+
+test("reduced-motion preference suppresses site transitions", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await stubPublicRequests(page);
+  await page.goto("/");
+
+  const longestTransition = await page
+    .locator("#trimite-idee button")
+    .evaluate((button) => {
+      const durations = getComputedStyle(button).transitionDuration
+        .split(",")
+        .map((duration) => {
+          const value = Number.parseFloat(duration);
+          return duration.trim().endsWith("ms") ? value : value * 1000;
+        });
+      return Math.max(...durations);
+    });
+  expect(longestTransition).toBeLessThanOrEqual(1);
+});

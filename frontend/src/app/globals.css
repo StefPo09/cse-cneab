@@ -71,6 +71,25 @@ body {
   transform: scaleX(1);
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-bg-surface) !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-brand-navy) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .site-header {
   border-bottom: 3px solid var(--color-brand-gold);
   background: linear-gradient(

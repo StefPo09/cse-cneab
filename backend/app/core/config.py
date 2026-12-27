@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     backup_dir: Path = Path("./backups")
     backup_retention_days: int = Field(default=30, ge=1, le=3650)
     restore_database_url: str | None = None
+    backup_drill_database_url: str | None = None
     cors_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",
