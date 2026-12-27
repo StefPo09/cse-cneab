@@ -127,7 +127,10 @@ async def _active_failed_attempts(
     attempt = await db.get(LoginAttempt, client_hash)
     if attempt is None:
         return 0
-    if attempt.window_started_at <= now - LOGIN_FAILURE_WINDOW:
+    window_started_at = attempt.window_started_at
+    if window_started_at.tzinfo is None:
+        window_started_at = window_started_at.replace(tzinfo=timezone.utc)
+    if window_started_at <= now - LOGIN_FAILURE_WINDOW:
         await db.delete(attempt)
         await db.commit()
         return 0
