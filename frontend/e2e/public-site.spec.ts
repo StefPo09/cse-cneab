@@ -188,6 +188,29 @@ test("admin login reports rejected credentials accessibly", async ({ page }) => 
   );
 });
 
+test("login displays the permanent-ban warning after the fifth failed attempt", async ({ page }) => {
+  const warning =
+    "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a cincea încercare nereușită în 15 minute. Încă o încercare de autentificare în această perioadă va duce la blocarea permanentă a adresei IP.";
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: warning }),
+      headers: { "X-Login-Warning": "permanent-ip-ban-next-attempt" },
+    }),
+  );
+  await page.goto("/admin/login");
+  await page.getByLabel("Nume de utilizator").fill("admin-test");
+  await page.getByLabel("Parolă").fill("wrong-password");
+  await page.getByRole("button", { name: "Intră în panou" }).click();
+  await expect(page.locator('p[role="alert"]')).toContainText(
+    "a cincea încercare nereușită în 15 minute",
+  );
+  await expect(page.locator('p[role="alert"]')).toContainText(
+    "blocarea permanentă a adresei IP",
+  );
+});
+
 test("keyboard navigation shows a visible focus indicator", async ({ page }) => {
   await stubPublicRequests(page);
   await page.goto("/");
