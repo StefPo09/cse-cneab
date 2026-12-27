@@ -43,8 +43,26 @@ test("theme choice can be changed and persists across page loads", async ({
   await stubPublicRequests(page);
   await page.goto("/");
 
-  const selector = page.getByLabel("Temă de afișare");
-  await selector.selectOption("dark");
+  const selector = page.getByRole("button", {
+    name: "Temă de afișare: Sistem",
+  });
+  await selector.click();
+  const themeOptions = page.getByRole("menu", { name: "Alege tema" });
+  const systemOption = themeOptions.getByRole("menuitemradio", {
+    name: "Sistem",
+  });
+  await expect(themeOptions).toBeVisible();
+  await expect(systemOption).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    themeOptions.getByRole("menuitemradio", { name: "Luminoasă" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(themeOptions).not.toBeVisible();
+  await expect(selector).toBeFocused();
+
+  await selector.click();
+  await themeOptions.getByRole("menuitemradio", { name: "Întunecată" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("main")).toHaveCSS(
     "background-color",
@@ -52,9 +70,16 @@ test("theme choice can be changed and persists across page loads", async ({
   );
 
   await page.reload();
-  await expect(page.getByLabel("Temă de afișare")).toHaveValue("dark");
+  const darkThemeSelector = page.getByRole("button", {
+    name: "Temă de afișare: Întunecată",
+  });
+  await expect(darkThemeSelector).toBeVisible();
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.getByLabel("Temă de afișare").selectOption("system");
+  await darkThemeSelector.click();
+  await page
+    .getByRole("menu", { name: "Alege tema" })
+    .getByRole("menuitemradio", { name: "Sistem" })
+    .click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "system");
   await expect(page.locator("main")).toHaveCSS(
     "background-color",
