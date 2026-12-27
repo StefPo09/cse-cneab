@@ -320,45 +320,62 @@ body {
 }
 
 
-/* Homepage-only pink identity. Scoped to .home-pink so every other route
-   keeps the existing institutional navy / emerald theme. */
-.home-pink {
+
+
+/* CSE branding preview — intentionally scoped to the homepage only. */
+.home-cse-brand {
   --theme-brand-navy: #02037A;
   --theme-brand-emerald: #02037A;
-  --theme-brand-gold: #d99a36;
-  --theme-brand-navy-soft: #e8eaff;
-  --theme-brand-emerald-soft: #eceeff;
-  --theme-brand-gold-soft: #fff4dc;
-  --theme-bg-page: #f7f8ff;
-  --theme-bg-surface: #ffffff;
-  --theme-text-primary: #17183d;
-  --theme-text-secondary: #555a80;
-  --theme-border-subtle: #dfe2f5;
+  --theme-brand-gold: #FFCC00;
+  --theme-brand-navy-soft: #EEF0FF;
+  --theme-brand-emerald-soft: #EEF0FF;
+  --theme-brand-gold-soft: #FFF8D6;
+  --theme-bg-page: #FFFFFF;
+  --theme-bg-surface: #FFFFFF;
+  --theme-text-primary: #02037A;
+  --theme-text-secondary: #33356F;
+  --theme-border-subtle: #D9DBF2;
+  font-family: var(--font-montserrat), sans-serif;
+}
+.home-cse-brand .brand-card {
+  border-color: #D9DBF2;
+  border-top-color: #02037A;
+  box-shadow: 0 2px 12px rgb(2 3 122 / 7%);
+}
+.home-cse-brand .brand-card-gold { border-top-color: #FFCC00; }
+.home-cse-brand .brand-heading-rule { background: #FFCC00; }
+.home-cse-brand .site-header,
+.home-cse-brand .brand-photo-hero { border-color: #FFCC00; }
+.home-cse-brand .site-footer {
+  border-color: #FFCC00;
+  background: #02037A;
 }
 
 
-/* Respect the site's existing dark-mode preference on the homepage. */
-:root[data-theme="dark"] .home-pink {
+/* Keep the user's explicit dark-mode choice functional on the homepage. */
+:root[data-theme="dark"] .home-cse-brand {
   --theme-bg-page: #111a22;
   --theme-bg-surface: #1b2831;
   --theme-text-primary: #e8edf0;
-  --theme-text-secondary: #afbdc2;
-  --theme-border-subtle: #3b4a52;
-  --theme-brand-navy-soft: #263744;
-  --theme-brand-emerald-soft: #3b2633;
+  --theme-text-secondary: #c4cce5;
+  --theme-border-subtle: #3b466b;
+  --theme-brand-navy-soft: #252957;
+  --theme-brand-emerald-soft: #252957;
   --theme-brand-gold-soft: #3b3425;
 }
 
+
+/* Follow the system color scheme when the user selects "system". */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .home-pink,
-  :root[data-theme="system"] .home-pink {
+  :root:not([data-theme]) .home-cse-brand,
+  :root[data-theme="system"] .home-cse-brand {
     --theme-bg-page: #111a22;
     --theme-bg-surface: #1b2831;
     --theme-text-primary: #e8edf0;
-    --theme-text-secondary: #afbdc2;
-    --theme-border-subtle: #3b4a52;
-    --theme-brand-navy-soft: #263744;
-    --theme-brand-emerald-soft: #3b2633;
+    --theme-text-secondary: #c4cce5;
+    --theme-border-subtle: #3b466b;
+    --theme-brand-navy-soft: #252957;
+    --theme-brand-emerald-soft: #252957;
     --theme-brand-gold-soft: #3b3425;
   }
 }
