@@ -10,7 +10,7 @@ class PostCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     slug: str = Field(min_length=1, max_length=220, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     excerpt: str | None = Field(default=None, max_length=500)
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=50000)
     post_type: PostType = "news"
     status: str = Field(default="draft", pattern=r"^(draft|published|archived)$")
     cover_image_url: str | None = Field(default=None, max_length=500)
