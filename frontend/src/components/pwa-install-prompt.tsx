@@ -2,24 +2,39 @@
 
 import { useEffect, useState } from "react";
 
+import { getCurrentUser } from "@/lib/api";
+
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
 };
 
+const INSTALLABLE_ROLES = new Set([
+  "admin",
+  "president",
+  "vice_president",
+  "secretary",
+]);
+
 export function PwaInstallPrompt() {
   const [installPrompt, setInstallPrompt] =
     useState<InstallPromptEvent | null>(null);
+  const [authorized, setAuthorized] = useState(false);
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js")
-        .catch((error: unknown) =>
-          console.error("Nu am putut înregistra service worker-ul PWA.", error),
-        );
-    }
+    let active = true;
+
+    const refreshAuthorization = async () => {
+      try {
+        const user = await getCurrentUser();
+        if (active) setAuthorized(INSTALLABLE_ROLES.has(user.role));
+      } catch {
+        if (active) setAuthorized(false);
+      }
+    };
+
+    void refreshAuthorization();
 
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
@@ -29,17 +44,40 @@ export function PwaInstallPrompt() {
       setInstalled(true);
       setInstallPrompt(null);
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void refreshAuthorization();
+      }
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/sw.js")
+        .catch((error: unknown) =>
+          console.error("Nu am putut înregistra service worker-ul PWA.", error),
+        );
+    }
 
     window.addEventListener("beforeinstallprompt", handleInstallPrompt);
     window.addEventListener("appinstalled", handleInstalled);
+    window.addEventListener("focus", refreshAuthorization);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    const authCheck = window.setInterval(() => {
+      void refreshAuthorization();
+    }, 30_000);
+
     return () => {
+      active = false;
+      window.clearInterval(authCheck);
       window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
       window.removeEventListener("appinstalled", handleInstalled);
+      window.removeEventListener("focus", refreshAuthorization);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, []);
 
   async function installApp() {
-    if (!installPrompt) {
+    if (!installPrompt || !authorized) {
       return;
     }
 
@@ -53,7 +91,7 @@ export function PwaInstallPrompt() {
     }
   }
 
-  if (!installPrompt || installed) {
+  if (!authorized || !installPrompt || installed) {
     return null;
   }
 
