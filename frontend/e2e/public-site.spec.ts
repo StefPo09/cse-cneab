@@ -319,7 +319,7 @@ test("fifth failed-window login attempt redirects immediately to the block notic
     if (loginAttempts <= 4) {
       const warning =
         loginAttempts === 4
-          ? "Parolă incorectă. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent."
+          ? "Parolă incorectă. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca acest browser să fie blocat permanent."
           : "Numele de utilizator sau parola sunt incorecte.";
       await route.fulfill({
         status: 401,
@@ -335,7 +335,7 @@ test("fifth failed-window login attempt redirects immediately to the block notic
       status: 403,
       contentType: "application/json",
       body: JSON.stringify({
-        detail: "Adresa IP a fost blocată permanent. Contactează administratorul.",
+        detail: "Acest browser a fost blocat permanent după cinci încercări nereușite. Contactează administratorul.",
       }),
     });
   });
@@ -360,7 +360,7 @@ test("fifth failed-window login attempt redirects immediately to the block notic
   await expect.poll(() => loginAttempts).toBe(5);
   await expect(page).toHaveURL("/ip-blocat");
   await expect(
-    page.getByRole("heading", { name: "Adresă IP blocată" }),
+    page.getByRole("heading", { name: "Browser blocat" }),
   ).toBeVisible();
   await expect(page.getByText(/contactează administratorul platformei/i)).toBeVisible();
 });
@@ -371,7 +371,7 @@ test("banned IP is redirected from the authentication page to the block notice",
       status: 403,
       contentType: "application/json",
       body: JSON.stringify({
-        detail: "Adresa IP este blocată permanent. Contactează administratorul.",
+        detail: "Acest browser a fost blocat permanent după cinci încercări nereușite. Contactează administratorul.",
       }),
     }),
   );
@@ -379,7 +379,7 @@ test("banned IP is redirected from the authentication page to the block notice",
   await page.goto("/admin/login");
   await expect(page).toHaveURL("/ip-blocat");
   await expect(
-    page.getByRole("heading", { name: "Adresă IP blocată" }),
+    page.getByRole("heading", { name: "Browser blocat" }),
   ).toBeVisible();
   await expect(page.getByText(/contactează administratorul platformei/i)).toBeVisible();
   await expect(
@@ -393,7 +393,7 @@ test("banned IP is also redirected when opening the admin workspace directly", a
       status: 403,
       contentType: "application/json",
       body: JSON.stringify({
-        detail: "Adresa IP este blocată permanent. Contactează administratorul.",
+        detail: "Acest browser a fost blocat permanent după cinci încercări nereușite. Contactează administratorul.",
       }),
     }),
   );
@@ -401,13 +401,13 @@ test("banned IP is also redirected when opening the admin workspace directly", a
   await page.goto("/admin");
   await expect(page).toHaveURL("/ip-blocat");
   await expect(
-    page.getByRole("heading", { name: "Adresă IP blocată" }),
+    page.getByRole("heading", { name: "Browser blocat" }),
   ).toBeVisible();
 });
 
 test("login displays the one-attempt-remaining warning after the fourth failed attempt", async ({ page }) => {
   const warning =
-    "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca adresa IP să fie blocată permanent.";
+    "Numele de utilizator sau parola sunt incorecte. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca acest browser să fie blocat permanent.";
   await page.route("**/api/v1/auth/me", (route) =>
     route.fulfill({
       status: 401,
