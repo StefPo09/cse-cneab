@@ -47,7 +47,7 @@ const principles = [
 
 export default function Home() {
   return (
-    <main id="top" className="overflow-hidden bg-bg-page text-text-primary">
+    <main id="top" className="home-pink overflow-hidden bg-bg-page text-text-primary">
       <header className="site-header">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8 xl:flex-nowrap">
           <a
@@ -206,7 +206,7 @@ export default function Home() {
           <div
             className="absolute inset-0"
             style={{
-              background: "rgb(15 39 68 / 78%)",
+              background: "rgb(112 39 70 / 80%)",
             }}
           />
         </div>
