@@ -258,6 +258,20 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
 
     await page.goto("/admin");
     await expect(page.getByRole("heading", { name: "Panoul de administrare" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    const panelPalette = await page.locator("html").evaluate((root) => {
+      const styles = getComputedStyle(root);
+      return {
+        page: styles.getPropertyValue("--theme-bg-page").trim(),
+        navy: styles.getPropertyValue("--theme-brand-navy").trim(),
+        gold: styles.getPropertyValue("--theme-brand-gold").trim(),
+      };
+    });
+    expect(panelPalette).toEqual({
+      page: "#FFFFFF",
+      navy: "#02037A",
+      gold: "#FFCC00",
+    });
 
     const navigation = page.locator("aside nav");
     await expect(navigation.getByRole("link", { name: "Notificări" })).toBeVisible();
