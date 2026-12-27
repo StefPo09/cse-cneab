@@ -323,17 +323,17 @@ body {
 /* Homepage-only pink identity. Scoped to .home-pink so every other route
    keeps the existing institutional navy / emerald theme. */
 .home-pink {
-  --theme-brand-navy: #702746;
-  --theme-brand-emerald: #c23a72;
+  --theme-brand-navy: #02037A;
+  --theme-brand-emerald: #02037A;
   --theme-brand-gold: #d99a36;
-  --theme-brand-navy-soft: #f7e5ed;
-  --theme-brand-emerald-soft: #fce7f0;
+  --theme-brand-navy-soft: #e8eaff;
+  --theme-brand-emerald-soft: #eceeff;
   --theme-brand-gold-soft: #fff4dc;
-  --theme-bg-page: #fff7fa;
+  --theme-bg-page: #f7f8ff;
   --theme-bg-surface: #ffffff;
-  --theme-text-primary: #38202c;
-  --theme-text-secondary: #775968;
-  --theme-border-subtle: #f0d8e3;
+  --theme-text-primary: #17183d;
+  --theme-text-secondary: #555a80;
+  --theme-border-subtle: #dfe2f5;
 }
 
 
