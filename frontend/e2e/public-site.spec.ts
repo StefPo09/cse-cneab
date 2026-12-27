@@ -332,7 +332,7 @@ test("sixth failed-window login attempt redirects the banned visitor home", asyn
       status: 403,
       contentType: "application/json",
       body: JSON.stringify({
-        detail: "Adresa IP este blocată permanent. Contactează administratorul.",
+        detail: "Adresa IP a fost blocată permanent. Contactează administratorul.",
       }),
     });
   });
