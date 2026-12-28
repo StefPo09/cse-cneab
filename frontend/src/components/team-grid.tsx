@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 
-import { getActiveTeamMembers } from "@/lib/api";
+import { getActiveTeamMembers, type TeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
 import { TeamCardSkeletons } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
 import { ContentImage } from "@/components/content-image";
 
-export function TeamGrid() {
-  const { data: members, status, refresh } = useResource(getActiveTeamMembers);
+export function TeamGrid({ initialMembers }: { initialMembers: TeamMember[] | null }) {
+  const { data: members, status, refresh } = useResource(
+    getActiveTeamMembers,
+    undefined,
+    initialMembers,
+  );
 
   if (!members) {
     return status === "error" ? (
