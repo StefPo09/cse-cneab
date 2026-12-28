@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewsHeader } from "@/components/news-header";
-import { ResultsArchive } from "@/components/results-archive";
+import { ServerResultsArchive } from "@/components/server/public-content";
 
 export const metadata: Metadata = {
   title: "Ce am făcut | Consiliul Elevilor CNEAB",
@@ -30,7 +30,7 @@ export default function ResultsPage() {
         </div>
       </section>
       <section className="mx-auto max-w-7xl px-5 py-12 md:py-16">
-        <ResultsArchive />
+        <ServerResultsArchive />
         <div className="mt-10 text-center">
           <Link
             href="/#trimite-idee"

@@ -1,4 +1,5 @@
 import type { Post } from "@/lib/api";
+import { formatDate, wallTime } from "@/lib/dates";
 
 export const CATEGORY_LABELS: Record<Post["category"], string> = {
   general: "General",
@@ -25,18 +26,10 @@ export function isPinned(post: Post): boolean {
   return Boolean(post.is_pinned) && !post.is_expired;
 }
 
-export function formatPostDate(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
 /** The day of the last text change, if it is later than the publication day. */
 export function updatedDate(post: Post): string | null {
   const published = post.published_at ?? post.created_at;
   const updated = post.content_updated_at;
-  if (!updated || new Date(updated) <= new Date(published)) return null;
-  return formatPostDate(updated) === formatPostDate(published) ? null : updated;
+  if (!updated || wallTime(updated) <= wallTime(published)) return null;
+  return formatDate(updated) === formatDate(published) ? null : updated;
 }

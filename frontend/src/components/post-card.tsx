@@ -2,9 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { Post } from "@/lib/api";
-import { formatPostDate, updatedDate } from "@/lib/posts";
+import { formatDate } from "@/lib/dates";
+import { updatedDate } from "@/lib/posts";
 import { PostLabels, PostTags } from "@/components/post-labels";
-
 
 export function PostCard({
   post,
@@ -52,12 +52,12 @@ export function PostCard({
             dateTime={post.published_at ?? post.created_at}
             className="text-xs font-medium text-brand-emerald"
           >
-            {formatPostDate(post.published_at ?? post.created_at)}
+            {formatDate(post.published_at ?? post.created_at)}
           </time>
           {updated && (
             <span className="text-xs text-text-secondary">
               {" "}
-              · actualizat la <time dateTime={updated}>{formatPostDate(updated)}</time>
+              · actualizat la <time dateTime={updated}>{formatDate(updated)}</time>
             </span>
           )}
           <Heading className="mt-2 font-serif text-xl font-semibold leading-snug text-brand-navy group-hover:text-brand-emerald">

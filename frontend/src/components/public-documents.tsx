@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
 import { getPublicDocuments, type AdminDocument } from "@/lib/api";
+import { formatDate } from "@/lib/dates";
 import { normalizeSearchText } from "@/lib/search";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
@@ -18,14 +19,6 @@ function safeFileUrl(value: string) {
   }
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
 function previewType(document: AdminDocument): "image" | "pdf" | null {
   if (!safeFileUrl(document.file_url)) {
     return null;
@@ -38,8 +31,16 @@ function previewType(document: AdminDocument): "image" | "pdf" | null {
   return /\.pdf(?:$|[?#])/.test(path) ? "pdf" : null;
 }
 
-export function PublicDocuments() {
-  const { data: documents, status, refresh } = useResource(getPublicDocuments);
+export function PublicDocuments({
+  initialDocuments,
+}: {
+  initialDocuments: AdminDocument[] | null;
+}) {
+  const { data: documents, status, refresh } = useResource(
+    getPublicDocuments,
+    undefined,
+    initialDocuments,
+  );
   const [category, setCategory] = useState("Toate");
   const [search, setSearch] = useState("");
   const [previewId, setPreviewId] = useState<number | null>(null);

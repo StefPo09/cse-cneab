@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { SSR_URL, STUB_URL } from "./support/servers";
+
 const base = {
   excerpt: "Rezumat de test.",
   content: "Conținut de test.",
@@ -213,4 +215,13 @@ test("announcements: the article page shows the states and dates of a notice", a
     "content",
     "2026-02-03T10:00:00Z",
   );
+});
+
+test("announcements: the server renders the homepage without expired posts", async ({ request }) => {
+  await request.get(`${SSR_URL}/`);
+
+  const log: { path: string }[] = await (await request.get(`${STUB_URL}/__requests`)).json();
+  const news = log.map((entry) => entry.path).filter((path) => path.includes("type=news") && path.includes("limit=3"));
+  expect(news.length).toBeGreaterThan(0);
+  expect(news.filter((path) => !path.includes("active=true"))).toEqual([]);
 });

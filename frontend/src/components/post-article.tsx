@@ -3,7 +3,8 @@ import Link from "next/link";
 
 import { ShareActions } from "@/components/share-actions";
 import type { Post } from "@/lib/api";
-import { formatPostDate, updatedDate } from "@/lib/posts";
+import { formatDate } from "@/lib/dates";
+import { updatedDate } from "@/lib/posts";
 import { PostLabels, PostTags } from "@/components/post-labels";
 
 export function PostArticle({
@@ -48,11 +49,11 @@ export function PostArticle({
           </h1>
           <PostLabels post={post} className="mt-4" />
           <p className="mt-5 text-sm text-text-secondary">
-            <time dateTime={publishedAt}>Publicat la {formatPostDate(publishedAt)}</time>
+            <time dateTime={publishedAt}>Publicat la {formatDate(publishedAt)}</time>
             {updated && (
               <>
                 {" "}
-                · <time dateTime={updated}>Actualizat la {formatPostDate(updated)}</time>
+                · <time dateTime={updated}>Actualizat la {formatDate(updated)}</time>
               </>
             )}
           </p>
