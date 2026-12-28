@@ -1,3 +1,4 @@
+import { PUBLIC_PATHS, publicPath } from "@/lib/public-paths";
 import { createPasskey, getPasskey } from "@/lib/webauthn";
 
 export const ROLE_LABELS = {
@@ -774,13 +775,9 @@ async function getPublicItems<T>(
 
 async function getPage<P extends Page<unknown>>(
   path: string,
-  params: Record<string, string | number | null | undefined>,
+  params: Record<string, string | number | null | undefined> = {},
 ): Promise<P | null> {
-  const query = new URLSearchParams();
-  for (const [name, value] of Object.entries(params)) {
-    if (value) query.set(name, String(value));
-  }
-  const page = await getPublicItem<P>(`/api/v1${path}?${query}`);
+  const page = await getPublicItem<P>(publicPath(path, params));
   return page && Array.isArray(page.items) ? page : null;
 }
 
@@ -813,28 +810,22 @@ export function getDocumentsPage(
   return getPage("/documents/feed", { q: search, category, cursor });
 }
 
-/** How many news and events the homepage shows. */
-const HOMEPAGE_ITEMS = 3;
-
 export async function getLatestPosts(): Promise<PostSummary[] | null> {
-  const page = await getPage<Page<PostSummary>>("/posts/feed", {
-    type: "news",
-    limit: HOMEPAGE_ITEMS,
-  });
-  return page && page.items;
+  const page = await getPublicItem<Page<PostSummary>>(PUBLIC_PATHS.latestNews);
+  return page && Array.isArray(page.items) ? page.items : null;
 }
 
 export async function getUpcomingEvents(): Promise<EventSummary[] | null> {
-  const page = await getEventsPage({ when: "upcoming", limit: HOMEPAGE_ITEMS });
-  return page && page.items;
+  const page = await getPublicItem<Page<EventSummary>>(PUBLIC_PATHS.latestEvents);
+  return page && Array.isArray(page.items) ? page.items : null;
 }
 
 export function getActiveTeamMembers(): Promise<TeamMember[] | null> {
-  return getPublicItems<TeamMember>("/api/v1/team-members?active_only=true&limit=12");
+  return getPublicItems<TeamMember>(PUBLIC_PATHS.team);
 }
 
 export function getTeamMember(memberId: number): Promise<TeamMember | null> {
-  return getPublicItem<TeamMember>(`/api/v1/team-members/${memberId}`);
+  return getPublicItem<TeamMember>(PUBLIC_PATHS.teamMember(memberId));
 }
 
 async function getPublicItem<T>(path: string): Promise<T | null> {

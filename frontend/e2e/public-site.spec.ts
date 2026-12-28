@@ -13,7 +13,7 @@ async function stubPublicRequests(page: Page) {
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: route.request().url().includes("/feed?") ? JSON.stringify(feedPage()) : "[]",
+      body: route.request().url().includes("/feed") ? JSON.stringify(feedPage()) : "[]",
     }),
   );
   await page.route("**/_next/image**", (route) =>

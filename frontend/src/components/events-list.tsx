@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 
 import { EventsCalendar } from "@/components/events-calendar";
-import { getEventsPage, type EventSummary } from "@/lib/api";
+import { getEventsPage, type EventSummary, type Page } from "@/lib/api";
+import { formatDate, wallTime } from "@/lib/dates";
 import { useFeed, type Feed } from "@/lib/use-feed";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
@@ -14,17 +15,9 @@ import { EventCardSkeletons } from "@/components/skeleton";
 type EventFilter = "all" | "upcoming" | "past";
 type EventView = "list" | "calendar";
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
 function EventCard({ event, isPast = false }: { event: EventSummary; isPast?: boolean }) {
-  const startsAt = new Date(event.starts_at);
-  const endsAt = event.ends_at ? new Date(event.ends_at) : null;
+  const startsAt = wallTime(event.starts_at);
+  const endsAt = event.ends_at ? wallTime(event.ends_at) : null;
 
   return (
     <article
@@ -37,18 +30,18 @@ function EventCard({ event, isPast = false }: { event: EventSummary; isPast?: bo
         className="flex min-h-20 flex-row items-center gap-3 bg-brand-navy px-4 py-3 text-white sm:flex-col sm:justify-center sm:gap-0 sm:px-3"
       >
         <span className="font-serif text-3xl font-bold leading-none">
-          {startsAt.getDate()}
+          {startsAt.getUTCDate()}
         </span>
         <span className="text-sm font-semibold uppercase text-brand-gold">
-          {new Intl.DateTimeFormat("ro-RO", { month: "short" }).format(startsAt)}
+          {formatDate(event.starts_at, { month: "short" })}
         </span>
-        <span className="text-xs text-white/75">{startsAt.getFullYear()}</span>
+        <span className="text-xs text-white/75">{startsAt.getUTCFullYear()}</span>
       </time>
 
       <div className="min-w-0">
         <p className="text-sm font-semibold text-brand-emerald">
-          {endsAt && endsAt.toDateString() !== startsAt.toDateString()
-            ? `${formatDate(event.starts_at)} – ${formatDate(endsAt.toISOString())}`
+          {event.ends_at && endsAt && endsAt.toISOString().slice(0, 10) !== startsAt.toISOString().slice(0, 10)
+            ? `${formatDate(event.starts_at)} – ${formatDate(event.ends_at)}`
             : formatDate(event.starts_at)}
           {event.location ? ` · ${event.location}` : ""}
         </p>
@@ -101,7 +94,7 @@ async function loadMonth(month: string) {
 }
 
 function isOver(event: EventSummary, now: number): boolean {
-  return new Date(event.ends_at ?? event.starts_at).getTime() < now;
+  return wallTime(event.ends_at ?? event.starts_at).getTime() < wallTime(now).getTime();
 }
 
 function MonthCalendar({
@@ -185,9 +178,21 @@ function EventSection({
   );
 }
 
-export function EventsList() {
-  const upcoming = useFeed(loadUpcoming);
-  const past = useFeed(loadPast);
+/** Read only when the calendar is opened, so never while prerendering. */
+function currentMonth(): Date {
+  const today = wallTime(Date.now());
+  return new Date(today.getUTCFullYear(), today.getUTCMonth(), 1);
+}
+
+export function EventsList({
+  initialUpcoming,
+  initialPast,
+}: {
+  initialUpcoming: Page<EventSummary> | null;
+  initialPast: Page<EventSummary> | null;
+}) {
+  const upcoming = useFeed(loadUpcoming, initialUpcoming);
+  const past = useFeed(loadPast, initialPast);
   const [filter, setFilter] = useState<EventFilter>("all");
   const [view, setView] = useState<EventView>("list");
   const [chosenMonth, setCalendarMonth] = useState<Date | null>(null);
@@ -213,11 +218,6 @@ export function EventsList() {
       </p>
     );
   }
-
-  // Read only once the events are here, so never while prerendering.
-  const today = new Date();
-  const calendarMonth =
-    chosenMonth ?? new Date(today.getFullYear(), today.getMonth(), 1);
 
   return (
     <div className="motion-fade space-y-8">
@@ -280,7 +280,7 @@ export function EventsList() {
       {view === "calendar" ? (
         <MonthCalendar
           filter={filter}
-          month={calendarMonth}
+          month={chosenMonth ?? currentMonth()}
           onMonthChange={setCalendarMonth}
         />
       ) : (

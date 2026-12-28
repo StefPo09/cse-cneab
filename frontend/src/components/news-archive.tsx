@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 
-import { getNewsPage } from "@/lib/api";
+import { getNewsPage, type Page, type PostSummary } from "@/lib/api";
 import { PostCard } from "@/components/post-card";
 import { useDebounced } from "@/lib/use-debounced";
 import { useFeed } from "@/lib/use-feed";
@@ -10,11 +10,11 @@ import { LoadError } from "@/components/load-error";
 import { LoadMore } from "@/components/load-more";
 import { PostCardSkeletons } from "@/components/skeleton";
 
-export function NewsArchive() {
+export function NewsArchive({ initialPage }: { initialPage: Page<PostSummary> | null }) {
   const [search, setSearch] = useState("");
   const query = useDebounced(search.trim());
   const load = useCallback((cursor: string | null) => getNewsPage(query, cursor), [query]);
-  const feed = useFeed(load);
+  const feed = useFeed(load, initialPage);
   const posts = feed.items;
 
   const unavailable = (

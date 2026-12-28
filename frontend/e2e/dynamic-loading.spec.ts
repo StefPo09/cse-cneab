@@ -84,6 +84,13 @@ function gate() {
   return { opened, release };
 }
 
+/**
+ * Waits until the server's skeleton has been replaced by the component's own;
+ * measuring the one about to be removed gives nothing.
+ */
+const streamed = (page: Page) =>
+  expect(page.locator('template[id^="B:"]')).toHaveCount(0);
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/_next/image**", (route) => route.abort());
 });
@@ -193,6 +200,7 @@ for (const motion of ["no-preference", "reduce"] as const) {
       return route.fulfill(json(feedPage()));
     });
     await page.goto("/noutati");
+    await streamed(page);
 
     const shimmer = await page
       .locator(".skeleton")
@@ -213,6 +221,7 @@ test("loading: the news skeleton has the shape of the loaded cards", async ({ pa
     );
   });
   await page.goto("/noutati");
+  await streamed(page);
 
   const skeletonImage = page.locator(".brand-card .skeleton.aspect-video").first();
   const placeholder = await skeletonImage.boundingBox();

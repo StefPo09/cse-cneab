@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { getDocumentsPage, type AdminDocument } from "@/lib/api";
+import { getDocumentsPage, type AdminDocument, type DocumentPage } from "@/lib/api";
+import { formatDate } from "@/lib/dates";
 import { useDebounced } from "@/lib/use-debounced";
 import { useFeed } from "@/lib/use-feed";
 import { LoadError } from "@/components/load-error";
@@ -19,14 +20,6 @@ function safeFileUrl(value: string) {
   }
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
 function previewType(document: AdminDocument): "image" | "pdf" | null {
   if (!safeFileUrl(document.file_url)) {
     return null;
@@ -39,7 +32,7 @@ function previewType(document: AdminDocument): "image" | "pdf" | null {
   return /\.pdf(?:$|[?#])/.test(path) ? "pdf" : null;
 }
 
-export function PublicDocuments() {
+export function PublicDocuments({ initialPage }: { initialPage: DocumentPage | null }) {
   const [category, setCategory] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [previewId, setPreviewId] = useState<number | null>(null);
@@ -48,7 +41,7 @@ export function PublicDocuments() {
     (cursor: string | null) => getDocumentsPage(query, category, cursor),
     [query, category],
   );
-  const feed = useFeed(load);
+  const feed = useFeed(load, initialPage);
   const { items: documents, status, refresh } = feed;
   const categories = [null, ...(feed.first?.categories ?? [])];
   const filtered = Boolean(query || search || category);

@@ -186,7 +186,7 @@ test("search: a document result opens at its card", async ({ page }) => {
     is_public: true,
     published_at: "2026-04-01T10:00:00",
   }));
-  await page.route("**/api/v1/documents/feed?**", (route) =>
+  await page.route("**/api/v1/documents/feed**", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",

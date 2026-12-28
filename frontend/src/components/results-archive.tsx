@@ -1,14 +1,14 @@
 "use client";
 
 import { PostCard } from "@/components/post-card";
-import { getImpactPage } from "@/lib/api";
+import { getImpactPage, type Page, type PostSummary } from "@/lib/api";
 import { useFeed } from "@/lib/use-feed";
 import { LoadError } from "@/components/load-error";
 import { LoadMore } from "@/components/load-more";
 import { PostCardSkeletons } from "@/components/skeleton";
 
-export function ResultsArchive() {
-  const feed = useFeed(getImpactPage);
+export function ResultsArchive({ initialPage }: { initialPage: Page<PostSummary> | null }) {
+  const feed = useFeed(getImpactPage, initialPage);
   const { items: posts, status, refresh } = feed;
 
   if (!posts) {

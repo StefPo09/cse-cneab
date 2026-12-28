@@ -941,3 +941,48 @@ def test_feedback_and_event_notifications_queue_email(
     assert admin.delete(f"/api/v1/events/{event.json()['id']}").status_code == 204
     assert admin.delete(f"/api/v1/feedback/{feedback.json()['id']}").status_code == 204
     assert admin.delete(f"/api/v1/feedback/{complaint.json()['id']}").status_code == 204
+
+
+def test_anonymous_public_reads_hide_unpublished_content() -> None:
+    """The exact requests the website's server renderer makes, without a session."""
+    import os
+    import sqlite3
+
+    database = os.environ["DATABASE_URL"].split("///", 1)[1]
+    connection = sqlite3.connect(database)
+    with connection:
+        connection.execute(
+            "INSERT INTO posts (title, slug, content, post_type, status) VALUES"
+            " ('Ciorna ascunsa', 'ssr-ciorna', 'x', 'news', 'draft'),"
+            " ('Arhiva ascunsa', 'ssr-arhiva', 'x', 'impact', 'archived')"
+        )
+        connection.execute(
+            "INSERT INTO events (title, slug, description, starts_at, status) VALUES"
+            " ('Ciorna ascunsa', 'ssr-eveniment', 'x', '2099-01-01 10:00:00', 'draft')"
+        )
+        connection.execute(
+            "INSERT INTO documents (title, category, file_url, is_public) VALUES"
+            " ('Document ascuns', 'x', 'https://example.com/a.pdf', 0)"
+        )
+        connection.execute(
+            "INSERT INTO team_members (name, position, display_order, is_active) VALUES"
+            " ('Membru ascuns', 'x', -1, 0)"
+        )
+    connection.close()
+
+    client = TestClient(app)
+    for path in (
+        "/api/v1/posts/feed?type=news",
+        "/api/v1/posts/feed?type=impact",
+        "/api/v1/events/feed?when=upcoming",
+        "/api/v1/events/feed?when=past",
+        "/api/v1/documents/feed",
+        "/api/v1/posts?status=published&type=news&limit=100",
+        "/api/v1/posts?status=published&type=impact&limit=100",
+        "/api/v1/events?status=published&limit=100",
+        "/api/v1/documents?public_only=true&limit=100",
+        "/api/v1/team-members?active_only=true&limit=12",
+    ):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert "ascuns" not in response.text, path

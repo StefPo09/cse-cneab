@@ -30,17 +30,29 @@ type Loaded<T, P> = {
 
 type More = "idle" | "loading" | "failed";
 
+const shownPages = new WeakSet<object>();
+
 /**
  * A list loaded page by page. `load` must be stable (module level or
  * `useCallback`); a new function means a new query, and the previous items are
  * kept until its first page arrives.
- * Like `useResource`, it loads again when shown after being hidden.
+ * Like `useResource`, it loads again when shown after being hidden, and
+ * `initialPage`, rendered by the server, replaces the first request only.
  */
 export function useFeed<P extends Page<{ id: number }>>(
   load: FeedLoader<P>,
+  initialPage: P | null = null,
 ): Feed<P["items"][number], P> {
   type T = P["items"][number];
-  const [loaded, setLoaded] = useState<Loaded<T, P> | null>(null);
+  const [loaded, setLoaded] = useState<Loaded<T, P> | null>(
+    initialPage && {
+      load,
+      first: initialPage,
+      items: initialPage.items,
+      cursor: initialPage.next_cursor,
+    },
+  );
+  const [initial] = useState({ load, page: initialPage });
   const [failed, setFailed] = useState<FeedLoader<P> | null>(null);
   const [more, setMore] = useState<More>("idle");
   // Only answers to the newest query are applied.
@@ -65,14 +77,21 @@ export function useFeed<P extends Page<{ id: number }>>(
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
-      if (active) void refresh();
+      if (!active) return;
+      const { page } = initial;
+      // The same page shown again may be old, so it is refreshed.
+      if (initial.load === load && page && !shownPages.has(page)) {
+        shownPages.add(page);
+        return;
+      }
+      void refresh();
     });
     return () => {
       active = false;
       latest.current += 1;
       busy.current = false;
     };
-  }, [refresh]);
+  }, [refresh, initial, load]);
 
   const current = loaded?.load === load;
   const cursor = current ? loaded.cursor : null;
