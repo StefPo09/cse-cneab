@@ -29,6 +29,7 @@ export function AdminAccounts({
   currentUsername: string;
 }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loggedInUsername, setLoggedInUsername] = useState(currentUsername);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -190,16 +191,20 @@ export function AdminAccounts({
               onSubmit={(event) => {
                 event.preventDefault();
                 const values = new FormData(event.currentTarget);
-                void run(
+                const updatedUsername = String(values.get("username")).trim();
+                const saved = await run(
                   () =>
                     updateAccount(account.id, {
-                      username: String(values.get("username")).trim(),
+                      username: updatedUsername,
                       first_name: String(values.get("first_name")).trim(),
                       last_name: String(values.get("last_name")).trim(),
                       email: String(values.get("email")).trim() || null,
                     }),
                   "Contul a fost actualizat.",
                 );
+                if (saved && account.username === loggedInUsername) {
+                  setLoggedInUsername(updatedUsername);
+                }
               }}
             >
               <Field label="Utilizator">
@@ -241,7 +246,7 @@ export function AdminAccounts({
                 Salvează
               </button>
             </form>
-            {account.username !== currentUsername && (
+            {account.username !== loggedInUsername && (
               <div className="flex flex-wrap items-end gap-3">
                 <form
                   className="flex flex-wrap items-end gap-3"
