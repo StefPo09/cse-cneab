@@ -69,8 +69,9 @@ def test_bex_roles_are_limited_on_create_change_and_reactivation(role: str, limi
     assert admin.patch(f"/api/v1/users/{first}", json={"is_active": False}).status_code == 200
     assert admin.patch(f"/api/v1/users/{spare['id']}", json={"role": role}).status_code == 200
     assert admin.patch(f"/api/v1/users/{first}", json={"is_active": True}).status_code == 409
-    with pytest.raises(users_cli.AccountError):
-        run_cli(users_cli.reset_password(holders[0].json()["username"], PASSWORD))
+    run_cli(users_cli.reset_password(holders[0].json()["username"], PASSWORD))
+    with database() as connection:
+        assert connection.execute("SELECT is_active FROM users WHERE id = ?", (first,)).fetchone() == (0,)
 
 
 def test_usernames_are_generated_from_the_names_without_diacritics() -> None:
