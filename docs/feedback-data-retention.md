@@ -1,9 +1,20 @@
 # Retenția datelor din formularele CȘE
 
-**Draft intern.** Intervalele de păstrare pentru idei și sesizări nu sunt
-stabilite. Acest document inventariază comportamentul tehnic actual și
-deciziile care trebuie aprobate înainte de publicarea unei politici finale.
-Nu activează ștergerea automată și nu înlocuiește o revizuire juridică.
+**Politică aprobată** de proprietarul proiectului în decembrie 2026, în numele
+Consiliului Elevilor. Consiliul este separat de școală, deci aprobarea școlii nu
+este necesară. Documentul nu înlocuiește o revizuire juridică.
+
+## Reguli de retenție
+
+| Date | Păstrare |
+| --- | --- |
+| Idei și sesizări închise (rezolvate, arhivate, respinse) | 12 luni (365 de zile) de la închidere, apoi sunt șterse automat și definitiv. |
+| Idei și sesizări active (noi, în analiză) | Nu sunt șterse automat. |
+| Copii de siguranță locale și externe | 30 de zile. |
+
+Cererile de ștergere sunt procesate de administratorul platformei. Redeschiderea
+unui mesaj anulează termenul; o nouă închidere îl pornește din nou. Mesajele
+închise înainte de introducerea regulii primesc termenul de la data migrării.
 
 ## Date stocate și utilizare
 
@@ -24,37 +35,16 @@ backupurile ei conțin mesajele și datele de contact.
 
 Formularele afișează o informare scurtă, cu link către `/confidentialitate`.
 Adresa pentru cererile de ștergere se setează la build prin
-`PRIVACY_CONTACT_EMAIL`. Textul este o ciornă care trebuie aprobată de școală
-înainte de lansare.
-
+`PRIVACY_CONTACT_EMAIL`. 
 ## Acces și ștergere curente
 
 - Mesajele sunt private, nu sunt listate în API-ul public.
 - Endpointurile securizate permit citirea și actualizarea stării de către
   administrator și rolurile Biroului Executiv.
-- Ștergerea unui mesaj individual este disponibilă doar rolului de
-  administrator; aplicația nu anonimizează datele și nu le șterge automat.
+- Ștergerea manuală a unui mesaj este disponibilă doar rolului de
+  administrator. Aplicația nu anonimizează datele.
 - Un backup poate păstra o copie după ștergerea din baza de date activă.
-  Backupurile locale expiră după `BACKUP_RETENTION_DAYS` (implicit 30 de zile),
-  iar eliminarea are loc la următoarea creare de backup. Retenția copiilor
-  externe depinde de infrastructura configurată și nu este cunoscută de
-  aplicație.
-
-Acestea descriu permisiunile tehnice curente, nu constituie o promisiune despre
-identitatea operatorului de date sau despre drepturi și termene legale.
-
-## Decizii necesare înainte de politica finală
-
-1. Aprobarea intervalelor pentru ideile active, ideile închise, sesizările
-   active și sesizările închise.
-2. Aprobarea regulilor pentru cererile de ștergere și a persoanei responsabile
-   de procesarea lor.
-3. Stabilirea perioadei de retenție pentru copiile externe și confirmarea
-   modului în care acestea sunt protejate.
-4. Confirmarea datelor de contact și a textului public al informării de
-   confidențialitate.
-
-Până la aprobarea acestor decizii, nu se configurează o perioadă nouă și nu se
-adaugă ștergere automată pentru idei sau sesizări. După aprobare, documentația
-și orice modificare tehnică trebuie actualizate împreună, cu test pentru
-datele active, cele închise și backupuri.
+  Backupurile locale expiră după `BACKUP_RETENTION_DAYS` (30 de zile, de
+  păstrat la cel mult 30), iar eliminarea are loc la următoarea creare de
+  backup. Copiile externe trebuie șterse după 30 de zile de cine administrează
+  serverul; aplicația nu le controlează.
