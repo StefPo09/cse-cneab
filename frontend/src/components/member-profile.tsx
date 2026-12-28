@@ -3,40 +3,23 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
-import { getTeamMember, type TeamMember } from "@/lib/api";
+import { getTeamMember } from "@/lib/api";
+import { useResource } from "@/lib/use-resource";
+import { MemberProfileSkeleton } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
 
 export function MemberProfile() {
   const { id } = useParams<{ id: string }>();
   const memberId = Number(id);
   const isValidId = Number.isSafeInteger(memberId) && memberId > 0;
-  const [result, setResult] = useState<{
-    memberId: number;
-    member: TeamMember | null;
-  } | null>(null);
-
-  useEffect(() => {
-    if (!isValidId) {
-      return;
-    }
-
-    let isMounted = true;
-
-    getTeamMember(memberId).then((result) => {
-      if (isMounted) {
-        setResult({ memberId, member: result });
-      }
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isValidId, memberId]);
-
-  const isLoading = isValidId && result?.memberId !== memberId;
-  const member = result?.memberId === memberId ? result.member : null;
+  const load = useCallback(
+    () => (isValidId ? getTeamMember(memberId) : Promise.resolve(null)),
+    [isValidId, memberId],
+  );
+  const { data: member, status, refresh } = useResource(load);
+  const isLoading = isValidId && status === "loading";
   const profileSections = member
     ? [
         { title: "Responsabilități", entries: member.responsibilities },
@@ -80,9 +63,7 @@ export function MemberProfile() {
       </header>
 
       {isLoading ? (
-        <div className="mx-auto max-w-7xl px-5 py-20 text-center text-text-secondary">
-          Se încarcă profilul...
-        </div>
+        <MemberProfileSkeleton label="Se încarcă profilul..." />
       ) : member ? (
         <>
           <section className="brand-hero px-5 py-12 text-white md:py-16">
@@ -195,6 +176,15 @@ export function MemberProfile() {
           <p className="mt-3 text-text-secondary">
             Nu am găsit acest membru sau serviciul nu este disponibil momentan.
           </p>
+          {isValidId && (
+            <button
+              type="button"
+              onClick={refresh}
+              className="mr-3 mt-6 inline-flex border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
+            >
+              Încearcă din nou
+            </button>
+          )}
           <Link
             href="/echipa"
             className="mt-6 inline-flex bg-brand-emerald px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-navy"

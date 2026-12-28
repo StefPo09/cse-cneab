@@ -1,0 +1,214 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+const post = {
+  id: 1,
+  slug: "articol-de-test",
+  title: "Articol de test",
+  excerpt: "Rezumat de test.",
+  content: "Conținut de test.",
+  cover_image_url: "https://cneab.ro/wp/wp-content/uploads/test.jpg",
+  post_type: "news",
+  published_at: "2026-01-01T00:00:00Z",
+  created_at: "2026-01-01T00:00:00Z",
+};
+
+const event = {
+  id: 1,
+  slug: "eveniment-de-test",
+  title: "Eveniment de test",
+  description: "Descriere de test.",
+  location: null,
+  starts_at: "2099-01-01T10:00:00Z",
+  ends_at: null,
+  cover_image_url: null,
+  status: "published",
+};
+
+const member = {
+  id: 1,
+  name: "Membru de test",
+  position: "Președinte",
+  bio: null,
+  responsibilities: null,
+  projects: null,
+  achievements: null,
+  contact_email: null,
+  contact_url: null,
+  photo_url: null,
+  display_order: 1,
+  is_active: true,
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
+const poll = {
+  id: 1,
+  question: "Întrebare de test?",
+  description: null,
+  status: "open",
+  opens_at: null,
+  closes_at: null,
+  has_voted: false,
+  voted_option_id: null,
+  options: [
+    { id: 1, text: "Da", vote_count: 0 },
+    { id: 2, text: "Nu", vote_count: 0 },
+  ],
+};
+
+const sharedDocument = {
+  id: 1,
+  title: "Document de test",
+  description: null,
+  category: "Regulamente",
+  file_url: "https://example.com/regulament.txt",
+  file_name: "regulament.txt",
+  is_public: true,
+  published_at: "2026-01-01T00:00:00Z",
+};
+
+const json = (body: unknown, status = 200) => ({
+  status,
+  contentType: "application/json",
+  body: JSON.stringify(body),
+});
+
+/** Keeps answers back until the test lets them go. */
+function gate() {
+  let release = () => {};
+  const opened = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { opened, release };
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/_next/image**", (route) => route.abort());
+});
+
+const publicLists = [
+  { path: "/noutati", api: "posts", label: "Se încarcă noutățile...", items: [post], shown: "Articol de test", empty: "Momentan nu sunt noutăți publicate", failed: "Noutățile nu sunt disponibile" },
+  { path: "/rezultate", api: "posts", label: "Se încarcă rezultatele...", items: [{ ...post, post_type: "impact" }], shown: "Articol de test", empty: "Rezultatele proiectelor vor apărea", failed: "Rezultatele nu sunt disponibile" },
+  { path: "/evenimente", api: "events", label: "Se încarcă evenimentele...", items: [event], shown: "Eveniment de test", empty: "Momentan nu există evenimente publicate", failed: "Nu am putut încărca evenimentele" },
+  { path: "/echipa", api: "team-members", label: "Se încarcă echipa...", items: [member], shown: "Membru de test", empty: "vor fi prezentați aici în curând", failed: "Echipa nu este disponibilă" },
+  { path: "/documente", api: "documents", label: "Se încarcă documentele...", items: [sharedDocument], shown: "Document de test", empty: "Momentan nu sunt documente publicate", failed: "Documentele nu au putut fi încărcate" },
+  { path: "/sondaje", api: "polls", label: "Se încarcă sondajele...", items: [poll], shown: "Întrebare de test?", empty: "Momentan nu există sondaje deschise", failed: "Sondajele nu au putut fi încărcate" },
+];
+
+for (const list of publicLists) {
+  test(`loading: ${list.path} shows a skeleton, then its content`, async ({ page }) => {
+    const answer = gate();
+    await page.route("**/api/v1/**", async (route) => {
+      if (!new URL(route.request().url()).pathname.endsWith(`/${list.api}`)) {
+        return route.fulfill(json({}, 404));
+      }
+      await answer.opened;
+      return route.fulfill(json(list.items));
+    });
+    await page.goto(list.path);
+
+    await expect(page.getByRole("status").filter({ hasText: list.label })).toHaveCount(1);
+    await expect(page.locator(".skeleton").first()).toBeVisible();
+    await expect(page.getByText(list.failed)).toHaveCount(0);
+
+    answer.release();
+    await expect(page.getByRole("heading", { name: list.shown })).toBeVisible();
+    await expect(page.locator(".skeleton")).toHaveCount(0);
+  });
+
+  test(`loading: ${list.path} tells an empty list from a failure and retries`, async ({ page }) => {
+    let fail = true;
+    await page.route("**/api/v1/**", (route) =>
+      route.fulfill(fail ? json({ detail: "Eroare de test." }, 500) : json([])),
+    );
+    await page.goto(list.path);
+
+    await expect(page.getByText(list.failed)).toBeVisible();
+    await expect(page.locator(".skeleton")).toHaveCount(0);
+
+    fail = false;
+    await page.getByRole("button", { name: "Încearcă din nou" }).click();
+    await expect(page.getByText(list.empty)).toBeVisible();
+    await expect(page.locator(".skeleton")).toHaveCount(0);
+  });
+}
+
+test("loading: homepage news do not wait for events", async ({ page }) => {
+  const events = gate();
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/posts")) return route.fulfill(json([post]));
+    if (path.endsWith("/events")) {
+      await events.opened;
+      return route.fulfill(json([event]));
+    }
+    return route.fulfill(json([]));
+  });
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Articol de test" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Se încarcă activitățile..." })).toHaveCount(1);
+
+  events.release();
+  await expect(page.getByRole("heading", { name: "Eveniment de test" })).toBeVisible();
+});
+
+test("loading: a member profile shows a skeleton and can be retried", async ({ page }) => {
+  const answer = gate();
+  let fail = true;
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (!path.endsWith("/team-members/1")) return route.fulfill(json({}, 404));
+    await answer.opened;
+    return route.fulfill(fail ? json({}, 500) : json(member));
+  });
+  await page.goto("/echipa/1");
+
+  await expect(page.getByRole("status").filter({ hasText: "Se încarcă profilul..." })).toHaveCount(1);
+  answer.release();
+  await expect(page.getByRole("heading", { name: "Profilul nu este disponibil" })).toBeVisible();
+
+  fail = false;
+  await page.getByRole("button", { name: "Încearcă din nou" }).click();
+  await expect(page.getByRole("heading", { name: "Membru de test" })).toBeVisible();
+});
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`loading: the skeleton shimmer follows the motion preference (${motion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    const answer = gate();
+    await page.route("**/api/v1/**", async (route) => {
+      await answer.opened;
+      return route.fulfill(json([]));
+    });
+    await page.goto("/noutati");
+
+    const shimmer = await page
+      .locator(".skeleton")
+      .first()
+      .evaluate((element) => getComputedStyle(element, "::after").animationName);
+    expect(shimmer).toBe(motion === "reduce" ? "none" : "shimmer");
+    answer.release();
+  });
+}
+
+test("loading: the news skeleton has the shape of the loaded cards", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const answer = gate();
+  await page.route("**/api/v1/**", async (route) => {
+    await answer.opened;
+    return route.fulfill(json([post, { ...post, id: 2, slug: "al-doilea" }, { ...post, id: 3, slug: "al-treilea" }]));
+  });
+  await page.goto("/noutati");
+
+  const skeletonImage = page.locator(".brand-card .skeleton.aspect-video").first();
+  const placeholder = await skeletonImage.boundingBox();
+  answer.release();
+  const image = page.locator("article.brand-card .aspect-video").first();
+  await expect(image).toBeVisible();
+  const loaded = await image.boundingBox();
+
+  expect(placeholder).not.toBeNull();
+  expect(Math.abs(loaded!.width - placeholder!.width)).toBeLessThan(2);
+  expect(Math.abs(loaded!.height - placeholder!.height)).toBeLessThan(2);
+});

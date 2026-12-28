@@ -1,20 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 import {
   getLatestPosts,
   getPublishedEvents,
   type Event,
-  type Post,
 } from "@/lib/api";
+import { useResource } from "@/lib/use-resource";
+import { LoadError } from "@/components/load-error";
+import { CompactEventSkeletons, PostCardSkeletons } from "@/components/skeleton";
 import { PostCard } from "@/components/post-card";
-
-type FeedState = {
-  posts: Post[] | null;
-  events: Event[] | null;
-};
 
 function formatDate(value: string): string {
   return new Intl.DateTimeFormat("ro-RO", {
@@ -39,36 +35,22 @@ function getUpcoming(events: Event[]): Event[] {
     .slice(0, 3);
 }
 
-function FeedUnavailable() {
+function FeedUnavailable({ onRetry }: { onRetry: () => void }) {
   return (
-    <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
-      Nu am putut încărca noutățile acum. Te rugăm să revii puțin mai târziu.
-    </p>
+    <LoadError
+      className="bg-bg-page"
+      message="Nu am putut încărca noutățile acum. Te rugăm să revii puțin mai târziu."
+      onRetry={onRetry}
+    />
   );
 }
 
 export function CommunityFeed() {
-  const [feed, setFeed] = useState<FeedState>({ posts: null, events: null });
-  const [loaded, setLoaded] = useState(false);
+  // Two requests, so news do not wait for events or the other way round.
+  const posts = useResource(getLatestPosts);
+  const events = useResource(getPublishedEvents);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    Promise.all([getLatestPosts(), getPublishedEvents()]).then(
-      ([posts, events]) => {
-        if (isMounted) {
-          setFeed({ posts, events });
-          setLoaded(true);
-        }
-      },
-    );
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const upcomingEvents = feed.events ? getUpcoming(feed.events) : [];
+  const upcomingEvents = events.data ? getUpcoming(events.data) : [];
 
   return (
     <div className="scroll-reveal mx-auto max-w-7xl px-6 py-16 md:py-20 lg:px-10">
@@ -95,19 +77,23 @@ export function CommunityFeed() {
               Ultimele noutăți
             </h3>
           </div>
-          {!loaded ? (
-            <p className="bg-bg-page px-5 py-6 text-sm text-text-secondary">
-              Se încarcă noutățile...
-            </p>
-          ) : feed.posts === null ? (
-            <FeedUnavailable />
-          ) : feed.posts.length === 0 ? (
+          {!posts.data ? (
+            posts.status === "error" ? (
+              <FeedUnavailable onRetry={posts.refresh} />
+            ) : (
+              <PostCardSkeletons
+                label="Se încarcă noutățile..."
+                count={2}
+                className="grid gap-4 md:grid-cols-2"
+              />
+            )
+          ) : posts.data.length === 0 ? (
             <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
               Momentan nu sunt noutăți publicate. Revino în curând!
             </p>
           ) : (
             <div className="motion-fade grid gap-4 md:grid-cols-2">
-              {feed.posts.map((post) => (
+              {posts.data.map((post) => (
                 <PostCard
                   key={post.id}
                   post={post}
@@ -124,12 +110,12 @@ export function CommunityFeed() {
               Ce urmează
             </h3>
           </div>
-          {!loaded ? (
-            <p className="bg-bg-page px-5 py-6 text-sm text-text-secondary">
-              Se încarcă activitățile...
-            </p>
-          ) : feed.events === null ? (
-            <FeedUnavailable />
+          {!events.data ? (
+            events.status === "error" ? (
+              <FeedUnavailable onRetry={events.refresh} />
+            ) : (
+              <CompactEventSkeletons label="Se încarcă activitățile..." />
+            )
           ) : upcomingEvents.length === 0 ? (
             <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
               Nu sunt activități viitoare anunțate momentan. Revenim cu vești!

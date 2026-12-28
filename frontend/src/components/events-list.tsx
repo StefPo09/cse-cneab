@@ -1,16 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { EventsCalendar } from "@/components/events-calendar";
 import { getPublishedEvents, type Event } from "@/lib/api";
-
-type EventsState = {
-  events: Event[] | null;
-  loaded: boolean;
-  now: number;
-};
+import { useResource } from "@/lib/use-resource";
+import { LoadError } from "@/components/load-error";
+import { EventCardSkeletons } from "@/components/skeleton";
 
 type EventFilter = "all" | "upcoming" | "past";
 type EventView = "list" | "calendar";
@@ -80,68 +77,47 @@ function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }
   );
 }
 
+// "Upcoming" is judged from the moment the events arrived.
+async function loadEvents() {
+  const events = await getPublishedEvents();
+  return events && { events, now: Date.now() };
+}
+
 export function EventsList() {
-  const [state, setState] = useState<EventsState>({
-    events: null,
-    loaded: false,
-    now: 0,
-  });
+  const { data, status, refresh } = useResource(loadEvents);
   const [filter, setFilter] = useState<EventFilter>("all");
   const [view, setView] = useState<EventView>("list");
-  const [calendarMonth, setCalendarMonth] = useState<Date | null>(null);
+  const [chosenMonth, setCalendarMonth] = useState<Date | null>(null);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    getPublishedEvents().then((events) => {
-      if (isMounted) {
-        const now = Date.now();
-        const currentMonth = new Date(now);
-        setState({ events, loaded: true, now });
-        setCalendarMonth(
-          new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1),
-        );
-      }
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  if (!state.loaded) {
-    return (
-      <p className="border border-border-subtle bg-bg-surface px-5 py-8 text-center text-text-secondary">
-        Se încarcă evenimentele...
-      </p>
+  if (!data) {
+    return status === "error" ? (
+      <LoadError
+        message="Nu am putut încărca evenimentele acum. Te rugăm să revii puțin mai târziu."
+        onRetry={refresh}
+      />
+    ) : (
+      <EventCardSkeletons label="Se încarcă evenimentele..." />
     );
   }
 
-  if (state.events === null) {
-    return (
-      <p
-        role="status"
-        className="border border-dashed border-border-subtle bg-bg-surface px-5 py-8 text-center text-text-secondary"
-      >
-        Nu am putut încărca evenimentele acum. Te rugăm să revii puțin mai târziu.
-      </p>
-    );
-  }
+  const today = new Date(data.now);
+  const calendarMonth =
+    chosenMonth ?? new Date(today.getFullYear(), today.getMonth(), 1);
 
-  const upcoming = state.events
+  const upcoming = data.events
     .filter((event) => {
       const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() >= state.now;
+      return new Date(relevantDate).getTime() >= data.now;
     })
     .sort(
       (first, second) =>
         new Date(first.starts_at).getTime() -
         new Date(second.starts_at).getTime(),
     );
-  const past = state.events
+  const past = data.events
     .filter((event) => {
       const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() < state.now;
+      return new Date(relevantDate).getTime() < data.now;
     })
     .sort(
       (first, second) =>
@@ -162,7 +138,7 @@ export function EventsList() {
       ? upcoming
       : filter === "past"
         ? past
-        : state.events;
+        : data.events;
 
   const renderSection = (
     title: string,
@@ -258,17 +234,11 @@ export function EventsList() {
       </div>
 
       {view === "calendar" ? (
-        calendarMonth ? (
-          <EventsCalendar
+        <EventsCalendar
             events={selectedEvents}
             month={calendarMonth}
             onMonthChange={setCalendarMonth}
           />
-        ) : (
-          <p role="status" className="text-center text-text-secondary">
-            Se pregătește calendarul...
-          </p>
-        )
       ) : filter === "all" ? (
         <div className="space-y-14">
           {renderSection("Evenimente viitoare", upcoming, false)}
