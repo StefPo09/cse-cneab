@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AdminDashboard } from "@/components/admin-dashboard";
+import { absoluteSiteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Panou de administrare | Consiliul Elevilor CNEAB",
@@ -8,5 +9,6 @@ export const metadata: Metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminDashboard />;
+  // SITE_URL exists only on the server, so the panel receives it from here.
+  return <AdminDashboard siteUrl={absoluteSiteUrl("/")} />;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { Event } from "@/lib/api";
+import { downloadFile } from "@/lib/download";
 
 function escapeCalendarText(value: string): string {
   return value
@@ -66,14 +67,7 @@ export function AddToCalendar({ event }: { event: Event }) {
   function downloadCalendarFile() {
     const calendar = createCalendarFile(event);
     const file = new Blob([calendar], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${event.slug}.ics`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFile(file, `${event.slug}.ics`);
   }
 
   return (
