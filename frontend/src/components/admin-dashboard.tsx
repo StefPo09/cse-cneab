@@ -46,6 +46,7 @@ const loaders = {
   accounts: () => import("@/components/admin-accounts").then((m) => m.AdminAccounts),
   bans: () => import("@/components/admin-bans").then((m) => m.AdminBans),
   emails: () => import("@/components/admin-emails").then((m) => m.AdminEmails),
+  security: () => import("@/components/admin-security").then((m) => m.AdminSecurity),
 };
 
 const AdminFeedback = dynamic(loaders.feedback, { loading: sectionLoading });
@@ -56,6 +57,7 @@ const AdminContent = dynamic(loaders.content, { loading: sectionLoading });
 const AdminAccounts = dynamic(loaders.accounts, { loading: sectionLoading });
 const AdminBans = dynamic(loaders.bans, { loading: sectionLoading });
 const AdminEmails = dynamic(loaders.emails, { loading: sectionLoading });
+const AdminSecurity = dynamic(loaders.security, { loading: sectionLoading });
 
 /** A section whose code cannot be downloaded, typically right after a deploy. */
 class SectionBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -94,7 +96,7 @@ function subscribeToHash(onChange: () => void) {
 const readHash = () => window.location.hash.slice(1);
 const noHash = () => "";
 
-export function AdminDashboard() {
+export function AdminDashboard({ siteUrl }: { siteUrl: string }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState("");
@@ -219,15 +221,23 @@ export function AdminDashboard() {
   }
 
   return (
-    <StaffPanel key={user.username} user={user} error={error} onLogout={handleLogout} />
+    <StaffPanel
+      key={user.username}
+      siteUrl={siteUrl}
+      user={user}
+      error={error}
+      onLogout={handleLogout}
+    />
   );
 }
 
 function StaffPanel({
+  siteUrl,
   user,
   error,
   onLogout: handleLogout,
 }: {
+  siteUrl: string;
   user: User;
   error: string;
   onLogout: () => void;
@@ -269,7 +279,7 @@ function StaffPanel({
       id: "evenimente",
       label: "Evenimente",
       preload: loaders.events,
-      render: () => <AdminEvents isAdmin={isAdmin} />,
+      render: () => <AdminEvents isAdmin={isAdmin} siteUrl={siteUrl} />,
     });
   }
   const memberId = user.member_id;
@@ -318,6 +328,12 @@ function StaffPanel({
       },
     );
   }
+  sections.push({
+    id: "securitate",
+    label: "Securitate",
+    preload: loaders.security,
+    render: () => <AdminSecurity />,
+  });
   sections.push({
     id: "parola",
     label: "Parola mea",

@@ -1,6 +1,6 @@
 """Account management and login bans. Administrators only."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +18,9 @@ from app.core.accounts import (
 )
 from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
+from app.core.passkeys import remove_all_passkeys
 from app.core.passwords import hash_password
+from app.core.security import record_event
 from app.models.team_member import TeamMember
 from app.models.user import FIRST_ADMIN_ID, User
 from app.schemas.user import (
@@ -162,6 +164,23 @@ async def reset_password(
     user.password_hash = await hash_password(payload.password)
     user.must_change_password = True
     await end_user_access(db, user.id)
+    await record_event(db, user.id, "password_reset_by_admin", actor_id=current.id)
+    await db.commit()
+
+
+@users_router.delete("/{user_id}/passkeys", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_passkeys(
+    user_id: int,
+    request: Request,
+    current: CurrentUser = Depends(admin_only),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Recovery for someone who lost their passkeys. Their password still works."""
+    if user_id == current.id:
+        raise HTTPException(status_code=409, detail="Pentru contul tău folosește secțiunea „Securitate”.")
+    user = await _get_user(db, user_id)
+    if not await remove_all_passkeys(db, user, actor_id=current.id, request=request):
+        raise HTTPException(status_code=404, detail="Contul nu are passkey-uri.")
     await db.commit()
 
 

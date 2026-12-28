@@ -38,8 +38,10 @@ BACKEND_GROUPS = {
     "bans": ["app/tests/test_security_regression.py"],
     "permissions": ["app/tests/test_staff_permissions_regression.py"],
     "polls": ["app/tests/test_health.py", "-k", "poll"],
+    "passkeys": ["app/tests/test_passkeys.py"],
     "backend-core": [
         *(f"--ignore=app/tests/test_{name}_regression.py" for name in _REGRESSION_FILES),
+        "--ignore=app/tests/test_passkeys.py",
         "-k",
         "not poll",
     ],
@@ -56,6 +58,14 @@ _TITLES = {
         "banned IP is redirected from the authentication page to the block notice",
         "banned IP is also redirected when opening the admin workspace directly",
         "login displays the one-attempt-remaining warning after the fourth failed attempt",
+    ],
+    "passkey-login": [
+        "a passkey added in the panel signs in with a virtual authenticator",
+        "a cancelled passkey prompt leaves password login usable",
+        "passkey login reports server rejection and network failure",
+        "a browser without passkeys is told to use the password",
+        "the security section manages passkeys and sessions after confirmation",
+        "the administrator removes another account's passkeys",
     ],
 }
 BROWSER_GROUPS = {name: ["--grep", "|".join(titles)] for name, titles in _TITLES.items()}
