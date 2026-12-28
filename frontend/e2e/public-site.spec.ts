@@ -688,16 +688,18 @@ test("admin edits, resets and deactivates an account from the panel", async ({ p
   await card.getByLabel("E-mail").fill("membru@example.com");
   await card.getByRole("button", { name: "Salvează" }).click();
   await expect(status).toContainText("Contul a fost actualizat");
+  const updatedCard = section.getByRole("article", { name: "Cont secretar-ci-nou" });
+  await expect(updatedCard).toBeVisible();
 
-  await card.getByLabel("Parolă temporară nouă").fill("another-temporary-one");
-  await card.getByRole("button", { name: "Resetează parola" }).click();
+  await updatedCard.getByLabel("Parolă temporară nouă").fill("another-temporary-one");
+  await updatedCard.getByRole("button", { name: "Resetează parola" }).click();
   await expect(status).toContainText("Parola temporară a fost setată");
-  await expect(card.getByLabel("Parolă temporară nouă")).toHaveValue("");
+  await expect(updatedCard.getByLabel("Parolă temporară nouă")).toHaveValue("");
 
-  await card.getByRole("button", { name: "Dezactivează" }).click();
-  await expect(card).toContainText("dezactivat");
-  await card.getByRole("button", { name: "Reactivează" }).click();
-  await expect(card.getByRole("button", { name: "Dezactivează" })).toBeVisible();
+  await updatedCard.getByRole("button", { name: "Dezactivează" }).click();
+  await expect(updatedCard).toContainText("dezactivat");
+  await updatedCard.getByRole("button", { name: "Reactivează" }).click();
+  await expect(updatedCard.getByRole("button", { name: "Dezactivează" })).toBeVisible();
 
   expect(sent).toEqual([
     { method: "PATCH", path: "/users/2", body: { role: "vice_president" } },
