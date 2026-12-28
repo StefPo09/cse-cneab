@@ -18,7 +18,6 @@ export const MEDIA_HINT = {
     "PDF, DOCX, XLSX, PPTX, ODT, ODS sau ODP, cel mult 10 MB. Verifică să nu conțină date personale.",
 } as const;
 
-const LINK_PATTERN = "(https?://.+|/api/v1/media/files/.+)";
 
 export function MediaThumbnail({ url, widths = [] }: { url: string; widths?: number[] }) {
   return (
@@ -124,6 +123,7 @@ export function MediaField({
   defaultValue,
   required,
   full,
+  httpsOnly = false,
   canUpload = true,
   fileNameField,
   defaultFileName,
@@ -134,6 +134,8 @@ export function MediaField({
   defaultValue?: string | null;
   required?: boolean;
   full?: boolean;
+  /** Only for new content: saved links may predate the HTTPS rule. */
+  httpsOnly?: boolean;
   canUpload?: boolean;
   /** Also sends the name of the chosen upload, for documents. */
   fileNameField?: string;
@@ -180,6 +182,7 @@ export function MediaField({
 
   return (
     <fieldset ref={root} className={`grid min-w-0 gap-2 text-sm font-medium ${full ? "sm:col-span-2" : ""}`}>
+      <span aria-hidden="true">{label}</span>
       <input
         name={name}
         value={value}
@@ -189,10 +192,10 @@ export function MediaField({
         }}
         required={required}
         maxLength={500}
-        pattern={LINK_PATTERN}
-        title="Un link http(s) sau un fișier din bibliotecă."
+        pattern={`(${httpsOnly ? "https" : "https?"}://.+|/api/v1/media/files/.+)`}
+        title="Un link HTTPS sau un fișier din bibliotecă."
         aria-label={label}
-        placeholder={label}
+        placeholder="https://..."
         className="admin-input"
       />
       {fileNameField && (

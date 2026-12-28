@@ -6,6 +6,17 @@ Give every active account that can access the private admin panel (administrator
 
 This is an optional account security feature. Do not force enrollment for all staff. Keep the existing password-only flow unchanged for accounts that have not enabled 2FA. This plan is separate from the passkey-login plan: implement and test the two features independently, then ensure their interaction is deliberate.
 
+## 0. Already in the codebase: passkeys and account security
+
+Passkey login is implemented. Build 2FA on what it added instead of duplicating it:
+
+- the „Securitate” panel section (`frontend/src/components/admin-security.tsx`, `endpoints/security.py`);
+- `SecurityEvent`, `record_event` and `notify_owner` (`core/security.py`);
+- recent confirmation (`recently_confirmed` in `endpoints/security.py`, password or passkey, 10 minutes);
+- active-session listing and revocation, and `start_session` (`core/sessions.py`), the only place a session is created.
+
+A passkey sign-in already requires user verification. Where this document mentions the passkey plan, read it as this implementation.
+
 ## 1. Inspect the existing authentication system first
 
 Before coding, trace:

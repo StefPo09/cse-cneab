@@ -12,12 +12,14 @@ from app.models.login_attempt import LoginAttempt
 from app.models.login_ip_delay import LoginIpDelay
 from app.models.media_asset import MediaAsset
 from app.models.notification import Notification
+from app.models.passkey import Passkey, WebAuthnChallenge, WebAuthnUserHandle
 from app.models.password_reset_token import PasswordResetToken
 from app.models.password_reset_request import PasswordResetRequest
 from app.models.password_change_attempt import PasswordChangeAttempt
 from app.models.poll import Poll, PollOption, PollVote
 from app.models.post import Post
 from app.models.role import Role
+from app.models.security_event import SecurityEvent
 from app.models.team_member import TeamMember
 from app.models.team_presentation import TeamPresentation
 from app.models.user import User
@@ -34,15 +36,19 @@ __all__ = [
     "LoginIpDelay",
     "MediaAsset",
     "Notification",
+    "Passkey",
     "PasswordResetToken",
     "PasswordResetRequest",
     "PasswordChangeAttempt",
     "Poll",
     "PollOption",
     "PollVote",
+    "SecurityEvent",
     "Post",
     "Role",
     "TeamMember",
     "TeamPresentation",
     "User",
+    "WebAuthnChallenge",
+    "WebAuthnUserHandle",
 ]

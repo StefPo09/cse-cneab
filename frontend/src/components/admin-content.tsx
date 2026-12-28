@@ -3,9 +3,11 @@
 import { useState } from "react";
 
 import { LoadError } from "@/components/load-error";
+import { ImageFields, PublishingChecklist } from "@/components/admin-media";
 import { AdminFormSkeleton } from "@/components/skeleton";
 import {
   AdminNotice,
+  changedUrl,
   formatDate,
   localDateTimeToUtc,
   slugify,
@@ -112,6 +114,7 @@ function AdminContentSection({
             : undefined
         }
       />
+      {isAdmin && <PublishingChecklist />}
       <div className="mt-6 grid gap-8">
         {isAdmin && (
           <>
@@ -133,6 +136,9 @@ function AdminContentSection({
                     content: String(values.get("content") ?? "").trim(),
                     cover_image_url:
                       String(values.get("cover_image_url") ?? "").trim() ||
+                      null,
+                    cover_image_alt:
+                      String(values.get("cover_image_alt") ?? "").trim() ||
                       null,
                     post_type: String(
                       values.get("post_type") ?? "news",
@@ -156,7 +162,12 @@ function AdminContentSection({
             <Field label="Rezumat (opțional)">
               <input name="excerpt" maxLength={500} className="admin-input" />
             </Field>
-            <MediaField name="cover_image_url" label="Link imagine (opțional)" kind="image" />
+            <ImageFields
+              urlName="cover_image_url"
+              altName="cover_image_alt"
+              urlLabel="Link imagine (opțional)"
+              httpsOnly
+            />
             <Field label="Conținut">
               <textarea name="content" required rows={4} className="admin-input resize-y" />
             </Field>
@@ -208,8 +219,13 @@ function AdminContentSection({
                             title: String(values.get("title") ?? ""),
                             excerpt: String(values.get("excerpt") ?? "") || null,
                             content: String(values.get("content") ?? ""),
-                            cover_image_url:
-                              String(values.get("cover_image_url") ?? "") ||
+                            ...changedUrl(
+                              "cover_image_url",
+                              values.get("cover_image_url"),
+                              post.cover_image_url,
+                            ),
+                            cover_image_alt:
+                              String(values.get("cover_image_alt") ?? "") ||
                               null,
                             post_type: String(
                               values.get("post_type") ?? "news",
@@ -235,11 +251,12 @@ function AdminContentSection({
                       defaultValue={post.excerpt ?? ""}
                       className="admin-input"
                     />
-                    <MediaField
-                      name="cover_image_url"
-                      label="Link imagine (opțional)"
-                      kind="image"
-                      defaultValue={post.cover_image_url}
+                    <ImageFields
+                      urlName="cover_image_url"
+                      altName="cover_image_alt"
+                      urlLabel="Link imagine (opțional)"
+                      url={post.cover_image_url}
+                      alt={post.cover_image_alt}
                     />
                     <textarea
                       name="content"
@@ -325,6 +342,7 @@ function AdminContentSection({
               label="Link fișier"
               kind="document"
               fileNameField="file_name"
+              httpsOnly
               required
               full
             />
@@ -359,8 +377,12 @@ function AdminContentSection({
                         updateAdminDocument(document.id, {
                           title: String(values.get("title") ?? ""),
                           category: String(values.get("category") ?? ""),
-                          file_url: fileUrl,
-                          file_name: String(values.get("file_name") ?? "") || null,
+                          ...(fileUrl !== document.file_url
+                            ? {
+                                file_url: fileUrl,
+                                file_name: String(values.get("file_name") ?? "") || null,
+                              }
+                            : {}),
                           description: String(values.get("description") ?? "") || null,
                           is_public: values.get("is_public") === "on",
                         }),

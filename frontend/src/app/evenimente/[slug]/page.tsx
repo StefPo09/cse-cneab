@@ -5,7 +5,11 @@ import { notFound } from "next/navigation";
 
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { ContentImage } from "@/components/content-image";
+import { ShareActions } from "@/components/share-actions";
 import { getPublishedEventBySlug } from "@/lib/server/events";
+import { SearchLink } from "@/components/search-link";
+import { shareMetadata } from "@/lib/share-metadata";
+import { absoluteSiteUrl } from "@/lib/site";
 
 type EventPageProps = {
   params: Promise<{ slug: string }>;
@@ -27,19 +31,13 @@ export async function generateMetadata({
     return { title: "Eveniment indisponibil | Consiliul Elevilor CNEAB" };
   }
 
-  const description = event.description.replace(/\s+/g, " ").trim().slice(0, 180);
-  const title = `${event.title} | Evenimente Consiliul Elevilor CNEAB`;
-  return {
-    title,
-    description,
-    alternates: { canonical: `/evenimente/${slug}` },
-    openGraph: {
-      type: "article",
-      title,
-      description,
-      ...(event.cover_image_url ? { images: [event.cover_image_url] } : {}),
-    },
-  };
+  return shareMetadata({
+    title: `${event.title} | Evenimente Consiliul Elevilor CNEAB`,
+    content: event.description,
+    path: `/evenimente/${slug}`,
+    cover: event.cover_image_url,
+    coverAlt: event.cover_image_alt || event.title,
+  });
 }
 
 export default async function EventPage({ params }: EventPageProps) {
@@ -74,12 +72,15 @@ export default async function EventPage({ params }: EventPageProps) {
               </span>
             </span>
           </Link>
-          <Link
-            href="/evenimente"
-            className="text-sm font-semibold text-brand-navy transition hover:text-brand-emerald"
-          >
-            ← Toate evenimentele
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/evenimente"
+              className="text-sm font-semibold text-brand-navy transition hover:text-brand-emerald"
+            >
+              ← Toate evenimentele
+            </Link>
+            <SearchLink />
+          </div>
         </div>
       </header>
       <article className="mx-auto max-w-4xl px-5 py-10 md:py-16">
@@ -116,6 +117,7 @@ export default async function EventPage({ params }: EventPageProps) {
             <ContentImage
               src={event.cover_image_url}
               media={event.cover_image_media}
+              alt={event.cover_image_alt}
               fallbackAlt={`Imagine pentru evenimentul ${event.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
@@ -128,6 +130,7 @@ export default async function EventPage({ params }: EventPageProps) {
           {event.description}
         </div>
         <AddToCalendar event={event} />
+        <ShareActions title={event.title} url={absoluteSiteUrl(`/evenimente/${slug}`)} />
         <Link
           href="/evenimente"
           className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"

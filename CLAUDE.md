@@ -61,7 +61,7 @@ npm run test:e2e                # serves the existing build on :3010, so run `np
 npx playwright test -g "mobile menu"
 ```
 
-`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
+`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. Server-side fetches of detail pages go to `frontend/e2e/stub-backend.mjs` on :3011 instead. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
 
 ## When a check fails
 
@@ -82,10 +82,18 @@ Other public pages are thin `page.tsx` files that render client components from 
 
 `frontend/AGENTS.md` applies: this Next.js version differs from older ones, so read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
 
+### Sharing and link previews
+
+Detail pages build their Open Graph tags with `lib/share-metadata.ts` (HTTPS cover, otherwise the official logo) and pass the canonical address to `ShareActions`. `SITE_URL` exists only on the server, so client components receive public addresses as props. Event QR codes are generated in the browser (`lib/qr-card.ts`) and hold only that address.
+
 ### Loading data
 
 - Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
+
+### Public search
+
+`/cautare?q=` calls `GET /api/v1/search` (`endpoints/search.py`), which returns only what an anonymous visitor may read, whoever asks. A new public content type is added there as one more source, with its visibility rule, and to `SearchType` on both sides. Matching and ranking are the SQL function `search_rank` (`core/search_text.py`, registered in `core/db.py`), which ignores diacritics like `normalizeSearchText` and reads at most the 500 newest public rows of a source; there is no FTS index. Queries are not stored, and `main.py` drops them from the access log. Each public page header has a `SearchLink`.
 
 ### Accounts and permissions
 
@@ -94,6 +102,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 `users.code` (`user_1`, `user_2`, …) is generated from the ID; the username and first/last name are separate. The `user_roles` view lists users with their roles. A migration that rebuilds `users` must drop and recreate that view and keep the generated column and the check on ID 1.
 
 - Sessions are HMAC-signed HTTP-only cookies carrying only a session id; the `auth_sessions` row and the user are checked on every request.
+- Passkeys (`core/passkeys.py`, library `webauthn`) are an optional second way in; every account keeps its password. Both ways start sessions through `core/sessions.py`. Changing passkeys or revoking all other sessions needs a confirmation from the last 10 minutes (`endpoints/security.py`). Failed passkeys have their own IP delay and never count towards the browser ban. `core/security.py` holds the shared security events (kept 180 days), owner alerts and password check, meant for 2FA too.
 - Forgot password (`core/password_reset.py`): single-use links valid 30 minutes, stored only as HMACs, sent at once and never queued. `cancel_reset_links` runs on every password, address or access change. A reset does not lift a browser ban.
 - `get_current_user` rejects accounts with `must_change_password`. Only `/auth/me` and `/auth/password` use `get_authenticated_user`.
 - A BEx account links to its profile by `users.member_id`; a linked profile cannot be deleted, and deactivating it blocks the account.
@@ -113,7 +122,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.
 - Creating content awaits `add_staff_notifications()` before the commit: one notification per active staff user (with `details`), plus a row in `email_deliveries` for each with an address. A worker started in the API lifespan (`core/email_queue.py`) builds and sends the e-mails, retries after 1 min, 5 min, 30 min, 2 h and 12 h, then marks them failed and alerts admins (that alert is never e-mailed). Requests never call SMTP. Notifications made from feedback carry `feedback_id`, so deleting the message deletes them. Complaint e-mails contain the full message and contact details by decision of the owner; do not put them in subjects or logs.
 - Poll votes (one per IP) and feedback limits store an HMAC of the client IP, login delays an HMAC of the client IP, and browser bans an HMAC of the browser identifier, keyed with `AUTH_SECRET_KEY`. Raw values are never stored.
-- Content stores media and documents as URLs: external links, or `/api/v1/media/files/…` for uploads (`docs/media-storage.md`). `next/image` remote hosts are allowlisted in `next.config.ts`; show content pictures with `components/content-image.tsx`.
+- Content stores media and documents as URLs: external links, or `/api/v1/media/files/…` for uploads (`docs/media-storage.md`). New or changed media links must be HTTPS or an upload (`schemas/media.py`); response schemas stay lenient for older rows, so edit forms send a URL only when it changed (`changedUrl`). `next/image` remote hosts are allowlisted in `next.config.ts`; show content pictures with `components/content-image.tsx`.
 - Uploads are files in `MEDIA_DIR` plus a `media_assets` row. A file is public only while published content references it, so a new place that stores a media URL must be added to `_REFERENCES` and checked with `check_media_reference` (`app/core/media.py`). Database backups carry the files (`cse_cneab_*.media`).
 
 ### Database changes
@@ -134,5 +143,5 @@ The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way
 
 - `docs/feedback-data-retention.md`: do not add automatic deletion or new retention periods for ideas or complaints until the listed decisions are approved.
 - The forms and `/confidentialitate` state who receives messages and how they are kept. When that behaviour changes, update the page, `privacy-notice.tsx` and `docs/feedback-data-retention.md` together.
-- `docs/editorial-media-workflow.md`: do not add placeholder portraits of team members without confirmation. `docs/media-storage.md`: uploads stay on local disk; another storage provider needs the owner's approval.
+- Media: do not add placeholder portraits of team members without confirmation. Uploads stay on local disk (`docs/media-storage.md`); another storage provider needs the owner's approval.
 - Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.

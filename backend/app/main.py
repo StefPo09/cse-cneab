@@ -29,6 +29,21 @@ logger = logging.getLogger("app.requests")
 production = settings.environment == "production"
 
 
+class _HideSearchQueries(logging.Filter):
+    """What visitors search for is not kept in the access log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) == 5:
+            path = str(args[2])
+            if path.startswith("/api/v1/search?"):
+                record.args = (*args[:2], "/api/v1/search", *args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_HideSearchQueries())
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Sends queued e-mails in the background, so requests never wait for SMTP.

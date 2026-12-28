@@ -42,6 +42,7 @@ export function TeamGrid() {
               <ContentImage
                 src={member.photo_url}
                 media={member.photo_media}
+                alt={member.photo_alt}
                 fallbackAlt={`Fotografie portret: ${member.name}`}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"

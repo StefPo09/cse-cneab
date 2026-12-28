@@ -4,11 +4,12 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.media_library import MediaInfo
+from app.schemas.media import AltText, HttpsUrl
 
 PostType = Literal["news", "impact"]
 
 
-class PostCreate(BaseModel):
+class PostFields(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     slug: str = Field(min_length=1, max_length=220, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     excerpt: str | None = Field(default=None, max_length=500)
@@ -16,7 +17,13 @@ class PostCreate(BaseModel):
     post_type: PostType = "news"
     status: str = Field(default="draft", pattern=r"^(draft|published|archived)$")
     cover_image_url: str | None = Field(default=None, max_length=500)
+    cover_image_alt: str | None = None
     published_at: datetime | None = None
+
+
+class PostCreate(PostFields):
+    cover_image_url: HttpsUrl | None = None
+    cover_image_alt: AltText | None = None
 
 
 class PostUpdate(BaseModel):
@@ -26,11 +33,12 @@ class PostUpdate(BaseModel):
     content: str | None = Field(default=None, min_length=1, max_length=50000)
     post_type: PostType | None = None
     status: str | None = Field(default=None, pattern=r"^(draft|published|archived)$")
-    cover_image_url: str | None = Field(default=None, max_length=500)
+    cover_image_url: HttpsUrl | None = None
+    cover_image_alt: AltText | None = None
     published_at: datetime | None = None
 
 
-class PostResponse(PostCreate):
+class PostResponse(PostFields):
     model_config = ConfigDict(from_attributes=True)
 
     id: int

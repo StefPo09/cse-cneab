@@ -39,6 +39,7 @@ export function PostCard({
             <ContentImage
               src={post.cover_image_url}
               media={post.cover_image_media}
+              alt={post.cover_image_alt}
               fallbackAlt={`Imagine pentru articolul ${post.title}`}
               fill
               sizes="(max-width: 768px) 100vw, 50vw"

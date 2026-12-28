@@ -1,7 +1,7 @@
 """Media library: uploaded images and documents.
 
 Revision ID: b7d2f4a6c8e1
-Revises: f8c2a6d9e413
+Revises: eaec696ad6ff
 Create Date: 2026-12-28
 """
 from typing import Sequence, Union
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 
 revision: str = "b7d2f4a6c8e1"
-down_revision: Union[str, Sequence[str], None] = "f8c2a6d9e413"
+down_revision: Union[str, Sequence[str], None] = "eaec696ad6ff"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

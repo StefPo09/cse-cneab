@@ -173,7 +173,7 @@ test("media: events accept a cover link and the president sees no document uploa
   const form = page.locator("#evenimente form").first();
   await form.getByLabel("Titlul evenimentului").fill("Târg");
   await form.getByLabel("Începe la").fill("2035-05-10T10:00");
-  await form.getByLabel("Descriere").fill("Detalii.");
+  await form.getByLabel("Descriere", { exact: true }).fill("Detalii.");
   await form.getByLabel("Link imagine (opțional)").fill("https://cneab.ro/poza.jpg");
   await form.getByRole("button", { name: "Adaugă eveniment" }).click();
   await expect.poll(() => changes.length).toBe(1);
@@ -253,4 +253,12 @@ test("media: an uploaded public document can be opened and previewed", async ({ 
   await expect(page.getByRole("link", { name: /Deschide documentul/ })).toHaveAttribute("href", documentUrl);
   await page.getByRole("button", { name: "Previzualizează" }).click();
   await expect(page.locator("iframe")).toHaveAttribute("src", documentUrl);
+});
+
+test("media: text written for one article wins over the upload's own", async ({ page }) => {
+  await stubPublic(page, { posts: [{ ...post, cover_image_alt: "Scena în timpul balului" }] });
+  await page.goto("/noutati");
+
+  await expect(page.getByRole("img", { name: "Scena în timpul balului" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Elevi la balul bobocilor" })).toHaveCount(0);
 });

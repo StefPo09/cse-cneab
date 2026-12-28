@@ -10,6 +10,7 @@ import { useResource } from "@/lib/use-resource";
 import { MemberProfileSkeleton } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
 import { ContentImage } from "@/components/content-image";
+import { SearchLink } from "@/components/search-link";
 
 export function MemberProfile() {
   const { id } = useParams<{ id: string }>();
@@ -54,12 +55,15 @@ export function MemberProfile() {
               </span>
             </span>
           </Link>
-          <Link
-            href="/echipa"
-            className="text-sm font-semibold text-brand-navy transition hover:text-brand-emerald"
-          >
-            ← Înapoi la echipă
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/echipa"
+              className="text-sm font-semibold text-brand-navy transition hover:text-brand-emerald"
+            >
+              ← Înapoi la echipă
+            </Link>
+            <SearchLink />
+          </div>
         </div>
       </header>
 
@@ -74,6 +78,7 @@ export function MemberProfile() {
                   <ContentImage
                     src={member.photo_url}
                     media={member.photo_media}
+                    alt={member.photo_alt}
                     fallbackAlt={`Fotografie portret: ${member.name}`}
                     fill
                     sizes="(max-width: 768px) 80vw, 280px"
