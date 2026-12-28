@@ -155,3 +155,46 @@ test("announcements: a refused pin keeps the text and says why", async ({ page }
   await expect(page.getByText(detail)).toBeVisible();
   await expect(editor(page).getByLabel("Titlu", { exact: true })).toHaveValue("Depunerea dosarelor");
 });
+
+test("announcements: editing shows the article states and keeps the address", async ({ page }) => {
+  const existing = { ...posts[0], is_expired: true, expires_at: "2026-03-01T10:00:00Z" };
+  let saved: Record<string, unknown> = {};
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/me")) {
+      return route.fulfill(
+        json({ username: "ci-admin", display_name: "Membru CI", role: "admin", member_id: null, must_change_password: false }),
+      );
+    }
+    if (route.request().method() === "PATCH") {
+      saved = route.request().postDataJSON();
+      return route.fulfill(json({ ...existing, ...saved }));
+    }
+    return route.fulfill(json(path.endsWith("/posts") ? [existing] : []));
+  });
+  await page.goto("/admin#continut");
+
+  await expect(page.getByText("Publicat · Expirat")).toBeVisible();
+  await page.getByText("Editează", { exact: true }).click();
+  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Salvează modificările" }) });
+  await form.getByRole("button", { name: "Previzualizează" }).click();
+
+  const preview = form.getByRole("region", { name: "Previzualizare" });
+  await expect(preview.getByText("Actualizat la 3 februarie 2026", { exact: true })).toBeVisible();
+  await expect(preview.getByText("Expirat", { exact: true })).toHaveCount(2);
+  await expect(preview.getByRole("list", { name: "Etichete" }).first()).toContainText("Burse");
+
+  await form.getByLabel("Titlu", { exact: true }).fill("Titlu corectat");
+  await form.getByRole("button", { name: "Salvează modificările" }).click();
+
+  await expect(page.getByText("Articolul a fost actualizat.")).toBeVisible();
+  expect(saved).not.toHaveProperty("slug");
+  expect(saved).toMatchObject({
+    title: "Titlu corectat",
+    published_at: existing.published_at,
+    category: "important",
+    tags: ["burse"],
+    is_pinned: true,
+    expires_at: "2026-03-01T10:00:00.000Z",
+  });
+});
