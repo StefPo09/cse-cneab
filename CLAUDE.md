@@ -87,6 +87,10 @@ Other public pages are thin `page.tsx` files that render client components from 
 - Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
 
+### Public search
+
+`/cautare?q=` calls `GET /api/v1/search` (`endpoints/search.py`), which returns only what an anonymous visitor may read, whoever asks. A new public content type is added there as one more source, with its visibility rule, and to `SearchType` on both sides. Matching and ranking are the SQL function `search_rank` (`core/search_text.py`, registered in `core/db.py`), which ignores diacritics like `normalizeSearchText` and reads at most the 500 newest public rows of a source; there is no FTS index. Queries are not stored, and `main.py` drops them from the access log. Each public page header has a `SearchLink`.
+
 ### Accounts and permissions
 
 Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Each has one role from the `roles` table: admin, president, vice_president, secretary or user. `user` is not staff (`STAFF_ROLES` in `app/models/user.py`): it can only sign in and change its password. `roles.max_active` limits active holders (1 president, 3 vice-presidents, 1 secretary). The admin manages them in the panel (`endpoints/users.py`) or with `python -m app.core.users`; shared rules are in `app/core/accounts.py`. Accounts are deactivated, never deleted. ID 1 is always an active admin (API and database check).

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { getPublishedEventBySlug } from "@/lib/server/events";
+import { SearchLink } from "@/components/search-link";
 
 type EventPageProps = {
   params: Promise<{ slug: string }>;
@@ -73,12 +74,15 @@ export default async function EventPage({ params }: EventPageProps) {
               </span>
             </span>
           </Link>
-          <Link
-            href="/evenimente"
-            className="text-sm font-semibold text-brand-navy transition hover:text-brand-emerald"
-          >
-            ← Toate evenimentele
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/evenimente"
+              className="text-sm font-semibold text-brand-navy transition hover:text-brand-emerald"
+            >
+              ← Toate evenimentele
+            </Link>
+            <SearchLink />
+          </div>
         </div>
       </header>
       <article className="mx-auto max-w-4xl px-5 py-10 md:py-16">

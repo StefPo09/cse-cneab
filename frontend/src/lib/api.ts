@@ -563,6 +563,29 @@ export function voteOnPoll(
   });
 }
 
+export type SearchType = "news" | "impact" | "event" | "document" | "member";
+
+export type SearchItem = {
+  id: number;
+  title: string;
+  excerpt: string;
+  href: string;
+  category: string | null;
+  date: string | null;
+};
+
+export type SearchResponse = {
+  query: string;
+  groups: { type: SearchType; total: number; items: SearchItem[] }[];
+};
+
+export const SEARCH_MIN_LENGTH = 2;
+export const SEARCH_MAX_LENGTH = 80;
+
+export function searchSite(query: string): Promise<SearchResponse | null> {
+  return getPublicItem<SearchResponse>(`/api/v1/search?q=${encodeURIComponent(query)}`);
+}
+
 export function getPublicDocuments(): Promise<AdminDocument[] | null> {
   return getPublicItems<AdminDocument>(
     "/api/v1/documents?public_only=true&limit=100",

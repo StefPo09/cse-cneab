@@ -4,6 +4,7 @@ import { ComplaintForm } from "@/components/complaint-form";
 import { TeamGrid } from "@/components/team-grid";
 import Image from "next/image";
 import Link from "next/link";
+import { SearchLink } from "@/components/search-link";
 
 const pillars = [
   {
@@ -148,6 +149,8 @@ export default function Home() {
               <span aria-hidden="true">&nbsp;↗</span>
             </a>
           </div>
+
+          <SearchLink className="order-1 ml-auto xl:order-none xl:ml-0" />
 
           <details className="motion-disclosure order-4 w-full border-t border-brand-gold/30 pt-3 md:hidden">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between rounded-sm px-2 font-semibold text-brand-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-emerald">
