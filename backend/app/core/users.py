@@ -174,10 +174,6 @@ async def reset_password(username: str, password: str) -> None:
             raise AccountError("Contul nu există.")
         user.password_hash = hash_password_sync(_password(password, "Parolă"))
         user.must_change_password = True
-        if not user.is_active:
-            user.is_active = True
-            await db.flush()
-            await _check_limit(db, user.role, user.username)
         await end_user_access(db, user.id)
         await db.commit()
 
