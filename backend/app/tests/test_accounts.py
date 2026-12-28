@@ -134,6 +134,48 @@ def test_password_change_reset_and_deactivation_end_sessions() -> None:
     assert login(new_client(), PRESIDENT[0], "reset-password-123").status_code == 401
 
 
+def test_admin_can_change_usernames_without_breaking_account_identity() -> None:
+    admin = signed_in()
+    admin_id = account_id(admin, ADMIN[0])
+    changed = admin.patch(f"/api/v1/users/{admin_id}", json={"username": "new-admin-name"})
+    assert changed.status_code == 200
+    assert changed.json()["username"] == "new-admin-name"
+    assert admin.get("/api/v1/auth/me").json()["username"] == "new-admin-name"
+    assert login(new_client(), ADMIN[0], ADMIN[1]).status_code == 401
+    assert login(new_client(), "NEW-ADMIN-NAME", ADMIN[1]).status_code == 200
+    assert admin.patch(f"/api/v1/users/{admin_id}", json={"username": PRESIDENT[0]}).status_code == 409
+    assert admin.patch(f"/api/v1/users/{admin_id}", json={"username": "   "}).status_code == 422
+
+
+def test_password_change_is_rate_limited_after_five_wrong_current_passwords(clock) -> None:
+    browser = signed_in(PRESIDENT)
+    endpoint = "/api/v1/auth/password"
+    payload = {"current_password": "incorrect-current-password", "new_password": "a-brand-new-password"}
+    for _ in range(4):
+        assert browser.post(endpoint, json=payload).status_code == 400
+    fifth = browser.post(endpoint, json=payload)
+    assert fifth.status_code == 429
+    assert fifth.headers["Retry-After"] == "900"
+    assert browser.post(endpoint, json={
+        "current_password": PRESIDENT[1], "new_password": "a-brand-new-password",
+    }).status_code == 429
+    clock(minutes=15, seconds=1)
+    assert browser.post(endpoint, json={
+        "current_password": PRESIDENT[1], "new_password": "a-brand-new-password",
+    }).status_code == 204
+
+
+def test_cli_password_reset_does_not_reactivate_a_disabled_account() -> None:
+    admin = signed_in()
+    president_id = account_id(admin, PRESIDENT[0])
+    assert admin.patch(f"/api/v1/users/{president_id}", json={"is_active": False}).status_code == 200
+    run_cli(users_cli.reset_password(PRESIDENT[0], "recovered-password-123"))
+    accounts = admin.get("/api/v1/users").json()
+    president = next(item for item in accounts if item["id"] == president_id)
+    assert president["is_active"] is False
+    assert login(new_client(), PRESIDENT[0], "recovered-password-123").status_code == 401
+
+
 def test_first_account_stays_an_active_administrator() -> None:
     admin = signed_in()
     admin_id = account_id(admin, ADMIN[0])
