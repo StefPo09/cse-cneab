@@ -1,37 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-import { getEmailStatus, retryEmail, type EmailStatus } from "@/lib/api";
+import { getEmailStatus, retryEmail } from "@/lib/api";
 import { SectionTitle } from "@/components/admin-ui";
+import { LoadError } from "@/components/load-error";
+import { AdminListSkeleton } from "@/components/skeleton";
+import { useResource } from "@/lib/use-resource";
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Operația nu a reușit.";
 }
 
 export function AdminEmails() {
-  const [status, setStatus] = useState<EmailStatus | null>(null);
+  const list = useResource(getEmailStatus, 30000);
+  const status = list.data;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    const load = () =>
-      getEmailStatus()
-        .then((result) => {
-          if (active) setStatus(result);
-        })
-        .catch((loadError: unknown) => {
-          if (active) setError(errorText(loadError));
-        });
-    void load();
-    const interval = window.setInterval(load, 30000);
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, []);
 
   async function resend(id: number) {
     setBusy(true);
@@ -39,7 +25,7 @@ export function AdminEmails() {
     setNotice("");
     try {
       await retryEmail(id);
-      setStatus(await getEmailStatus());
+      await list.refresh();
       setNotice("E-mailul va fi trimis din nou.");
     } catch (retryError) {
       setError(errorText(retryError));
@@ -48,6 +34,7 @@ export function AdminEmails() {
     }
   }
 
+  const shownError = error || (list.data && list.error?.message) || "";
   const deliveries = status?.deliveries ?? [];
   const withoutAddress = status?.without_address ?? [];
 
@@ -57,12 +44,12 @@ export function AdminEmails() {
         title="E-mailuri"
         count={deliveries.filter((item) => item.status === "failed").length}
       />
-      {(error || notice) && (
+      {(shownError || notice) && (
         <p
-          role={error ? "alert" : "status"}
-          className={`motion-fade mt-4 text-sm ${error ? "text-alert-red" : "text-status-success"}`}
+          role={shownError ? "alert" : "status"}
+          className={`motion-fade mt-4 text-sm ${shownError ? "text-alert-red" : "text-status-success"}`}
         >
-          {error || notice}
+          {shownError || notice}
         </p>
       )}
       {status?.problem && (
@@ -73,7 +60,13 @@ export function AdminEmails() {
           Fără adresă de e-mail: {withoutAddress.join(", ")}.
         </p>
       )}
-      {deliveries.length === 0 ? (
+      {!list.data ? (
+        list.status === "error" ? (
+          <LoadError message={list.error?.message ?? ""} onRetry={list.refresh} />
+        ) : (
+          <AdminListSkeleton label="Se încarcă e-mailurile..." />
+        )
+      ) : deliveries.length === 0 ? (
         <p className="mt-5 text-sm text-text-secondary">
           Nu există e-mailuri în așteptare sau netrimise.
         </p>

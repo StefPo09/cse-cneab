@@ -1,7 +1,11 @@
+import { NewsHeader } from "@/components/news-header";
+import { ArticleSkeleton } from "@/components/skeleton";
+
 export default function LoadingNewsArticle() {
   return (
-    <main className="grid min-h-screen place-items-center bg-bg-page px-5 text-text-secondary">
-      Se încarcă articolul...
+    <main className="min-h-screen bg-bg-page text-text-primary">
+      <NewsHeader backToHome />
+      <ArticleSkeleton label="Se încarcă articolul..." />
     </main>
   );
 }

@@ -1,18 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useContext, useState, type FormEvent } from "react";
 
 import {
   createAccount,
   getAccounts,
+  getAdminTeamMembers,
   resetAccountPassword,
   ROLE_LABELS,
   updateAccount,
-  type Account,
-  type TeamMember,
   type User,
 } from "@/lib/api";
 import { Field, SectionTitle } from "@/components/admin-ui";
+import { AdminPanelContext } from "@/components/admin-shared";
+import { LoadError } from "@/components/load-error";
+import { AdminListSkeleton } from "@/components/skeleton";
+import { useResource } from "@/lib/use-resource";
 
 // The API keeps the first account an active administrator.
 const FIRST_ADMIN_ID = 1;
@@ -21,36 +24,22 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Operația nu a reușit.";
 }
 
-export function AdminAccounts({
-  members,
-  currentUsername,
-}: {
-  members: TeamMember[];
-  currentUsername: string;
-}) {
-  const [accounts, setAccounts] = useState<Account[]>([]);
+export function AdminAccounts({ currentUsername }: { currentUsername: string }) {
+  const accountList = useResource(getAccounts);
+  // Only needed to offer the profiles an account can be linked to.
+  const team = useResource(getAdminTeamMembers);
+  const { onSaved } = useContext(AdminPanelContext);
+  const accounts = accountList.data ?? [];
+  const members = team.data ?? [];
   const [loggedInUsername, setLoggedInUsername] = useState(currentUsername);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
-  const load = useCallback(async () => {
-    setAccounts(await getAccounts());
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    getAccounts()
-      .then((items) => {
-        if (active) setAccounts(items);
-      })
-      .catch((loadError: unknown) => {
-        if (active) setError(errorText(loadError));
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const shownError =
+    error ||
+    (accountList.data && accountList.error?.message) ||
+    team.error?.message ||
+    "";
 
   async function run(action: () => Promise<unknown>, success: string) {
     setBusy(true);
@@ -58,7 +47,7 @@ export function AdminAccounts({
     setNotice("");
     try {
       await action();
-      await load();
+      await Promise.all([accountList.refresh(), onSaved()]);
       setNotice(success);
       return true;
     } catch (actionError) {
@@ -118,14 +107,23 @@ export function AdminAccounts({
   return (
     <section id="conturi" className="admin-panel scroll-mt-6 p-5 sm:p-7">
       <SectionTitle title="Conturi" />
-      {(error || notice) && (
+      {(shownError || notice) && (
         <p
-          role={error ? "alert" : "status"}
-          className={`motion-fade mt-4 text-sm ${error ? "text-alert-red" : "text-status-success"}`}
+          role={shownError ? "alert" : "status"}
+          className={`motion-fade mt-4 text-sm ${shownError ? "text-alert-red" : "text-status-success"}`}
         >
-          {error || notice}
+          {shownError || notice}
         </p>
       )}
+      {!accountList.data &&
+        (accountList.status === "error" ? (
+          <LoadError
+            message={accountList.error?.message ?? ""}
+            onRetry={accountList.refresh}
+          />
+        ) : (
+          <AdminListSkeleton label="Se încarcă conturile..." />
+        ))}
 
       <div className="mt-5 grid gap-4">
         {accounts.map((account) => (

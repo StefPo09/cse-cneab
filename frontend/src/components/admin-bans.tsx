@@ -1,37 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { getLoginBans, removeLoginBan, type LoginBan } from "@/lib/api";
 import { SectionTitle } from "@/components/admin-ui";
+import { LoadError } from "@/components/load-error";
+import { AdminListSkeleton } from "@/components/skeleton";
+import { useResource } from "@/lib/use-resource";
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Operația nu a reușit.";
 }
 
 export function AdminBans() {
-  const [bans, setBans] = useState<LoginBan[]>([]);
+  const list = useResource(getLoginBans, 30000);
+  const bans = list.data ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    const load = () =>
-      getLoginBans()
-        .then((items) => {
-          if (active) setBans(items);
-        })
-        .catch((loadError: unknown) => {
-          if (active) setError(errorText(loadError));
-        });
-    void load();
-    const interval = window.setInterval(load, 30000);
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, []);
 
   async function unban(ban: LoginBan) {
     setBusy(true);
@@ -39,7 +25,7 @@ export function AdminBans() {
     setNotice("");
     try {
       await removeLoginBan(ban.id);
-      setBans(await getLoginBans());
+      await list.refresh();
       setNotice("Browserul a fost deblocat.");
     } catch (unbanError) {
       setError(errorText(unbanError));
@@ -48,18 +34,26 @@ export function AdminBans() {
     }
   }
 
+  const shownError = error || (list.data && list.error?.message) || "";
+
   return (
     <section id="browsere-blocate" className="admin-panel scroll-mt-6 p-5 sm:p-7">
       <SectionTitle title="Browsere blocate" count={bans.length} />
-      {(error || notice) && (
+      {(shownError || notice) && (
         <p
-          role={error ? "alert" : "status"}
-          className={`motion-fade mt-4 text-sm ${error ? "text-alert-red" : "text-status-success"}`}
+          role={shownError ? "alert" : "status"}
+          className={`motion-fade mt-4 text-sm ${shownError ? "text-alert-red" : "text-status-success"}`}
         >
-          {error || notice}
+          {shownError || notice}
         </p>
       )}
-      {bans.length === 0 ? (
+      {!list.data ? (
+        list.status === "error" ? (
+          <LoadError message={list.error?.message ?? ""} onRetry={list.refresh} />
+        ) : (
+          <AdminListSkeleton label="Se încarcă browserele blocate..." />
+        )
+      ) : bans.length === 0 ? (
         <p className="mt-5 text-sm text-text-secondary">
           Nu există browsere blocate.
         </p>

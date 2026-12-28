@@ -1,40 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
-import { getActiveTeamMembers, type TeamMember } from "@/lib/api";
+import { getActiveTeamMembers } from "@/lib/api";
+import { useResource } from "@/lib/use-resource";
+import { LoadError } from "@/components/load-error";
+import { TeamCardSkeletons } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
 
 export function TeamGrid() {
-  const [members, setMembers] = useState<TeamMember[] | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const { data: members, status, refresh } = useResource(getActiveTeamMembers);
 
-  useEffect(() => {
-    let isMounted = true;
-
-    getActiveTeamMembers().then((result) => {
-      if (isMounted) {
-        setMembers(result);
-        setLoaded(true);
-      }
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  if (!loaded) {
-    return <p className="text-center text-sm text-text-secondary">Se încarcă echipa...</p>;
-  }
-
-  if (members === null) {
-    return (
-      <p className="text-center text-sm text-text-secondary">
-        Echipa nu este disponibilă momentan.
-      </p>
+  if (!members) {
+    return status === "error" ? (
+      <LoadError message="Echipa nu este disponibilă momentan." onRetry={refresh} />
+    ) : (
+      <TeamCardSkeletons label="Se încarcă echipa..." />
     );
   }
 

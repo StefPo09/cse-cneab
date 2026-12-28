@@ -75,12 +75,17 @@ SQLite is the only supported database; `config.py` rejects any other `DATABASE_U
 
 The browser only calls same-origin `/api/v1/*`, which `next.config.ts` rewrites to `BACKEND_URL` (set it at both build time and runtime). There are two separate data paths in the frontend:
 
-- `src/lib/api.ts`: client-side fetches with relative URLs, plus the shared TypeScript types. These types are hand-written mirrors of `backend/app/schemas/`, so change both together. Public list and item getters return `null` on failure; admin calls throw an `Error` carrying the API's `detail`.
+- `src/lib/api.ts`: client-side fetches with relative URLs, plus the shared TypeScript types. These types are hand-written mirrors of `backend/app/schemas/`, so change both together. Public list and item getters return `null` on failure; admin calls throw an `ApiError` carrying the API's `detail` and the status; the panel listens (`onAuthError`) to leave on 401 and re-check the session on 403.
 - `src/lib/server/*` and `app/sitemap.ts`: server-side fetches straight to `BACKEND_URL`, used for article and event detail pages (metadata, 404s) and the sitemap.
 
-Other public pages are thin `page.tsx` files that render client components from `src/components/`. The admin panel is `admin-dashboard.tsx` plus the `admin-*.tsx` components. `cacheComponents` is enabled, so request-time data needs a Suspense boundary or `loading.tsx`.
+Other public pages are thin `page.tsx` files that render client components from `src/components/`. The admin panel is `admin-dashboard.tsx` (session, menu, notifications) plus one `admin-*.tsx` component per section. `cacheComponents` is enabled, so request-time data needs a Suspense boundary or `loading.tsx`.
 
 `frontend/AGENTS.md` applies: this Next.js version differs from older ones, so read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
+
+### Loading data
+
+- Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
+- The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
 
 ### Accounts and permissions
 

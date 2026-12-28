@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 
 import { getOpenPolls, voteOnPoll, type AdminPoll } from "@/lib/api";
+import { useResource } from "@/lib/use-resource";
+import { LoadError } from "@/components/load-error";
+import { PollSkeletons } from "@/components/skeleton";
 
 function formatDate(value: string | null) {
   if (!value) return null;
@@ -25,23 +28,18 @@ function formatRemainingTime(totalSeconds: number) {
 }
 
 export function PublicPolls() {
-  const [polls, setPolls] = useState<AdminPoll[] | null>(null);
+  const {
+    data: polls,
+    status,
+    refresh,
+    setData: setPolls,
+  } = useResource(getOpenPolls);
   const [selected, setSelected] = useState<Record<number, number>>({});
   const [messages, setMessages] = useState<
     Record<number, { text: string; isError: boolean }>
   >({});
   const [busyPoll, setBusyPoll] = useState<number | null>(null);
   const [now, setNow] = useState<number | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    getOpenPolls().then((result) => {
-      if (active) setPolls(result);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (!polls?.some((poll) => poll.closes_at)) return;
@@ -61,7 +59,7 @@ export function PublicPolls() {
     try {
       const updated = await voteOnPoll(poll.id, optionId);
       setPolls((current) =>
-        current?.map((item) => (item.id === updated.id ? updated : item)) ?? null,
+        current.map((item) => (item.id === updated.id ? updated : item)),
       );
       setMessages((current) => ({
         ...current,
@@ -78,8 +76,7 @@ export function PublicPolls() {
           isError: true,
         },
       }));
-      const refreshed = await getOpenPolls();
-      if (refreshed) setPolls(refreshed);
+      await refresh();
     } finally {
       setBusyPoll(null);
     }
@@ -91,10 +88,15 @@ export function PublicPolls() {
         Votul este anonim și poate fi trimis o singură dată de pe aceeași adresă
         IP.
       </p>
-      {polls === null ? (
-        <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-sm text-text-secondary">
-          Sondajele nu au putut fi încărcate. Încearcă din nou puțin mai târziu.
-        </p>
+      {!polls ? (
+        status === "error" ? (
+          <LoadError
+            message="Sondajele nu au putut fi încărcate. Încearcă din nou puțin mai târziu."
+            onRetry={refresh}
+          />
+        ) : (
+          <PollSkeletons label="Se încarcă sondajele..." />
+        )
       ) : polls.length === 0 ? (
         <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-sm text-text-secondary">
           Momentan nu există sondaje deschise.

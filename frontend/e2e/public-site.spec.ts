@@ -520,8 +520,9 @@ test("admin manages accounts and removes a browser ban", async ({ page }) => {
     return route.fulfill(json([]));
   });
 
-  await page.goto("/admin");
+  await page.goto("/admin#conturi");
   await expect(page.getByRole("article", { name: "Cont ci-secretar" })).toContainText("parolă temporară");
+  await page.locator("aside nav").getByRole("link", { name: "Browsere blocate" }).click();
   const bans = page.locator("#browsere-blocate");
   await expect(bans).toContainText("Chrome pe Windows");
   await bans.getByRole("button", { name: "Deblochează" }).click();
@@ -628,7 +629,7 @@ async function openAccountsPanel(page: Page, failWith?: { status: number; detail
     return route.fulfill(json([]));
   });
 
-  await page.goto("/admin");
+  await page.goto("/admin#conturi");
   const section = page.locator("#conturi");
   const card = section.getByRole("article", { name: "Cont ci-secretar" });
   await expect(card).toBeVisible();
@@ -823,7 +824,7 @@ test("admin sees failed emails and resends them", async ({ page }) => {
     return route.fulfill(json([]));
   });
 
-  await page.goto("/admin");
+  await page.goto("/admin#emailuri");
   const section = page.locator("#emailuri");
 
   await expect(section).toContainText("Autentificarea la serverul de e-mail a eșuat.");

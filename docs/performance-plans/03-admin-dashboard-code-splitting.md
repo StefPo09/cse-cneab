@@ -1,5 +1,7 @@
 # Plan 03 — Admin dashboard code splitting
 
+**Status: done.** Each admin section is a separate chunk, loaded when first opened. Opening `/admin` as an administrator went from 12 data requests to 1, and from 576 KB to 556 KB of uncompressed JavaScript.
+
 ## Goal
 Reduce the JavaScript and component work required to open the admin dashboard by loading substantial administrative sections only when the administrator needs them.
 
