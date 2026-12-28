@@ -450,6 +450,104 @@ test("loading: on a phone the menu leads to the opened section", async ({ page }
   events.release();
 });
 
+// Each section's code is recognised by a text that only its own component has.
+const sectionCode = [
+  { id: "sesizari", link: "Sesizări", marker: "Nepotrivită / spam" },
+  { id: "evenimente", link: "Evenimente", marker: "Evenimentul a fost adăugat și echipa" },
+  { id: "profil", link: "Profilul meu", marker: "Poți edita doar profilul tău" },
+  { id: "echipa", link: "Prezentarea BEx", marker: "Ordine de afișare" },
+  { id: "continut", link: "Conținut site", marker: "Creează sondajul" },
+  { id: "conturi", link: "Conturi", marker: "Se încarcă conturile..." },
+  { id: "browsere-blocate", link: "Browsere blocate", marker: "Se încarcă browserele blocate..." },
+  { id: "emailuri", link: "E-mailuri", marker: "Nu există e-mailuri în așteptare" },
+];
+
+/** Keeps the text of every script the page downloads. */
+function recordScripts(page: Page) {
+  const scripts: Promise<string>[] = [];
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname.endsWith(".js")) {
+      scripts.push(response.text().catch(() => ""));
+    }
+  });
+  return async () => (await Promise.all(scripts)).join("\n");
+}
+
+test("loading: the panel downloads a section's code only when it is needed", async ({ page }) => {
+  const downloaded = recordScripts(page);
+  await stubAdmin(page, {
+    answers: {
+      "/auth/me": () => ({
+        username: "ci-admin",
+        display_name: "Membru CI",
+        role: "admin",
+        member_id: 1,
+        must_change_password: false,
+      }),
+    },
+  });
+  await page.goto("/admin");
+  await expect(page.getByText("A fost trimisă o sesizare.")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  const first = await downloaded();
+  for (const { id, marker } of sectionCode) {
+    expect(first.includes(marker), `${id} is part of the first load`).toBe(false);
+  }
+
+  for (const { id, link, marker } of sectionCode) {
+    await menuLink(page, link).click();
+    await expect(page.locator(`#${id}`)).toBeVisible();
+    // Also proves the marker still exists, so the check above cannot pass empty.
+    await expect.poll(async () => (await downloaded()).includes(marker), id).toBe(true);
+  }
+
+  await menuLink(page, "Cutia cu idei").click();
+  await expect(page.locator("#propuneri")).toBeVisible();
+  await menuLink(page, "Parola mea").click();
+  await expect(page.locator("#parola")).toBeVisible();
+});
+
+test("loading: a role never downloads the administrator's sections", async ({ page }) => {
+  const downloaded = recordScripts(page);
+  await stubAdmin(page, { role: "vice_president" });
+  await page.goto("/admin");
+  await expect(page.getByText("A fost trimisă o sesizare.")).toBeVisible();
+
+  for (const [link, id] of [
+    ["Sesizări", "sesizari"],
+    ["Cutia cu idei", "propuneri"],
+    ["Sondaje", "continut"],
+    ["Parola mea", "parola"],
+  ]) {
+    await menuLink(page, link).click();
+    await expect(page.locator(`#${id}`)).toBeVisible();
+  }
+  await page.waitForLoadState("networkidle");
+
+  const code = await downloaded();
+  for (const id of ["conturi", "browsere-blocate", "emailuri"]) {
+    const { marker } = sectionCode.find((section) => section.id === id)!;
+    expect(code.includes(marker), id).toBe(false);
+  }
+});
+
+test("loading: reloading after a failed download opens the section", async ({ page }) => {
+  await stubAdmin(page);
+  await page.goto("/admin");
+  await expect(page.getByText("A fost trimisă o sesizare.")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await menuLink(page, "Conturi").click();
+  const reload = page.getByRole("button", { name: "Reîncarcă pagina" });
+  await expect(reload).toBeVisible();
+
+  await page.unroute("**/_next/static/**/*.js");
+  await reload.click();
+  await expect(heading(page, "Conturi")).toBeVisible();
+});
+
 test("a closed complaint shows when it will be deleted", async ({ page }) => {
   await stubAdmin(page, {
     answers: {
