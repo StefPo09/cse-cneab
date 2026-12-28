@@ -1,5 +1,7 @@
 # Plan 06 — Admin dashboard background polling
 
+**Partly done.** Feedback, polls, browser bans and e-mails are polled only while their section is open, and a poll is skipped while the previous one is still running. Still to do: pausing in hidden tabs and backing off after repeated failures (notifications are still polled every 5 seconds).
+
 ## Goal
 Reduce unnecessary background API traffic and prevent overlapping refreshes while keeping important admin notifications and operational information reasonably current.
 

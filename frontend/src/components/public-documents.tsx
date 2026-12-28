@@ -1,10 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { getPublicDocuments, type AdminDocument } from "@/lib/api";
 import { normalizeSearchText } from "@/lib/search";
+import { useResource } from "@/lib/use-resource";
+import { LoadError } from "@/components/load-error";
+import { DocumentCardSkeletons } from "@/components/skeleton";
 
 function safeFileUrl(value: string) {
   try {
@@ -36,20 +39,10 @@ function previewType(document: AdminDocument): "image" | "pdf" | null {
 }
 
 export function PublicDocuments() {
-  const [documents, setDocuments] = useState<AdminDocument[] | null>(null);
+  const { data: documents, status, refresh } = useResource(getPublicDocuments);
   const [category, setCategory] = useState("Toate");
   const [search, setSearch] = useState("");
   const [previewId, setPreviewId] = useState<number | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    getPublicDocuments().then((result) => {
-      if (active) setDocuments(result);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const categories = useMemo(
     () =>
@@ -81,10 +74,15 @@ export function PublicDocuments() {
 
   return (
     <div>
-      {documents === null ? (
-        <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-sm text-text-secondary">
-          Documentele nu au putut fi încărcate. Încearcă din nou puțin mai târziu.
-        </p>
+      {!documents ? (
+        status === "error" ? (
+          <LoadError
+            message="Documentele nu au putut fi încărcate. Încearcă din nou puțin mai târziu."
+            onRetry={refresh}
+          />
+        ) : (
+          <DocumentCardSkeletons label="Se încarcă documentele..." />
+        )
       ) : documents.length === 0 ? (
         <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-sm text-text-secondary">
           Momentan nu sunt documente publicate.

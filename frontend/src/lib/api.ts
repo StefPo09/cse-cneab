@@ -191,6 +191,25 @@ export type DocumentInput = {
   is_public: boolean;
 };
 
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+let authErrorListener: ((status: 401 | 403) => void) | null = null;
+
+/** Lets the admin panel react when the server refuses the session. */
+export function onAuthError(listener: (status: 401 | 403) => void): () => void {
+  authErrorListener = listener;
+  return () => {
+    if (authErrorListener === listener) authErrorListener = null;
+  };
+}
+
 async function adminRequest<T>(
   path: string,
   init: RequestInit = {},
@@ -214,7 +233,10 @@ async function adminRequest<T>(
     } catch {
       message = `Eroare de server (${response.status}).`;
     }
-    throw new Error(message);
+    if (response.status === 401 || response.status === 403) {
+      authErrorListener?.(response.status);
+    }
+    throw new ApiError(message, response.status);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;

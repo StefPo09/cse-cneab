@@ -1,7 +1,11 @@
+import { ArticleSkeleton } from "@/components/skeleton";
+
 export default function LoadingEvent() {
   return (
-    <main className="grid min-h-screen place-items-center bg-bg-page px-5 text-text-secondary">
-      Se încarcă evenimentul...
+    <main className="min-h-screen bg-bg-page text-text-primary">
+      {/* Holds the place of the page header. */}
+      <div className="site-header h-[90px]" />
+      <ArticleSkeleton label="Se încarcă evenimentul..." />
     </main>
   );
 }

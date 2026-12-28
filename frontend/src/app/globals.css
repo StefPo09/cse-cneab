@@ -166,6 +166,11 @@ body {
   color: var(--color-brand-emerald);
 }
 
+.admin-nav-link[aria-current="page"] {
+  background: var(--color-brand-emerald-soft);
+  color: var(--color-brand-emerald);
+}
+
 .admin-input {
   width: 100%;
   border: 1px solid var(--color-border-subtle);
@@ -351,5 +356,44 @@ html:has(.admin-notice) {
       animation-timeline: view();
       animation-range: entry 0px entry 120px;
     }
+  }
+}
+
+/* Loading placeholders. They keep their space at once but only show after a
+   moment, so fast answers do not flash. The shimmer is opt-in. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-brand-navy-soft);
+  animation: skeleton-appear 1ms 150ms backwards;
+}
+
+.brand-hero .skeleton {
+  background: rgb(255 255 255 / 16%);
+}
+
+@keyframes skeleton-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    translate: -100% 0;
+  }
+
+  to {
+    translate: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%), transparent);
+    content: "";
+    animation: shimmer 1.4s linear infinite;
   }
 }
