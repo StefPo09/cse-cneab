@@ -46,7 +46,7 @@ const loaders = {
   accounts: () => import("@/components/admin-accounts").then((m) => m.AdminAccounts),
   bans: () => import("@/components/admin-bans").then((m) => m.AdminBans),
   emails: () => import("@/components/admin-emails").then((m) => m.AdminEmails),
-  media: () => import("@/components/admin-media").then((m) => m.AdminMedia),
+  media: () => import("@/components/admin-library").then((m) => m.AdminMedia),
 };
 
 const AdminFeedback = dynamic(loaders.feedback, { loading: sectionLoading });

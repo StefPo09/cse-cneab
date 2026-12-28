@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.schemas.media import MediaInfo
+from app.schemas.media_library import MediaInfo
 
 
 class EventCreate(BaseModel):

@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.media import MediaInfo
+from app.schemas.media_library import MediaInfo
 
 PostType = Literal["news", "impact"]
 

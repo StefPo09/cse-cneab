@@ -30,7 +30,7 @@ from app.core.media import (
 )
 from app.core.media_files import CONTENT_TYPES, asset_filenames
 from app.models.media_asset import MediaAsset
-from app.schemas.media import MediaResponse, MediaUpdate
+from app.schemas.media_library import MediaResponse, MediaUpdate
 
 router = APIRouter()
 

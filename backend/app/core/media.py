@@ -30,7 +30,7 @@ from app.models.event import Event
 from app.models.media_asset import MediaAsset
 from app.models.post import Post
 from app.models.team_member import TeamMember
-from app.schemas.media import MediaUsage
+from app.schemas.media_library import MediaUsage
 
 MAX_BYTES = {"image": 8 * 1024 * 1024, "document": 10 * 1024 * 1024}
 MAX_PIXELS = 40_000_000

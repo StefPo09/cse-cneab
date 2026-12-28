@@ -4,7 +4,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
-from app.schemas.media import MediaInfo
+from app.schemas.media_library import MediaInfo
 
 ProfileItem = Annotated[str, Field(min_length=1, max_length=250)]
 
