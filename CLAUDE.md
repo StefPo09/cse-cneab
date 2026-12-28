@@ -113,7 +113,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.
 - Creating content awaits `add_staff_notifications()` before the commit: one notification per active staff user (with `details`), plus a row in `email_deliveries` for each with an address. A worker started in the API lifespan (`core/email_queue.py`) builds and sends the e-mails, retries after 1 min, 5 min, 30 min, 2 h and 12 h, then marks them failed and alerts admins (that alert is never e-mailed). Requests never call SMTP. Notifications made from feedback carry `feedback_id`, so deleting the message deletes them. Complaint e-mails contain the full message and contact details by decision of the owner; do not put them in subjects or logs.
 - Poll votes (one per IP) and feedback limits store an HMAC of the client IP, login delays an HMAC of the client IP, and browser bans an HMAC of the browser identifier, keyed with `AUTH_SECRET_KEY`. Raw values are never stored.
-- Media and documents are URLs only; there is no file upload. `next/image` remote hosts are allowlisted in `next.config.ts`.
+- Media and documents are URLs only; there is no file upload. New or changed media links must be HTTPS (`schemas/media.py`); response schemas stay lenient for older rows, so edit forms send a URL only when it changed (`changedUrl`). `next/image` remote hosts are allowlisted in `next.config.ts`.
 
 ### Database changes
 
@@ -133,5 +133,5 @@ The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way
 
 - `docs/feedback-data-retention.md`: do not add automatic deletion or new retention periods for ideas or complaints until the listed decisions are approved.
 - The forms and `/confidentialitate` state who receives messages and how they are kept. When that behaviour changes, update the page, `privacy-notice.tsx` and `docs/feedback-data-retention.md` together.
-- `docs/editorial-media-workflow.md`: do not add placeholder portraits of team members or upload infrastructure without confirmation.
+- Media: do not add placeholder portraits of team members or upload infrastructure without confirmation.
 - Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.
