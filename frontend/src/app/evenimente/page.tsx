@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { EventsList } from "@/components/events-list";
+import { ServerEventsList } from "@/components/server/public-content";
 import { SearchLink } from "@/components/search-link";
 
 export const metadata: Metadata = {
@@ -75,7 +75,7 @@ export default function EventsPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-12 md:py-16">
-        <EventsList />
+        <ServerEventsList />
       </section>
 
       <footer className="site-footer bg-brand-navy px-5 py-8 text-white">

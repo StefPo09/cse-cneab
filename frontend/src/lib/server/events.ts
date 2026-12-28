@@ -2,12 +2,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
 import type { Event } from "@/lib/api";
+import { backendUrl } from "@/lib/server/backend";
 import { PUBLIC_CACHE_LIFE } from "@/lib/server/cache-life";
-
-const backendUrl = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(
-  /\/+$/,
-  "",
-);
 
 /** Sends no cookies, so it only ever sees, and keeps, the public answer. */
 async function fetchEvent(slug: string): Promise<Event | null> {

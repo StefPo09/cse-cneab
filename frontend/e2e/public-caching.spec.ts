@@ -2,7 +2,9 @@
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 
-const STUB = `http://127.0.0.1:${process.env.E2E_STUB_PORT ?? 3011}/__stub`;
+import { CACHE_STUB_URL, CACHE_URL } from "./support/servers";
+
+const STUB = `${CACHE_STUB_URL}/__stub`;
 
 const json = (body: unknown, status = 200) => ({
   status,
@@ -49,14 +51,14 @@ async function stub(request: APIRequestContext, path: string, body: unknown, sta
 }
 
 function revalidate(request: APIRequestContext, tag: string, session?: string) {
-  return request.post("/revalidare", {
+  return request.post(`${CACHE_URL}/revalidare`, {
     data: { tag },
     headers: session ? { Cookie: `cse_admin_session=${session}` } : {},
   });
 }
 
 async function expectHeading(page: Page, path: string, title: string) {
-  await page.goto(path);
+  await page.goto(`${CACHE_URL}${path}`);
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
 }
 
@@ -93,29 +95,71 @@ test.describe("caching: server pages", () => {
     const path = `/evenimente/${slug}`;
 
     // Asked for before it was published: the "missing" answer is cached too.
-    await page.goto(path);
+    await page.goto(`${CACHE_URL}${path}`);
     await expect(page.getByRole("heading", { name: "Eveniment de cache" })).toHaveCount(0);
-    expect(await (await request.get("/sitemap.xml")).text()).not.toContain(slug);
+    expect(await (await request.get(`${CACHE_URL}/sitemap.xml`)).text()).not.toContain(slug);
 
     await stub(request, `/events/by-slug/${slug}`, event(slug, "Eveniment de cache"));
     await stub(request, "/events", [event(slug, "Eveniment de cache")]);
     expect((await revalidate(request, "events", "admin")).status()).toBe(204);
     await expectHeading(page, path, "Eveniment de cache");
-    expect(await (await request.get("/sitemap.xml")).text()).toContain(slug);
+    expect(await (await request.get(`${CACHE_URL}/sitemap.xml`)).text()).toContain(slug);
 
     await stub(request, `/events/by-slug/${slug}`, {}, 404);
     await stub(request, "/events", []);
     expect((await revalidate(request, "events", "admin")).status()).toBe(204);
-    await page.goto(path);
+    await page.goto(`${CACHE_URL}${path}`);
     await expect(page.getByRole("heading", { name: "Eveniment de cache" })).toHaveCount(0);
-    expect(await (await request.get("/sitemap.xml")).text()).not.toContain(slug);
+    expect(await (await request.get(`${CACHE_URL}/sitemap.xml`)).text()).not.toContain(slug);
+  });
+
+  test("caching: server-rendered documents and presentation are reused until revalidated", async ({
+    request,
+  }) => {
+    const html = async (path: string) => (await request.get(`${CACHE_URL}${path}`)).text();
+    const shared = (title: string) => [
+      {
+        id: 1,
+        title,
+        description: null,
+        category: "Regulamente",
+        file_url: "https://example.com/a.pdf",
+        file_name: null,
+        is_public: true,
+        published_at: "2026-01-01T00:00:00Z",
+      },
+    ];
+    const presentation = (title: string) => ({
+      title,
+      description: "Descriere de test.",
+      updated_at: "2026-01-01T00:00:00Z",
+    });
+
+    for (const [tag, path, api, body] of [
+      ["documents", "/documente", "/documents", shared],
+      ["team-presentation", "/echipa", "/team-presentation", presentation],
+    ] as const) {
+      const first = unique(`vechi-${tag}`);
+      const second = unique(`nou-${tag}`);
+
+      // A failure is not kept: the next visit asks the API again.
+      await stub(request, api, {}, 500);
+      expect(await html(path)).not.toContain(first);
+      await stub(request, api, body(first));
+      expect(await html(path)).toContain(first);
+
+      await stub(request, api, body(second));
+      expect(await html(path), tag).toContain(first);
+      expect((await revalidate(request, tag, "admin")).status()).toBe(204);
+      expect(await html(path), tag).toContain(second);
+    }
   });
 });
 
 test("caching: a failed answer is not kept", async ({ page, request }) => {
   const slug = unique("indisponibil");
   await stub(request, `/posts/by-slug/${slug}`, {}, 500);
-  await page.goto(`/noutati/${slug}`);
+  await page.goto(`${CACHE_URL}/noutati/${slug}`);
   await expect(page.getByRole("heading", { name: "Articol revenit" })).toHaveCount(0);
 
   await stub(request, `/posts/by-slug/${slug}`, article(slug, "Articol revenit"));
@@ -125,12 +169,11 @@ test("caching: a failed answer is not kept", async ({ page, request }) => {
 test("caching: the server never forwards a visitor's session", async ({
   page,
   request,
-  baseURL,
 }) => {
   const slug = unique("fara-sesiune");
   await stub(request, `/posts/by-slug/${slug}`, article(slug, "Articol public"));
   await page.context().addCookies([
-    { name: "cse_admin_session", value: "admin", url: baseURL },
+    { name: "cse_admin_session", value: "admin", url: CACHE_URL },
   ]);
   await expectHeading(page, `/noutati/${slug}`, "Articol public");
 
@@ -197,6 +240,11 @@ test("caching: only a change the API accepted expires the cache", async ({ page 
         accept ? { status: 204 } : json({ detail: "Ștergerea a fost refuzată." }, 409),
       );
     }
+    if (path === "/team-presentation") {
+      return route.fulfill(
+        json({ title: "Titlu", description: "Text", updated_at: "2026-01-01T00:00:00Z" }),
+      );
+    }
     return route.fulfill(json(path === "/events" ? [event("de-sters", "De șters")] : []));
   });
   page.on("dialog", (dialog) => void dialog.accept());
@@ -210,4 +258,8 @@ test("caching: only a change the API accepted expires the cache", async ({ page 
   accept = true;
   await remove.click();
   await expect.poll(() => revalidated).toEqual([{ tag: "events" }]);
+
+  await page.goto("/admin#echipa");
+  await page.getByRole("button", { name: "Salvează prezentarea" }).click();
+  await expect.poll(() => revalidated).toEqual([{ tag: "events" }, { tag: "team-presentation" }]);
 });

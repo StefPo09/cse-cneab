@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { NewsArchive } from "@/components/news-archive";
 import { NewsHeader } from "@/components/news-header";
+import { ServerNewsArchive } from "@/components/server/public-content";
 
 export const metadata: Metadata = {
   title: "Noutăți și anunțuri | Consiliul Elevilor CNEAB",
@@ -27,7 +27,7 @@ export default function NewsPage() {
         </div>
       </section>
       <section className="mx-auto max-w-7xl px-5 py-12 md:py-16">
-        <NewsArchive />
+        <ServerNewsArchive />
         <div className="mt-10 text-center">
           <Link
             href="/"

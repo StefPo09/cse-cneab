@@ -9,30 +9,37 @@ specific unei sesiuni nu se păstrează.
 |---|---|---|---|
 | Pagina unui articol (noutăți, rezultate) | eticheta `posts` | — | imediat după modificarea din panou |
 | Pagina unui eveniment | eticheta `events` | — | imediat după modificarea din panou |
+| Listele de noutăți, rezultate, evenimente și pagina principală | `posts`, `events` | 60 s | imediat la deschiderea paginii |
+| Echipa și profilurile | `team-members` | 60 s | imediat la deschiderea paginii |
+| Prezentarea BEx | `team-presentation` | 60 s | imediat la deschiderea paginii |
+| Documentele publice | `documents` | 60 s | imediat la deschiderea paginii |
 | `sitemap.xml` | `posts`, `events`, `team-members` | — | imediat după modificarea din panou |
-| Listele de noutăți, rezultate, evenimente și pagina principală | — | 60 s | în cel mult un minut |
-| Echipa, profilurile și prezentarea BEx | — | 60 s | în cel mult un minut |
-| Documentele publice | — | 60 s | în cel mult un minut |
 | Căutarea publică | — | niciodată | imediat |
 | Sondaje și voturi | — | niciodată | imediat |
 | Sesiune, conturi, mesaje, notificări, e-mailuri, health | — | niciodată | imediat |
 
-Personalul conectat primește mereu date proaspete: API-ul răspunde cu `no-store`
-oricărei cereri care poartă cookie-ul de sesiune, iar apelurile panoului folosesc
-`cache: "no-store"`.
+Panoul și cererile browserului ale personalului conectat primesc mereu date
+proaspete: API-ul răspunde cu `no-store` oricărei cereri care poartă cookie-ul de
+sesiune, iar apelurile panoului folosesc `cache: "no-store"`. Paginile publice
+randate pe server arată tuturor aceeași copie.
 
 ## Server (Next.js)
 
-`use cache` în `frontend/src/lib/server/` și `frontend/src/app/sitemap.ts`, cu
-duratele din `lib/server/cache-life.ts`: reîmprospătare în fundal după 60 s și
-nicio copie servită după 5 minute. Cererile serverului nu trimit cookie-uri, deci
-primesc doar ce vede un vizitator. O eroare a API-ului nu se păstrează; un
-răspuns „nu există” se păstrează, sub aceeași etichetă.
+`use cache` în `frontend/src/lib/server/` (inclusiv listele randate pe server din
+`public.ts`) și `frontend/src/app/sitemap.ts`, cu duratele din
+`lib/server/cache-life.ts`: reîmprospătare în fundal după 60 s și nicio copie
+servită după 5 minute. Cererile serverului nu trimit cookie-uri, deci primesc
+doar ce vede un vizitator. O eroare a API-ului nu se păstrează; la pagina unui
+articol sau eveniment, răspunsul „nu există” se păstrează, sub aceeași etichetă.
+
+Browserul cere singur o listă doar când serverul nu a putut-o aduce, la
+reîncercare sau la întoarcerea pe o pagină deja deschisă. Acele cereri urmează
+regula de 60 s de mai jos.
 
 ## Invalidare
 
 După ce API-ul confirmă crearea, modificarea sau ștergerea unui articol,
-eveniment sau profil, panoul cere `POST /revalidare` cu eticheta respectivă
+eveniment, profil, document sau a prezentării BEx, panoul cere `POST /revalidare` cu eticheta respectivă
 (`lib/api.ts`, `publicChange`). Ruta întreabă API-ul cine e conectat și acceptă
 doar un cont de personal cu parola schimbată; altfel nu invalidează nimic. Nu e
 nevoie de un secret comun între frontend și backend.

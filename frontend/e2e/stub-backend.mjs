@@ -1,6 +1,5 @@
 // Answers the server-side fetches of the detail pages during browser tests;
 // requests made by the browser itself are stubbed with `page.route`.
-// Tests can change an answer with PUT /__stub and read what was asked with GET.
 import { createServer } from "node:http";
 
 const base = {
@@ -50,45 +49,11 @@ const items = {
     "eveniment-cu-imagine-nesigura", "Eveniment cu imagine nesigură", "http://example.com/a.jpg"),
 };
 
-/** Answers set by a test: path below /api/v1 -> { status, body }. */
-const answers = new Map();
-/** Every request the Next server made, with the cookies it sent. */
-const requests = [];
-
-const USERS = {
-  admin: { role: "admin", must_change_password: false },
-  user: { role: "user", must_change_password: false },
-  temporary: { role: "admin", must_change_password: true },
-};
-
-createServer(async (request, response) => {
-  const send = (status, body) => {
-    response.writeHead(status, { "Content-Type": "application/json" });
-    response.end(JSON.stringify(body));
-  };
-  const { pathname } = new URL(request.url, "http://stub");
-
-  if (pathname === "/__stub" && request.method === "PUT") {
-    let text = "";
-    for await (const chunk of request) text += chunk;
-    const { path, status = 200, body } = JSON.parse(text);
-    answers.set(path, { status, body });
-    return send(200, {});
-  }
-  if (pathname === "/__stub") return send(200, requests);
-  if (pathname === "/") return send(200, {}); // the readiness check
-
-  const path = pathname.replace(/^\/api\/v1/, "");
-  const cookie = request.headers.cookie ?? "";
-  requests.push({ path, cookie });
-
-  if (path === "/auth/me") {
-    const user = USERS[/cse_admin_session=([^;]+)/.exec(cookie)?.[1]];
-    return user ? send(200, user) : send(401, {});
-  }
-  const answer = answers.get(path);
-  if (answer) return send(answer.status, answer.body);
-  if (items[request.url]) return send(200, items[request.url]);
-  const isList = /^\/(posts|events|team-members)$/.test(path);
-  return send(isList ? 200 : 404, isList ? [] : { detail: "Not found" });
+createServer((request, response) => {
+  const item = items[request.url];
+  const isList = /^\/api\/v1\/(posts|events|team-members)\?/.test(request.url);
+  const found = item || request.url === "/"; // "/" is the readiness check
+  // Lists have no data here, so the browser loads them and `page.route` answers.
+  response.writeHead(found ? 200 : isList ? 503 : 404, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(item ?? { detail: "Not available" }));
 }).listen(Number(process.env.E2E_STUB_PORT ?? 3011), "127.0.0.1");

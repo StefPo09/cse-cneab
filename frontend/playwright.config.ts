@@ -1,8 +1,25 @@
 import { defineConfig } from "@playwright/test";
 
-// Override the ports when another checkout is running its tests.
-const site = `http://127.0.0.1:${process.env.E2E_PORT ?? 3010}`;
-const stub = `http://127.0.0.1:${process.env.E2E_STUB_PORT ?? 3011}`;
+import {
+  CACHE_PORT,
+  CACHE_STUB_PORT,
+  CACHE_STUB_URL,
+  DETAIL_STUB_URL,
+  SITE_PORT,
+  SSR_PORT,
+  STUB_PORT,
+  STUB_URL,
+} from "./e2e/support/servers";
+
+// Server-rendered pages fetch a stub, never a developer's backend.
+const nextServer = (port: number, backendUrl: string) => ({
+  command: `npx next start --hostname 127.0.0.1 --port ${port}`,
+  // A static file, so waiting for the server does not call the backend.
+  url: `http://127.0.0.1:${port}/robots.txt`,
+  env: { ...(process.env as Record<string, string>), BACKEND_URL: backendUrl },
+  reuseExistingServer: false,
+  timeout: 60_000,
+});
 
 export default defineConfig({
   testDir: "./e2e",
@@ -11,22 +28,30 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: "list",
   use: {
-    baseURL: site,
+    baseURL: `http://127.0.0.1:${SITE_PORT}`,
     trace: "retain-on-failure",
   },
   webServer: [
+    // Lists are loaded by the browser, where tests stub them with `page.route`.
     {
       command: "node e2e/stub-backend.mjs",
-      url: stub,
+      url: DETAIL_STUB_URL,
       reuseExistingServer: false,
     },
+    nextServer(SITE_PORT, DETAIL_STUB_URL),
+    // With data for the lists too: for what the server renders.
     {
-      command: `npx next start --hostname 127.0.0.1 --port ${new URL(site).port}`,
-      url: site,
+      command: `node e2e/support/stub-public-data.mjs ${STUB_PORT}`,
+      url: `${STUB_URL}/__requests`,
       reuseExistingServer: false,
-      timeout: 60_000,
-      // Server-rendered pages fetch the stub, never a developer's backend.
-      env: { BACKEND_URL: stub },
     },
+    nextServer(SSR_PORT, STUB_URL),
+    // Answers that tests change, to see what the server keeps.
+    {
+      command: `node e2e/support/stub-cache-data.mjs ${CACHE_STUB_PORT}`,
+      url: CACHE_STUB_URL,
+      reuseExistingServer: false,
+    },
+    nextServer(CACHE_PORT, CACHE_STUB_URL),
   ],
 });

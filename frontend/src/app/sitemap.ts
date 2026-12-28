@@ -4,13 +4,9 @@ import { connection } from "next/server";
 
 import type { Event, Post, TeamMember } from "@/lib/api";
 import type { CacheTag } from "@/lib/cache-tags";
+import { backendUrl } from "@/lib/server/backend";
 import { PUBLIC_CACHE_LIFE } from "@/lib/server/cache-life";
 import { absoluteSiteUrl } from "@/lib/site";
-
-const backendUrl = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(
-  /\/+$/,
-  "",
-);
 
 async function getPublicItems<T>(path: string, tag: CacheTag): Promise<T[]> {
   "use cache";
