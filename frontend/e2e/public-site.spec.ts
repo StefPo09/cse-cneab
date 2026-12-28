@@ -849,7 +849,8 @@ test("both forms say who receives the message and link to the privacy page", asy
 
   await page.getByRole("link", { name: "Cum folosim datele tale" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Confidențialitate" })).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("Perioada de păstrare nu este încă stabilită");
+  await expect(page.getByRole("main")).toContainText("șterse automat după 12 luni de la închidere");
+  await expect(page.getByRole("main")).toContainText("se păstrează 30 de zile");
   await expect(page.getByRole("main")).toContainText("Adresează-te Consiliului Elevilor");
 });
 
