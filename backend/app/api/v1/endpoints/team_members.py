@@ -10,6 +10,7 @@ from app.core.auth import (
     validate_request_origin,
 )
 from app.core.db import get_db
+from app.core.media import check_media_reference
 from app.models.team_member import TeamMember
 from app.models.user import STAFF_ROLES, User
 from app.schemas.team_member import TeamMemberCreate, TeamMemberResponse, TeamMemberUpdate
@@ -39,6 +40,7 @@ async def create_team_member(
     user: CurrentUser = Depends(require_roles("admin")),
     db: AsyncSession = Depends(get_db),
 ) -> TeamMember:
+    await check_media_reference(db, payload.photo_url, "image")
     member = TeamMember(**payload.model_dump())
     db.add(member)
     await db.commit()
@@ -106,6 +108,7 @@ async def update_team_member(
     else:
         raise HTTPException(status_code=403, detail="Poți modifica doar propriul profil.")
 
+    await check_media_reference(db, updates.get("photo_url"), "image")
     for key, value in updates.items():
         setattr(member, key, value)
     await db.commit()

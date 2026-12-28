@@ -10,6 +10,7 @@ from app.models.feedback_rate_limit import FeedbackRateLimit
 from app.models.known_browser import KnownBrowser
 from app.models.login_attempt import LoginAttempt
 from app.models.login_ip_delay import LoginIpDelay
+from app.models.media_asset import MediaAsset
 from app.models.notification import Notification
 from app.models.password_reset_token import PasswordResetToken
 from app.models.password_reset_request import PasswordResetRequest
@@ -31,6 +32,7 @@ __all__ = [
     "KnownBrowser",
     "LoginAttempt",
     "LoginIpDelay",
+    "MediaAsset",
     "Notification",
     "PasswordResetToken",
     "PasswordResetRequest",

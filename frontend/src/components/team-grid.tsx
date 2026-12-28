@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 
 import { getActiveTeamMembers } from "@/lib/api";
@@ -8,6 +7,7 @@ import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
 import { TeamCardSkeletons } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
+import { ContentImage } from "@/components/content-image";
 
 export function TeamGrid() {
   const { data: members, status, refresh } = useResource(getActiveTeamMembers);
@@ -39,12 +39,12 @@ export function TeamGrid() {
         >
           <div className="relative aspect-[4/5] overflow-hidden border-b border-brand-gold/30 bg-brand-navy-soft">
             {member.photo_url ? (
-              <Image
+              <ContentImage
                 src={member.photo_url}
-                alt={`Fotografie portret: ${member.name}`}
+                media={member.photo_media}
+                fallbackAlt={`Fotografie portret: ${member.name}`}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                unoptimized
                 className="object-cover"
               />
             ) : (

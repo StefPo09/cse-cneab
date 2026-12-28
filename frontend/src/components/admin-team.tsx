@@ -4,6 +4,7 @@ import { LoadError } from "@/components/load-error";
 import { AdminFormSkeleton, AdminListSkeleton } from "@/components/skeleton";
 import { AdminNotice, parseProfileEntries, useAdminAction } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
+import { MediaField } from "@/components/media-field";
 import {
   getAdminTeamMembers,
   getTeamPresentation,
@@ -200,15 +201,14 @@ function TeamMemberEditor({
           className="admin-input"
         />
       </Field>
-      <Field label="Adresa fotografiei" full>
-        <input
-          name="photo_url"
-          type="url"
-          defaultValue={member.photo_url ?? ""}
-          className="admin-input"
-          placeholder="https://..."
-        />
-      </Field>
+      <MediaField
+        key={member.photo_url ?? ""}
+        name="photo_url"
+        label="Adresa fotografiei"
+        kind="image"
+        defaultValue={member.photo_url}
+        full
+      />
       {allowBio && (
         <>
           <Field label="Biografie" full>

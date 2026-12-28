@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
+from app.core.media import check_media_reference
 from app.core.notifications import add_staff_notifications, describe, local_time
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventResponse, EventUpdate
@@ -37,6 +38,7 @@ async def create_event(
     existing = await db.execute(select(Event.id).where(Event.slug == payload.slug))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Event slug already exists")
+    await check_media_reference(db, payload.cover_image_url, "image")
     event = Event(**payload.model_dump())
     db.add(event)
     await add_staff_notifications(
@@ -103,6 +105,7 @@ async def update_event(
         existing = await db.execute(select(Event.id).where(Event.slug == updates["slug"], Event.id != event_id))
         if existing.scalar_one_or_none() is not None:
             raise HTTPException(status_code=409, detail="Event slug already exists")
+    await check_media_reference(db, updates.get("cover_image_url"), "image")
     for key, value in updates.items():
         setattr(event, key, value)
     if event.ends_at is not None and event.ends_at < event.starts_at:

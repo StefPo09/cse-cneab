@@ -1,3 +1,5 @@
+import type { MediaInfo } from "@/lib/media";
+
 export const ROLE_LABELS = {
   admin: "Administrator",
   president: "Președinte",
@@ -110,6 +112,7 @@ export type Post = {
   slug: string;
   post_type: "news" | "impact";
   cover_image_url: string | null;
+  cover_image_media?: MediaInfo | null;
   published_at: string | null;
   created_at: string;
   content: string;
@@ -126,6 +129,7 @@ export type Event = {
   starts_at: string;
   ends_at: string | null;
   cover_image_url: string | null;
+  cover_image_media?: MediaInfo | null;
   updated_at: string;
   status?: string;
 };
@@ -156,6 +160,7 @@ export type TeamMember = {
   contact_email: string | null;
   contact_url: string | null;
   photo_url: string | null;
+  photo_media?: MediaInfo | null;
   display_order: number;
   is_active: boolean;
   updated_at: string;
@@ -180,6 +185,7 @@ export type EventInput = {
   starts_at: string;
   ends_at?: string | null;
   status: "draft" | "published" | "cancelled" | "archived";
+  cover_image_url?: string | null;
 };
 
 export type DocumentInput = {
@@ -497,6 +503,79 @@ export function updateAdminDocument(
 
 export function deleteAdminDocument(id: number): Promise<void> {
   return adminRequest<void>(`/documents/${id}`, { method: "DELETE" });
+}
+
+export type MediaAsset = {
+  id: number;
+  url: string;
+  kind: "image" | "document";
+  original_name: string;
+  content_type: string;
+  size_bytes: number;
+  width: number | null;
+  height: number | null;
+  widths: number[];
+  alt_text: string | null;
+  is_decorative: boolean;
+  created_at: string;
+  deleted_at: string | null;
+  used_by: {
+    type: "post" | "event" | "team_member" | "document";
+    id: number;
+    title: string;
+    published: boolean;
+  }[];
+  can_manage: boolean;
+};
+
+export function getMedia(
+  filters: { kind?: MediaAsset["kind"]; q?: string; deleted?: boolean } = {},
+): Promise<MediaAsset[]> {
+  const query = new URLSearchParams({ limit: "100" });
+  if (filters.kind) query.set("kind", filters.kind);
+  if (filters.q) query.set("q", filters.q);
+  if (filters.deleted) query.set("deleted", "true");
+  return adminRequest<MediaAsset[]>(`/media?${query}`);
+}
+
+/** The body is the file itself; its details travel in percent-encoded headers. */
+export function uploadMedia(
+  file: File,
+  kind: MediaAsset["kind"],
+  options: { alt?: string; decorative?: boolean } = {},
+): Promise<MediaAsset> {
+  return adminRequest<MediaAsset>(`/media?kind=${kind}`, {
+    method: "POST",
+    body: file,
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-File-Name": encodeURIComponent(file.name),
+      ...(options.alt ? { "X-Alt-Text": encodeURIComponent(options.alt) } : {}),
+      ...(options.decorative ? { "X-Decorative": "true" } : {}),
+    },
+  });
+}
+
+export function updateMedia(
+  id: number,
+  updates: { alt_text?: string; is_decorative?: boolean },
+): Promise<MediaAsset> {
+  return adminRequest<MediaAsset>(`/media/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(updates),
+  });
+}
+
+export function deleteMedia(id: number): Promise<void> {
+  return adminRequest<void>(`/media/${id}`, { method: "DELETE" });
+}
+
+export function restoreMedia(id: number): Promise<MediaAsset> {
+  return adminRequest<MediaAsset>(`/media/${id}/restore`, { method: "POST" });
+}
+
+export function purgeMedia(id: number): Promise<void> {
+  return adminRequest<void>(`/media/${id}/permanent`, { method: "DELETE" });
 }
 
 export function createPoll(poll: {

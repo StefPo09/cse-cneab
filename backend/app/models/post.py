@@ -4,6 +4,7 @@ from sqlalchemy import DateTime, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.models.media_asset import media_info
 
 
 class Post(Base):
@@ -22,6 +23,7 @@ class Post(Base):
     )
     status: Mapped[str] = mapped_column(String(20), default="draft", index=True, nullable=False)
     cover_image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cover_image_media = media_info(cover_image_url)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

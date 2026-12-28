@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     backup_dir: Path = Path("./backups")
     backup_retention_days: int = Field(default=30, ge=1, le=3650)
     restore_database_url: str | None = None
+    # Uploaded files. It must survive deployments, so keep it outside build output.
+    media_dir: Path = Path("./media")
+    media_max_total_mb: int = Field(default=1024, ge=1, le=102400)
+    restore_media_dir: Path | None = None
     cors_origins: list[str] = [
         "http://localhost:3000",
         "http://127.0.0.1:3000",

@@ -4,6 +4,7 @@ from sqlalchemy import Boolean, DateTime, Integer, JSON, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.models.media_asset import media_info
 
 
 class TeamMember(Base):
@@ -19,6 +20,7 @@ class TeamMember(Base):
     contact_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     contact_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     photo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    photo_media = media_info(photo_url)
     display_order: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

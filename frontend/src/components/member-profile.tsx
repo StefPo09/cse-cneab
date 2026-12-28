@@ -9,6 +9,7 @@ import { getTeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { MemberProfileSkeleton } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
+import { ContentImage } from "@/components/content-image";
 
 export function MemberProfile() {
   const { id } = useParams<{ id: string }>();
@@ -70,12 +71,12 @@ export function MemberProfile() {
             <div className="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-[280px_1fr]">
               <div className="relative mx-auto aspect-[4/5] w-full max-w-[280px] overflow-hidden border-4 border-brand-gold/60 bg-brand-navy-soft">
                 {member.photo_url ? (
-                  <Image
+                  <ContentImage
                     src={member.photo_url}
-                    alt={`Fotografie portret: ${member.name}`}
+                    media={member.photo_media}
+                    fallbackAlt={`Fotografie portret: ${member.name}`}
                     fill
                     sizes="(max-width: 768px) 80vw, 280px"
-                    unoptimized
                     className="object-cover"
                     priority
                   />

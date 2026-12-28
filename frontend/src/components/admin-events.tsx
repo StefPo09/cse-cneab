@@ -11,6 +11,7 @@ import {
   type EventInputStatus,
 } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
+import { MediaField } from "@/components/media-field";
 import { createEvent, deleteAdminEvent, getAdminEvents, updateAdminEvent } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
@@ -46,6 +47,7 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
                   starts_at: String(values.get("starts_at") ?? ""),
                   ends_at: String(values.get("ends_at") ?? "") || null,
                   status: String(values.get("status") ?? "published") as EventInputStatus,
+                  cover_image_url: String(values.get("cover_image_url") ?? "").trim() || null,
                 }),
               "Evenimentul a fost adăugat și echipa a fost notificată.",
             );
@@ -81,6 +83,7 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
               className="admin-input resize-y"
             />
           </Field>
+          <MediaField name="cover_image_url" label="Link imagine (opțional)" kind="image" full />
           {isAdmin && (
             <Field label="Publicare">
               <select name="status" className="admin-input">
@@ -149,7 +152,7 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
                         Editează
                       </summary>
                       <form
-                        className="absolute right-0 z-10 mt-2 grid w-[min(90vw,32rem)] gap-3 border border-border-subtle bg-bg-surface p-4 text-left shadow-lg"
+                        className="absolute right-0 z-10 mt-2 grid max-h-[75vh] w-[min(90vw,32rem)] gap-3 overflow-y-auto border border-border-subtle bg-bg-surface p-4 text-left shadow-lg"
                         onSubmit={async (event) => {
                           event.preventDefault();
                           const values = new FormData(event.currentTarget);
@@ -161,6 +164,8 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
                                 location: String(values.get("location") ?? "") || null,
                                 starts_at: String(values.get("starts_at") ?? ""),
                                 ends_at: String(values.get("ends_at") ?? "") || null,
+                                cover_image_url:
+                                  String(values.get("cover_image_url") ?? "").trim() || null,
                               }),
                             "Evenimentul a fost actualizat.",
                           );
@@ -211,6 +216,12 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
                             className="admin-input resize-y"
                           />
                         </Field>
+                        <MediaField
+                          name="cover_image_url"
+                          label="Link imagine (opțional)"
+                          kind="image"
+                          defaultValue={item.cover_image_url}
+                        />
                         <button disabled={busy} className="admin-secondary-button w-fit">
                           Salvează
                         </button>

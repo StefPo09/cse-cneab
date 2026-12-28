@@ -8,17 +8,16 @@ care CȘE are dreptul și acordul necesar de publicare.
 
 | Conținut | Câmpuri media și publicare |
 | --- | --- |
-| Noutăți și rezultate | Rezultatele folosesc articole de tip `impact`; articolele au URL opțional pentru imaginea de copertă și stare draft/publicat/arhivat. |
-| Evenimente | URL opțional pentru copertă, date, locație și stare. |
-| Membrii echipei | URL opțional pentru fotografie și comutator de activare. |
-| Documente | URL-ul fișierului, numele, categoria și vizibilitatea publică. |
+| Noutăți și rezultate | Rezultatele folosesc articole de tip `impact`; articolele au imagine de copertă opțională și stare draft/publicat/arhivat. |
+| Evenimente | Imagine de copertă opțională, date, locație și stare. |
+| Membrii echipei | Fotografie opțională și comutator de activare. |
+| Documente | Fișierul, numele, categoria și vizibilitatea publică. |
 
-Editorul folosește URL-uri; aplicația nu oferă încă încărcare directă de fișiere.
-Contractele pentru articole, evenimente și membri nu au un câmp separat pentru
-textul alternativ al imaginilor. Până când există suport explicit, înregistrează
-textul alternativ propus în checklist-ul editorial și include informația
-esențială în textul sau descrierea alăturată imaginii. Nu presupune că URL-ul
-imaginii este și descrierea ei.
+Fiecare câmp de imagine sau fișier primește un link extern sau un fișier din
+biblioteca media ([`media-storage.md`](media-storage.md)). O imagine încărcată
+are obligatoriu un text alternativ sau este marcată ca decorativă. Pentru
+linkurile externe nu există un câmp de text alternativ: include informația
+esențială în textul alăturat.
 
 ## Pașii de publicare
 
@@ -28,7 +27,7 @@ imaginii este și descrierea ei.
 2. **Verificare:** un al doilea membru autorizat verifică numele, datele,
    locațiile, linkurile, ortografia și informațiile care pot identifica elevi.
    Elimină datele personale care nu sunt necesare publicării.
-3. **Media:** folosește un URL HTTPS stabil. Verifică proveniența, permisiunea
+3. **Media:** încarcă fișierul sau folosește un URL HTTPS stabil. Verifică proveniența, permisiunea
    de utilizare, acordul persoanelor identificabile și faptul că imaginea nu
    expune informații private. Scrie o descriere alternativă scurtă și
    contextuală; pentru o imagine pur decorativă, notează că nu transmite
@@ -55,13 +54,5 @@ Nu au fost primite fotografii noi ale membrilor; nu se adaugă imagini de
 echipei, păstrează sursa originală și acordul, pregătește o versiune decupată
 și optimizată și revizuiește imaginea după publicare.
 
-| Opțiune | Avantaje | Limitări |
-| --- | --- | --- |
-| URL extern (comportamentul actual) | Nu cere infrastructură nouă sau încărcare în editor. | Depinde de disponibilitatea și politicile terțului; drepturile, stabilitatea URL-ului și confidențialitatea trebuie verificate. |
-| Fișiere publice găzduite împreună cu aplicația | Control direct asupra fișierelor și fără furnizor separat. | Actualizarea cere acces la deployment/repository; fișierele măresc artefactele și necesită proceduri proprii de backup. |
-| Stocare media administrată separat | Poate oferi upload și scalare fără a mări buildul aplicației. | Introduce cost, configurare, permisiuni, backup și dependență de furnizor. |
-
-Nu este ales un furnizor și nu se adaugă infrastructură de upload până când
-nevoia, bugetul, responsabilitatea pentru drepturi și cerințele de backup nu
-sunt confirmate. Pentru moment, folosește numai URL-urile existente și
-materialele aprobate.
+Fișierele încărcate stau pe discul serverului aplicației; limitele, drepturile,
+ștergerea și backup-ul sunt descrise în [`media-storage.md`](media-storage.md).

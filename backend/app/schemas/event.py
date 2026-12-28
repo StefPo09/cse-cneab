@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.schemas.media import MediaInfo
+
 
 class EventCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
@@ -35,5 +37,6 @@ class EventResponse(EventCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    cover_image_media: MediaInfo | None = None
     created_at: datetime
     updated_at: datetime

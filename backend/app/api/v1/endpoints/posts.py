@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
+from app.core.media import check_media_reference
 from app.core.notifications import add_staff_notifications, describe
 from app.models.post import Post
 from app.schemas.post import PostCreate, PostResponse, PostUpdate
@@ -42,6 +43,7 @@ async def create_post(
     existing = await db.execute(select(Post.id).where(Post.slug == payload.slug))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Post slug already exists")
+    await check_media_reference(db, payload.cover_image_url, "image")
     post = Post(**payload.model_dump())
     db.add(post)
     await add_staff_notifications(
@@ -108,6 +110,7 @@ async def update_post(
         existing = await db.execute(select(Post.id).where(Post.slug == updates["slug"], Post.id != post_id))
         if existing.scalar_one_or_none() is not None:
             raise HTTPException(status_code=409, detail="Post slug already exists")
+    await check_media_reference(db, updates.get("cover_image_url"), "image")
     for key, value in updates.items():
         setattr(post, key, value)
     await db.commit()

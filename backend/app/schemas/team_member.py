@@ -4,6 +4,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from app.schemas.media import MediaInfo
+
 ProfileItem = Annotated[str, Field(min_length=1, max_length=250)]
 
 
@@ -63,5 +65,6 @@ class TeamMemberResponse(TeamMemberCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    photo_media: MediaInfo | None = None
     created_at: datetime
     updated_at: datetime

@@ -20,6 +20,8 @@ from app.core.auth import (
 )
 from app.core.db import SessionLocal
 from app.core.email_queue import run_worker
+from app.core.media import MAX_BYTES
+from app.core.media_files import MEDIA_URL_PREFIX
 from app.models.login_attempt import LoginAttempt
 
 logger = logging.getLogger("app.requests")
@@ -52,7 +54,7 @@ app.add_middleware(
     allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Requested-With"],
+    allow_headers=["Content-Type", "X-Requested-With", "X-File-Name", "X-Alt-Text", "X-Decorative"],
 )
 
 
@@ -60,14 +62,21 @@ app.add_middleware(
 async def enforce_browser_bans(request: Request, call_next):
     if not settings.auth_secret_key or len(settings.auth_secret_key) < 32:
         return await call_next(request)
+    # Public files may be cached, so they set no cookie, and a ban on signing
+    # in does not hide the pictures of public pages.
+    if request.url.path.startswith(MEDIA_URL_PREFIX):
+        return await call_next(request)
     browser_id = verify_browser_cookie(request.cookies.get(BROWSER_COOKIE))
     new_browser_cookie = browser_id is None
     if browser_id is None:
         browser_id = issue_browser_id()
     request.state.browser_id = browser_id
 
+    # Uploads are the one larger request; the endpoint applies the exact limit.
+    upload = request.method == "POST" and request.url.path == "/api/v1/media"
+    size_limit = max(MAX_BYTES.values()) if upload else 1_000_000
     content_length = request.headers.get("content-length")
-    if content_length and content_length.isdigit() and int(content_length) > 1_000_000:
+    if content_length and content_length.isdigit() and int(content_length) > size_limit:
         return JSONResponse(status_code=413, content={"detail": "Cererea depășește dimensiunea maximă permisă."})
 
     origin = request.headers.get("origin")

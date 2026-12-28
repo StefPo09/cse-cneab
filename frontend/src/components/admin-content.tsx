@@ -13,6 +13,7 @@ import {
   useAdminAction,
 } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
+import { MediaField } from "@/components/media-field";
 import {
   createDocument,
   createPoll,
@@ -155,14 +156,7 @@ function AdminContentSection({
             <Field label="Rezumat (opțional)">
               <input name="excerpt" maxLength={500} className="admin-input" />
             </Field>
-            <Field label="Link imagine (opțional)">
-              <input
-                name="cover_image_url"
-                type="url"
-                maxLength={500}
-                className="admin-input"
-              />
-            </Field>
+            <MediaField name="cover_image_url" label="Link imagine (opțional)" kind="image" />
             <Field label="Conținut">
               <textarea name="content" required rows={4} className="admin-input resize-y" />
             </Field>
@@ -241,12 +235,11 @@ function AdminContentSection({
                       defaultValue={post.excerpt ?? ""}
                       className="admin-input"
                     />
-                    <input
+                    <MediaField
                       name="cover_image_url"
-                      type="url"
-                      defaultValue={post.cover_image_url ?? ""}
-                      className="admin-input"
-                      placeholder="Link imagine (opțional)"
+                      label="Link imagine (opțional)"
+                      kind="image"
+                      defaultValue={post.cover_image_url}
                     />
                     <textarea
                       name="content"
@@ -312,7 +305,7 @@ function AdminContentSection({
                     title: String(values.get("title") ?? "").trim(),
                     category: String(values.get("category") ?? "").trim(),
                     file_url: fileUrl,
-                    file_name: fileUrl.split("/").pop() ?? null,
+                    file_name: String(values.get("file_name") ?? "") || null,
                     description: String(values.get("description") ?? "").trim() || null,
                     is_public: values.get("is_public") === "on",
                   }),
@@ -327,9 +320,14 @@ function AdminContentSection({
             <Field label="Categorie">
               <input name="category" required maxLength={100} className="admin-input" />
             </Field>
-            <Field label="Link fișier" full>
-              <input name="file_url" type="url" required className="admin-input" />
-            </Field>
+            <MediaField
+              name="file_url"
+              label="Link fișier"
+              kind="document"
+              fileNameField="file_name"
+              required
+              full
+            />
             <Field label="Descriere" full>
               <textarea name="description" rows={2} className="admin-input resize-y" />
             </Field>
@@ -362,7 +360,7 @@ function AdminContentSection({
                           title: String(values.get("title") ?? ""),
                           category: String(values.get("category") ?? ""),
                           file_url: fileUrl,
-                          file_name: fileUrl.split("/").pop() ?? null,
+                          file_name: String(values.get("file_name") ?? "") || null,
                           description: String(values.get("description") ?? "") || null,
                           is_public: values.get("is_public") === "on",
                         }),
@@ -386,15 +384,15 @@ function AdminContentSection({
                       className="admin-input"
                     />
                   </Field>
-                  <Field label="Link fișier">
-                    <input
-                      name="file_url"
-                      type="url"
-                      defaultValue={document.file_url}
-                      required
-                      className="admin-input"
-                    />
-                  </Field>
+                  <MediaField
+                    name="file_url"
+                    label="Link fișier"
+                    kind="document"
+                    defaultValue={document.file_url}
+                    fileNameField="file_name"
+                    defaultFileName={document.file_name}
+                    required
+                  />
                   <Field label="Descriere">
                     <textarea
                       name="description"

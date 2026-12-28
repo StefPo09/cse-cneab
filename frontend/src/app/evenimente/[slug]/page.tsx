@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AddToCalendar } from "@/components/add-to-calendar";
+import { ContentImage } from "@/components/content-image";
 import { getPublishedEventBySlug } from "@/lib/server/events";
 
 type EventPageProps = {
@@ -112,12 +113,12 @@ export default async function EventPage({ params }: EventPageProps) {
         </div>
         {event.cover_image_url && (
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
-            <Image
+            <ContentImage
               src={event.cover_image_url}
-              alt={`Imagine pentru evenimentul ${event.title}`}
+              media={event.cover_image_media}
+              fallbackAlt={`Imagine pentru evenimentul ${event.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
-              unoptimized
               priority
               className="object-cover"
             />

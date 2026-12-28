@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.media import MediaInfo
+
 PostType = Literal["news", "impact"]
 
 
@@ -32,5 +34,6 @@ class PostResponse(PostCreate):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    cover_image_media: MediaInfo | None = None
     created_at: datetime
     updated_at: datetime

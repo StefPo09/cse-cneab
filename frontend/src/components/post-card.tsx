@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ContentImage } from "@/components/content-image";
 import type { Post } from "@/lib/api";
 
 function publicationDate(post: Post): string {
@@ -36,12 +36,12 @@ export function PostCard({
       >
         {post.cover_image_url && (
           <div className="relative aspect-video bg-brand-navy-soft">
-            <Image
+            <ContentImage
               src={post.cover_image_url}
-              alt={`Imagine pentru articolul ${post.title}`}
+              media={post.cover_image_media}
+              fallbackAlt={`Imagine pentru articolul ${post.title}`}
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
-              unoptimized
               className="object-cover"
             />
           </div>
