@@ -156,7 +156,9 @@ body {
   display: block;
   padding: 0.65rem 0.75rem;
   color: var(--color-text-secondary);
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
 }
 
 .admin-nav-link:hover {
@@ -171,6 +173,9 @@ body {
   padding: 0.7rem 0.8rem;
   font-weight: 400;
   outline: none;
+  transition:
+    border-color var(--motion-fast) var(--motion-ease),
+    box-shadow var(--motion-fast) var(--motion-ease);
 }
 
 .admin-input:focus {
@@ -187,7 +192,11 @@ body {
   padding: 0.7rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease),
+    opacity var(--motion-fast) var(--motion-ease),
+    translate var(--motion-fast) var(--motion-ease);
 }
 
 .admin-primary-button {
@@ -213,6 +222,26 @@ body {
 .admin-secondary-button:disabled {
   cursor: wait;
   opacity: 0.6;
+}
+
+.notification-item {
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    background-color var(--motion-base) var(--motion-ease);
+}
+
+/* The result of an action stays on screen wherever the panel is scrolled to. */
+.admin-notice {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 30;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+
+/* Keeps anchors and focused fields from ending up under that message. */
+html:has(.admin-notice) {
+  scroll-padding-top: 6rem;
 }
 
 /* Motion. Keyframes only define where an element starts, so its normal state is
@@ -259,7 +288,8 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .motion-fade {
+  .motion-fade,
+  .admin-notice {
     animation: fade-in var(--motion-base) var(--motion-ease) backwards;
   }
 

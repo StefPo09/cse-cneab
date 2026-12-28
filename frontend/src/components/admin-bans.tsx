@@ -54,7 +54,7 @@ export function AdminBans() {
       {(error || notice) && (
         <p
           role={error ? "alert" : "status"}
-          className={`mt-4 text-sm ${error ? "text-alert-red" : "text-status-success"}`}
+          className={`motion-fade mt-4 text-sm ${error ? "text-alert-red" : "text-status-success"}`}
         >
           {error || notice}
         </p>
