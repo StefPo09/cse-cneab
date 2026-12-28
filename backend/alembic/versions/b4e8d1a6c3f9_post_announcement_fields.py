@@ -1,7 +1,7 @@
 """Add category, tags, pinning and expiry to posts.
 
 Revision ID: b4e8d1a6c3f9
-Revises: eaec696ad6ff
+Revises: a9e3c5d1b7f4
 Create Date: 2026-12-28
 """
 
@@ -11,7 +11,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision: str = "b4e8d1a6c3f9"
-down_revision: str | None = "eaec696ad6ff"
+down_revision: str | None = "a9e3c5d1b7f4"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -176,7 +176,7 @@ def test_migration_keeps_existing_articles_unpinned_and_active(tmp_path: Path, m
     monkeypatch.setattr(settings, "database_url", f"sqlite+aiosqlite:///{database.as_posix()}")
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
 
-    command.upgrade(config, "eaec696ad6ff")
+    command.upgrade(config, "a9e3c5d1b7f4")
     with sqlite3.connect(database) as connection:
         connection.execute(
             "INSERT INTO posts (title, slug, content, status) VALUES ('Vechi', 'vechi', 'Text', 'published')"
