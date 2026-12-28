@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models.notification import Notification
 from app.models.password_reset_token import PasswordResetToken
+from app.models.password_reset_request import PasswordResetRequest
 from app.models.team_member import TeamMember
 from app.models.user import User
 
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 LINK_LIFETIME = timedelta(minutes=30)
 LIMIT_WINDOW = timedelta(hours=1)
+HISTORY_RETENTION = timedelta(days=1)
 MAX_LINKS_PER_WINDOW = 3
 ALERT_TITLE = "E-mail de resetare netrimis"
 
@@ -36,6 +38,7 @@ async def create_reset_links(
 ) -> list[tuple[str, str]]:
     """Return (address, token) for each account the username or address belongs to."""
     await db.execute(delete(PasswordResetToken).where(PasswordResetToken.created_at <= now - LIMIT_WINDOW))
+    await db.execute(delete(PasswordResetRequest).where(PasswordResetRequest.created_at <= now - HISTORY_RETENTION))
     wanted = identifier.strip()
     users = await db.scalars(
         select(User)
@@ -53,11 +56,15 @@ async def create_reset_links(
     for user in users.all():
         issued = await db.scalar(
             select(func.count())
-            .select_from(PasswordResetToken)
-            .where(PasswordResetToken.user_id == user.id)
+            .select_from(PasswordResetRequest)
+            .where(
+                PasswordResetRequest.user_id == user.id,
+                PasswordResetRequest.created_at > now - LIMIT_WINDOW,
+            )
         )
         if issued >= MAX_LINKS_PER_WINDOW:
             continue
+        db.add(PasswordResetRequest(user_id=user.id, created_at=now))
         token = secrets.token_urlsafe(32)
         db.add(PasswordResetToken(
             token_hash=token_hash(token),
