@@ -54,6 +54,8 @@ jobs:
             group: login-errors
           - name: "Staff navigation: role-specific options"
             group: navigation
+          - name: "Two-factor sign-in: second step, settings and recovery"
+            group: two-factor
           - name: "Browser bans: blocked visitor routes"
             group: ban-routes
           - name: "Public site: pages, PWA and accessibility"

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { adminLogin, getCurrentUser } from "@/lib/api";
+import { adminLogin, getCurrentUser, type SecondFactor } from "@/lib/api";
+import { SecondFactorForm } from "@/components/second-factor-form";
 
 function isPermanentBrowserBanError(error: unknown): error is Error {
   return (
@@ -17,6 +18,7 @@ export function AdminLoginForm() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [methods, setMethods] = useState<SecondFactor[] | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -30,6 +32,18 @@ export function AdminLoginForm() {
     };
   }, [router]);
 
+  function enterPanel() {
+    router.replace("/admin");
+    router.refresh();
+  }
+
+  function leaveIfBanned(failure: unknown) {
+    if (!isPermanentBrowserBanError(failure)) return false;
+    router.replace("/ip-blocat");
+    router.refresh();
+    return true;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
@@ -37,18 +51,14 @@ export function AdminLoginForm() {
     const formData = new FormData(event.currentTarget);
 
     try {
-      await adminLogin(
+      const result = await adminLogin(
         String(formData.get("username") ?? "").trim(),
         String(formData.get("password") ?? ""),
       );
-      router.replace("/admin");
-      router.refresh();
+      if ("two_factor_required" in result) setMethods(result.methods);
+      else enterPanel();
     } catch (loginError) {
-      if (isPermanentBrowserBanError(loginError)) {
-        router.replace("/ip-blocat");
-        router.refresh();
-        return;
-      }
+      if (leaveIfBanned(loginError)) return;
       setError(
         loginError instanceof Error
           ? loginError.message
@@ -77,48 +87,60 @@ export function AdminLoginForm() {
         Intră în panoul securizat pentru administratori și membrii BEx.
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-7 grid gap-5">
-        <label className="grid gap-1.5 text-sm font-medium text-text-primary">
-          Nume de utilizator
-          <input
-            name="username"
-            type="text"
-            autoComplete="username"
-            required
-            maxLength={150}
-            className="border border-border-subtle bg-bg-page px-3.5 py-3 outline-none transition focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
-          />
-        </label>
-        <label className="grid gap-1.5 text-sm font-medium text-text-primary">
-          Parolă
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            maxLength={256}
-            className="border border-border-subtle bg-bg-page px-3.5 py-3 outline-none transition focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="text-sm leading-6 text-alert-red">
-            {error}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="bg-brand-emerald px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-navy disabled:cursor-wait disabled:opacity-60"
-        >
-          {submitting ? "Se verifică..." : "Intră în panou"}
-        </button>
-        <Link
-          href="/admin/parola-uitata"
-          className="justify-self-center text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
-        >
-          Ai uitat parola?
-        </Link>
-      </form>
+      {methods ? (
+        <SecondFactorForm
+          methods={methods}
+          onSignedIn={enterPanel}
+          onError={leaveIfBanned}
+          onRestart={(message) => {
+            setMethods(null);
+            setError(message);
+          }}
+        />
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-7 grid gap-5">
+          <label className="grid gap-1.5 text-sm font-medium text-text-primary">
+            Nume de utilizator
+            <input
+              name="username"
+              type="text"
+              autoComplete="username"
+              required
+              maxLength={150}
+              className="border border-border-subtle bg-bg-page px-3.5 py-3 outline-none transition focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
+            />
+          </label>
+          <label className="grid gap-1.5 text-sm font-medium text-text-primary">
+            Parolă
+            <input
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              maxLength={256}
+              className="border border-border-subtle bg-bg-page px-3.5 py-3 outline-none transition focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
+            />
+          </label>
+          {error && (
+            <p role="alert" className="text-sm leading-6 text-alert-red">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={submitting}
+            className="bg-brand-emerald px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-navy disabled:cursor-wait disabled:opacity-60"
+          >
+            {submitting ? "Se verifică..." : "Intră în panou"}
+          </button>
+          <Link
+            href="/admin/parola-uitata"
+            className="justify-self-center text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
+          >
+            Ai uitat parola?
+          </Link>
+        </form>
+      )}
     </section>
   );
 }

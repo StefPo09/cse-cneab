@@ -24,10 +24,11 @@ from app.core import security_events, two_factor
 from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
 from app.core.passwords import hash_password
-from app.core.recovery import REQUEST_LIFETIME, reset_two_factor
+from app.core.recovery import FORMER_ADMIN_PERIOD, REQUEST_LIFETIME, reset_two_factor
 from app.core.sessions import aware
 from app.models.security import (
     AccountRecoveryRequest,
+    SecurityEvent,
     TotpCredential,
     TwoFactorSettings,
 )
@@ -150,7 +151,14 @@ async def request_two_factor_recovery(
     )
     db.add(record)
     await security_events.record(db, user.id, "admin_recovery_requested", now, actor_id=current.id)
-    if user.role != "admin":
+    was_admin = await db.scalar(
+        select(SecurityEvent.id).where(
+            SecurityEvent.user_id == user.id,
+            SecurityEvent.event == "admin_role_removed",
+            SecurityEvent.created_at > now - FORMER_ADMIN_PERIOD,
+        ).limit(1)
+    )
+    if user.role != "admin" and was_admin is None:
         await reset_two_factor(db, user, now, record)
         await db.commit()
         return RecoveryRequestResult(status="completed")
@@ -285,6 +293,11 @@ async def update_user(
     except IntegrityError as error:
         await db.rollback()
         raise HTTPException(status_code=409, detail="Membrul are deja un cont.") from error
+    if previous[0] == "admin" and user.role != "admin":
+        # Remembered, so that demoting an administrator does not skip the second approval.
+        await security_events.record(
+            db, user.id, "admin_role_removed", two_factor.utc_now(), actor_id=current.id
+        )
     if user.is_active and (user.role, user.is_active) != previous:
         await _check_limit(db, user.role)
     if updates.get("is_active") is False:

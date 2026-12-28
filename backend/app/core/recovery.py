@@ -11,6 +11,8 @@ from app.models.user import User
 
 # A request for an administrator's account waits this long for a second one.
 REQUEST_LIFETIME = timedelta(hours=24)
+# A demoted administrator is still protected like one for this long.
+FORMER_ADMIN_PERIOD = timedelta(days=30)
 
 
 async def reset_two_factor(

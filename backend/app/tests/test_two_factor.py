@@ -477,6 +477,17 @@ def test_admin_accounts_need_a_second_administrator(clock) -> None:
     assert login(ADMIN2).json()["username"] == ADMIN2[0]
 
 
+def test_demoting_an_administrator_does_not_skip_the_second_approval(clock) -> None:
+    enrolled(ADMIN2, clock=clock)
+    requester = signed_in(ADMIN, "198.51.100.55")
+    reauth(requester, ADMIN)
+    [(user_id,)] = rows("SELECT id FROM users WHERE username = ?", ADMIN2[0])
+    assert requester.patch(f"/api/v1/users/{user_id}", json={"role": "user"}).status_code == 200
+    body = {"reason": "Telefon pierdut, verificat personal", "identity_verified": True}
+    assert requester.post(f"/api/v1/users/{user_id}/two-factor-recovery", json=body).json() == {"status": "pending"}
+    assert login(ADMIN2).json()["two_factor_required"] is True
+
+
 def test_command_line_emergency_reset(clock) -> None:
     import asyncio
 

@@ -100,6 +100,13 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - `require_roles(...)` guards protected endpoints and also checks the `Origin` header against `CORS_ORIGINS`. Permissions are enforced in the API; the dashboard only mirrors them.
 - Endpoints serving both the public and staff use `get_optional_current_user` and filter out unpublished content for everyone else.
 
+### Two-factor sign-in
+
+- Optional, per account (`app/core/two_factor.py`, endpoints in `endpoints/security.py` and `endpoints/auth.py`); see `docs/two-factor-authentication.md`. Needs `TWO_FACTOR_ENCRYPTION_KEY`; without it enrolled accounts fail closed.
+- With it on, `/auth/login` creates no session, only a single-use challenge bound to the browser. Any new way of signing in must create sessions through `core/sessions.py` and decide how it treats the second factor.
+- Sensitive changes need `recent_auth` (428 otherwise). Record them with `core/security_events.py` and never log codes or secrets. E-mail codes are sent directly, never queued.
+- `cancel_reset_links` also ends unfinished two-factor steps.
+
 ### Login protection and request limits
 
 - Browser ban: five failures within 15 minutes permanently ban the profile identified by the signed `cse_browser_id` cookie. Middleware in `app/main.py` then returns 403 for all of `/api/v1/*` except health. Admins unban in the panel or by command line.
