@@ -30,6 +30,8 @@ portul local 3000. Cererile către `/api/v1/*` sunt proxy-uite de Next.js către
 `BACKEND_URL`, astfel încât browserul folosește aceeași origine cu site-ul.
 În producție, setează și `SITE_URL` la adresa publică a site-ului (de exemplu
 `https://cse-cneab.adv.ro`) pentru URL-urile canonical și sitemap.
+Aceeași adresă apare în linkurile distribuite și în codurile QR ale
+evenimentelor (panou, secțiunea Evenimente, „Cod QR”); setează-o și la build.
 
 Site-ul poate fi instalat ca PWA prin manifestul `/pwa/manifest`, disponibil
 doar echipei autentificate. Service

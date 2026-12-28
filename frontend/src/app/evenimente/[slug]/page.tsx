@@ -4,8 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AddToCalendar } from "@/components/add-to-calendar";
+import { ShareActions } from "@/components/share-actions";
 import { getPublishedEventBySlug } from "@/lib/server/events";
 import { SearchLink } from "@/components/search-link";
+import { shareMetadata } from "@/lib/share-metadata";
+import { absoluteSiteUrl } from "@/lib/site";
 
 type EventPageProps = {
   params: Promise<{ slug: string }>;
@@ -27,25 +30,13 @@ export async function generateMetadata({
     return { title: "Eveniment indisponibil | Consiliul Elevilor CNEAB" };
   }
 
-  const description = event.description.replace(/\s+/g, " ").trim().slice(0, 180);
-  const title = `${event.title} | Evenimente Consiliul Elevilor CNEAB`;
-  return {
-    title,
-    description,
-    alternates: { canonical: `/evenimente/${slug}` },
-    openGraph: {
-      type: "article",
-      title,
-      description,
-      ...(event.cover_image_url
-        ? {
-            images: [
-              { url: event.cover_image_url, alt: event.cover_image_alt || event.title },
-            ],
-          }
-        : {}),
-    },
-  };
+  return shareMetadata({
+    title: `${event.title} | Evenimente Consiliul Elevilor CNEAB`,
+    content: event.description,
+    path: `/evenimente/${slug}`,
+    cover: event.cover_image_url,
+    coverAlt: event.cover_image_alt || event.title,
+  });
 }
 
 export default async function EventPage({ params }: EventPageProps) {
@@ -137,6 +128,7 @@ export default async function EventPage({ params }: EventPageProps) {
           {event.description}
         </div>
         <AddToCalendar event={event} />
+        <ShareActions title={event.title} url={absoluteSiteUrl(`/evenimente/${slug}`)} />
         <Link
           href="/evenimente"
           className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
