@@ -4,6 +4,31 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Website and admin panel for the student council (CȘE) of Colegiul Național Economic „Andrei Bârseanu”, Brașov. `frontend/` is Next.js 16 / React 19 / Tailwind 4; `backend/` is FastAPI / async SQLAlchemy / Alembic. UI copy and project docs are in Romanian, with diacritics.
 
+## Working rules
+
+At the start of every session, read these rules, then follow them for the whole session.
+
+### Planning
+
+- In plan mode, keep discussing what the user wants to implement. Present the plan (including through `ExitPlanMode`) only when the user asks for it.
+
+### Models
+
+- Plan with Opus 5.6.
+- Implement (including in auto mode) with the Sonnet model that best fits the request.
+- `/model opusplan` switches between the two automatically. If the session's model does not match these rules, tell the user.
+
+### Tests
+
+- After implementing a feature, create tests for it without being asked, both for local runs and for GitHub Actions.
+- Check that `.github/workflows/ci.yml` actually runs each new test: its jobs select tests by file, `-k` or exact title (see Commands).
+- Run the new tests locally before committing.
+
+### Git
+
+- Commit every added feature automatically, together with its tests, without being asked.
+- The user is the only author of every commit, PR and push. Never add Claude as author or co-author (no `Co-Authored-By` trailer), and no Claude attribution in commit messages or pull request descriptions.
+
 ## Commands
 
 Backend (run from `backend/`; settings read `.env` and the default SQLite path relative to the working directory):
@@ -96,7 +121,3 @@ The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way
 - `docs/feedback-data-retention.md`: do not add automatic deletion or new retention periods for ideas or complaints until the listed decisions are approved.
 - `docs/editorial-media-workflow.md`: do not add placeholder portraits of team members or upload infrastructure without confirmation.
 - Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.
-
-## Git
-
-Do not add Claude as co-author to commits, or any Claude attribution to pull request descriptions.
