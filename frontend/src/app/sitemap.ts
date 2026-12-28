@@ -1,12 +1,8 @@
 import type { MetadataRoute } from "next";
 
 import type { Event, Post, TeamMember } from "@/lib/api";
+import { backendUrl } from "@/lib/server/backend";
 import { absoluteSiteUrl } from "@/lib/site";
-
-const backendUrl = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(
-  /\/+$/,
-  "",
-);
 
 async function getPublicItems<T>(path: string): Promise<T[]> {
   const response = await fetch(`${backendUrl}/api/v1${path}`, {
