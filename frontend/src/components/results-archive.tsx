@@ -1,13 +1,17 @@
 "use client";
 
 import { PostCard } from "@/components/post-card";
-import { getPublishedImpactPosts } from "@/lib/api";
+import { getPublishedImpactPosts, type Post } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
 import { PostCardSkeletons } from "@/components/skeleton";
 
-export function ResultsArchive() {
-  const { data: posts, status, refresh } = useResource(getPublishedImpactPosts);
+export function ResultsArchive({ initialPosts }: { initialPosts: Post[] | null }) {
+  const { data: posts, status, refresh } = useResource(
+    getPublishedImpactPosts,
+    undefined,
+    initialPosts,
+  );
 
   if (!posts) {
     return status === "error" ? (

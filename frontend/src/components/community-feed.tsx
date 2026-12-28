@@ -1,38 +1,35 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import {
   getLatestPosts,
   getPublishedEvents,
   type Event,
+  type Post,
 } from "@/lib/api";
+import { formatDate, wallTime } from "@/lib/dates";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
 import { CompactEventSkeletons, PostCardSkeletons } from "@/components/skeleton";
 import { PostCard } from "@/components/post-card";
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
-function getUpcoming(events: Event[]): Event[] {
-  const now = Date.now();
+function getUpcoming(events: Event[], now: number): Event[] {
+  const today = wallTime(now).getTime();
   return events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() >= now;
-    })
+    .filter((event) => wallTime(event.ends_at ?? event.starts_at).getTime() >= today)
     .sort(
       (first, second) =>
-        new Date(first.starts_at).getTime() -
-        new Date(second.starts_at).getTime(),
+        wallTime(first.starts_at).getTime() - wallTime(second.starts_at).getTime(),
     )
     .slice(0, 3);
+}
+
+// "Upcoming" is judged from the moment the events arrived.
+async function loadUpcoming() {
+  const events = await getPublishedEvents();
+  return events && { events, now: Date.now() };
 }
 
 function FeedUnavailable({ onRetry }: { onRetry: () => void }) {
@@ -45,13 +42,122 @@ function FeedUnavailable({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-export function CommunityFeed() {
-  // Two requests, so news do not wait for events or the other way round.
-  const posts = useResource(getLatestPosts);
-  const events = useResource(getPublishedEvents);
+export function LatestNews({ initialPosts }: { initialPosts: Post[] | null }) {
+  const posts = useResource(getLatestPosts, undefined, initialPosts);
 
-  const upcomingEvents = events.data ? getUpcoming(events.data) : [];
+  if (!posts.data) {
+    return posts.status === "error" ? (
+      <FeedUnavailable onRetry={posts.refresh} />
+    ) : (
+      <PostCardSkeletons
+        label="Se încarcă noutățile..."
+        count={2}
+        className="grid gap-4 md:grid-cols-2"
+      />
+    );
+  }
 
+  if (posts.data.length === 0) {
+    return (
+      <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
+        Momentan nu sunt noutăți publicate. Revino în curând!
+      </p>
+    );
+  }
+
+  return (
+    <div className="motion-fade grid gap-4 md:grid-cols-2">
+      {posts.data.map((post) => (
+        <PostCard
+          key={post.id}
+          post={post}
+          headingLevel="h4"
+          sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 300px"
+        />
+      ))}
+    </div>
+  );
+}
+
+export function UpcomingActivities({
+  initialData,
+}: {
+  initialData: { events: Event[]; now: number } | null;
+}) {
+  const events = useResource(loadUpcoming, undefined, initialData);
+
+  if (!events.data) {
+    return events.status === "error" ? (
+      <FeedUnavailable onRetry={events.refresh} />
+    ) : (
+      <CompactEventSkeletons label="Se încarcă activitățile..." />
+    );
+  }
+
+  const upcomingEvents = getUpcoming(events.data.events, events.data.now);
+
+  if (upcomingEvents.length === 0) {
+    return (
+      <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
+        Nu sunt activități viitoare anunțate momentan. Revenim cu vești!
+      </p>
+    );
+  }
+
+  return (
+    <div className="motion-fade grid gap-3">
+      {upcomingEvents.map((event) => (
+        <article
+          key={event.id}
+          className="brand-card flex gap-4 bg-bg-surface p-5"
+        >
+          <time
+            dateTime={event.starts_at}
+            className="flex min-w-16 flex-col items-center justify-center bg-brand-navy px-3 py-2 text-center text-xs font-semibold text-white"
+          >
+            <span className="font-serif text-lg leading-6">
+              {wallTime(event.starts_at).getUTCDate()}
+            </span>
+            <span className="text-brand-gold uppercase">
+              {formatDate(event.starts_at, { month: "short" })}
+            </span>
+          </time>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-brand-emerald">
+              {formatDate(event.starts_at)}
+              {event.location ? ` · ${event.location}` : ""}
+            </p>
+            <h4 className="mt-1 font-serif text-xl font-semibold leading-snug text-brand-navy">
+              <Link
+                href={`/evenimente/${event.slug}`}
+                className="transition hover:text-brand-emerald"
+              >
+                {event.title}
+              </Link>
+            </h4>
+            <p className="mt-1 line-clamp-2 text-sm leading-5 text-text-secondary">
+              {event.description}
+            </p>
+            <Link
+              href={`/evenimente/${event.slug}`}
+              className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald hover:text-brand-navy"
+            >
+              Detalii <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+export function CommunityFeed({
+  news,
+  activities,
+}: {
+  news: ReactNode;
+  activities: ReactNode;
+}) {
   return (
     <div className="scroll-reveal mx-auto max-w-7xl px-6 py-16 md:py-20 lg:px-10">
       <div className="text-center">
@@ -77,32 +183,7 @@ export function CommunityFeed() {
               Ultimele noutăți
             </h3>
           </div>
-          {!posts.data ? (
-            posts.status === "error" ? (
-              <FeedUnavailable onRetry={posts.refresh} />
-            ) : (
-              <PostCardSkeletons
-                label="Se încarcă noutățile..."
-                count={2}
-                className="grid gap-4 md:grid-cols-2"
-              />
-            )
-          ) : posts.data.length === 0 ? (
-            <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
-              Momentan nu sunt noutăți publicate. Revino în curând!
-            </p>
-          ) : (
-            <div className="motion-fade grid gap-4 md:grid-cols-2">
-              {posts.data.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  headingLevel="h4"
-                  sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 300px"
-                />
-              ))}
-            </div>
-          )}
+          {news}
         </section>
 
         <section aria-labelledby="events-heading">
@@ -111,63 +192,7 @@ export function CommunityFeed() {
               Ce urmează
             </h3>
           </div>
-          {!events.data ? (
-            events.status === "error" ? (
-              <FeedUnavailable onRetry={events.refresh} />
-            ) : (
-              <CompactEventSkeletons label="Se încarcă activitățile..." />
-            )
-          ) : upcomingEvents.length === 0 ? (
-            <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
-              Nu sunt activități viitoare anunțate momentan. Revenim cu vești!
-            </p>
-          ) : (
-            <div className="motion-fade grid gap-3">
-              {upcomingEvents.map((event) => (
-                <article
-                  key={event.id}
-                  className="brand-card flex gap-4 bg-bg-surface p-5"
-                >
-                  <time
-                    dateTime={event.starts_at}
-                    className="flex min-w-16 flex-col items-center justify-center bg-brand-navy px-3 py-2 text-center text-xs font-semibold text-white"
-                  >
-                    <span className="font-serif text-lg leading-6">
-                      {new Date(event.starts_at).getDate()}
-                    </span>
-                    <span className="text-brand-gold uppercase">
-                      {new Intl.DateTimeFormat("ro-RO", {
-                        month: "short",
-                      }).format(new Date(event.starts_at))}
-                    </span>
-                  </time>
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-brand-emerald">
-                      {formatDate(event.starts_at)}
-                      {event.location ? ` · ${event.location}` : ""}
-                    </p>
-                    <h4 className="mt-1 font-serif text-xl font-semibold leading-snug text-brand-navy">
-                      <Link
-                        href={`/evenimente/${event.slug}`}
-                        className="transition hover:text-brand-emerald"
-                      >
-                        {event.title}
-                      </Link>
-                    </h4>
-                    <p className="mt-1 line-clamp-2 text-sm leading-5 text-text-secondary">
-                      {event.description}
-                    </p>
-                    <Link
-                      href={`/evenimente/${event.slug}`}
-                      className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald hover:text-brand-navy"
-                    >
-                      Detalii <span aria-hidden="true">→</span>
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
+          {activities}
         </section>
       </div>
       <div className="mt-8 text-center">

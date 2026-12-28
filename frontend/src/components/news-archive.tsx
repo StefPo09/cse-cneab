@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 
-import { getPublishedPosts } from "@/lib/api";
+import { getPublishedPosts, type Post } from "@/lib/api";
 import { PostCard } from "@/components/post-card";
 import { normalizeSearchText } from "@/lib/search";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
 import { PostCardSkeletons } from "@/components/skeleton";
 
-export function NewsArchive() {
-  const { data: posts, status, refresh } = useResource(getPublishedPosts);
+export function NewsArchive({ initialPosts }: { initialPosts: Post[] | null }) {
+  const { data: posts, status, refresh } = useResource(getPublishedPosts, undefined, initialPosts);
   const [search, setSearch] = useState("");
 
   if (!posts) {

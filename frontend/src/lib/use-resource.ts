@@ -11,6 +11,8 @@ export type Resource<T> = {
   setData: (update: (current: T) => T) => void;
 };
 
+const shownData = new WeakSet<object>();
+
 type State<T> = {
   load: () => Promise<T | null>;
   data: T | null;
@@ -21,12 +23,17 @@ type State<T> = {
  * Loads data when the component is shown and again when it is shown after
  * being hidden. `load` must be stable (module level or `useCallback`); a new
  * function means different data. A `null` result counts as a failure.
+ *
+ * `initialData` is what the server already rendered; it replaces the first
+ * request only.
  */
 export function useResource<T>(
   load: () => Promise<T | null>,
   intervalMs?: number,
+  initialData: T | null = null,
 ): Resource<T> {
-  const [state, setState] = useState<State<T>>({ load, data: null, error: null });
+  const [state, setState] = useState<State<T>>({ load, data: initialData, error: null });
+  const [initial] = useState({ load, data: initialData });
   // Only the answer to the newest request is applied.
   const latest = useRef(0);
   const pending = useRef(false);
@@ -59,7 +66,15 @@ export function useResource<T>(
   useEffect(() => {
     let active = true;
     queueMicrotask(() => {
-      if (active) void refresh();
+      if (!active) return;
+      const { data } = initial;
+      // Server data counts once: the same data shown again (after being
+      // hidden, or from the router cache) may be old, so it is refreshed.
+      if (initial.load === load && typeof data === "object" && data && !shownData.has(data)) {
+        shownData.add(data);
+        return;
+      }
+      void refresh();
     });
     const interval = intervalMs
       ? window.setInterval(() => {
@@ -72,7 +87,7 @@ export function useResource<T>(
       pending.current = false;
       window.clearInterval(interval);
     };
-  }, [refresh, intervalMs]);
+  }, [refresh, intervalMs, initial, load]);
 
   const setData = useCallback((update: (current: T) => T) => {
     // A request already on its way would bring back the old value.

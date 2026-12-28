@@ -1,11 +1,7 @@
 import { cache } from "react";
 
 import type { Post } from "@/lib/api";
-
-const backendUrl = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(
-  /\/+$/,
-  "",
-);
+import { backendUrl } from "@/lib/server/backend";
 
 export const getPublishedPostBySlug = cache(
   async (

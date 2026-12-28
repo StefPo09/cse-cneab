@@ -6,13 +6,13 @@ import { useParams } from "next/navigation";
 import { useCallback } from "react";
 
 import { ContentImage } from "@/components/content-image";
-import { getTeamMember } from "@/lib/api";
+import { getTeamMember, type TeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { MemberProfileSkeleton } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
 import { SearchLink } from "@/components/search-link";
 
-export function MemberProfile() {
+export function MemberProfile({ initialMember }: { initialMember: TeamMember | null }) {
   const { id } = useParams<{ id: string }>();
   const memberId = Number(id);
   const isValidId = Number.isSafeInteger(memberId) && memberId > 0;
@@ -20,7 +20,7 @@ export function MemberProfile() {
     () => (isValidId ? getTeamMember(memberId) : Promise.resolve(null)),
     [isValidId, memberId],
   );
-  const { data: member, status, refresh } = useResource(load);
+  const { data: member, status, refresh } = useResource(load, undefined, initialMember);
   const isLoading = isValidId && status === "loading";
   const profileSections = member
     ? [
