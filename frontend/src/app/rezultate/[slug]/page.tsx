@@ -27,6 +27,7 @@ export async function generateMetadata({
     cover: post.cover_image_url,
     coverAlt: post.cover_image_alt || post.title,
     publishedTime: post.published_at ?? post.created_at,
+    modifiedTime: post.content_updated_at,
   });
 }
 

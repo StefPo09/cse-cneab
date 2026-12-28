@@ -57,7 +57,7 @@ npm run lint
 npm run build
 npm run start                   # production, 0.0.0.0:3005; a firewall must admit only the proxy
 npx playwright install chromium
-npm run test:e2e                # serves the existing build on :3010 with a stub API on :3011, so run `npm run build` first
+npm run test:e2e                # serves the existing build on :3010 (or E2E_PORT) with stub APIs, so run `npm run build` first
 npx playwright test -g "mobile menu"
 ```
 
@@ -125,6 +125,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 ### Domain conventions
 
 - `Post.post_type` splits one table into two sections: `news` at `/noutati` and `impact` at `/rezultate`.
+- Posts have a `category` and `tags` from closed lists (`schemas/post.py`, labels in `frontend/src/lib/posts.ts`). At most 2 published, unexpired posts per section are pinned. From `expires_at` (UTC) a post is no longer pinned or returned with `active=true` (homepage), but stays in the archive. There is no scheduled publication.
 - Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.
 - Creating content awaits `add_staff_notifications()` before the commit: one notification per active staff user (with `details`), plus a row in `email_deliveries` for each with an address. A worker started in the API lifespan (`core/email_queue.py`) builds and sends the e-mails, retries after 1 min, 5 min, 30 min, 2 h and 12 h, then marks them failed and alerts admins (that alert is never e-mailed). Requests never call SMTP. Notifications made from feedback carry `feedback_id`, so deleting the message deletes them. Complaint e-mails contain the full message and contact details by decision of the owner; do not put them in subjects or logs.
 - Poll votes (one per IP) and feedback limits store an HMAC of the client IP, login delays an HMAC of the client IP, and browser bans an HMAC of the browser identifier, keyed with `AUTH_SECRET_KEY`. Raw values are never stored.

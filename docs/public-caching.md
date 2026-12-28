@@ -48,6 +48,9 @@ Dacă invalidarea nu reușește, modificarea rămâne salvată și copia expiră
 mult 5 minute. La fel pentru modificările făcute în afara panoului (linia de
 comandă, restaurarea bazei de date, apeluri directe la API).
 
+La fel pentru expirarea unui anunț: nu e o modificare din panou, deci prima
+pagină îl poate arăta încă până la 5 minute după `expires_at`.
+
 ## Browser
 
 `backend/app/core/cache_policy.py` pune `Cache-Control: private, max-age=60` și
