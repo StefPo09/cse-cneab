@@ -3,10 +3,12 @@
 import { useState } from "react";
 
 import { EventFields, readEventFields } from "@/components/admin-event-fields";
+import { PublishingChecklist } from "@/components/admin-media";
 import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
 import {
   AdminNotice,
+  changedUrl,
   formatDate,
   slugify,
   useAdminAction,
@@ -33,6 +35,7 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
         className="admin-panel scroll-mt-6 p-5 sm:p-7"
       >
         <SectionTitle eyebrow="Calendar CȘE" title="Evenimente" />
+        <PublishingChecklist />
         <form
           className="mt-5 grid gap-4 sm:grid-cols-2"
           onSubmit={async (event) => {
@@ -46,6 +49,8 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
                   ...readEventFields(values),
                   title,
                   slug: slugify(title),
+                  cover_image_url:
+                    String(values.get("cover_image_url") ?? "").trim() || null,
                   status: String(values.get("status") ?? "published") as EventInputStatus,
                 }),
               "Evenimentul a fost adăugat și echipa a fost notificată.",
@@ -137,6 +142,11 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
                               updateAdminEvent(item.id, {
                                 ...readEventFields(values),
                                 title: String(values.get("title") ?? ""),
+                                ...changedUrl(
+                                  "cover_image_url",
+                                  values.get("cover_image_url"),
+                                  item.cover_image_url,
+                                ),
                                 rescheduled: values.get("rescheduled") === "on",
                                 change_note: String(values.get("change_note") ?? "") || null,
                               }),

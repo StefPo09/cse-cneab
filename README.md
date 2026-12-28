@@ -383,6 +383,12 @@ Smoke check-ul folosește `curl` și `python3`; rulează-l după deploy sau din
 monitorizarea existentă. Repository-ul nu definește un proces de deploy sau
 un process manager, deci verificarea nu este legată de un anumit host.
 
-Fluxul de pregătire, verificare, publicare și arhivare a conținutului, împreună
-cu limitele actuale ale câmpurilor media, este descris în
-[`docs/editorial-media-workflow.md`](docs/editorial-media-workflow.md).
+## Conținut și media
+
+Pașii de pregătire, verificare, publicare și arhivare apar în panoul de
+administrare, sub „Verificări înainte de publicare”. Imaginile și documentele
+sunt linkuri HTTPS; aplicația nu încarcă fișiere. Imaginile de copertă și
+fotografiile membrilor au un câmp pentru text alternativ, iar fără el se
+folosește o descriere generică. Nu se adaugă portrete fără acordul și fișierele
+primite, iar infrastructura de upload se adaugă numai după o decizie despre
+furnizor, buget, drepturi și backup.

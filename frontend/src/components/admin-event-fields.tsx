@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { ImageFields } from "@/components/admin-media";
 import { Field } from "@/components/admin-ui";
 import type { Event, EventInput } from "@/lib/api";
 import { CATEGORY_LABELS } from "@/lib/events";
@@ -58,6 +59,14 @@ export function EventFields({ event }: { event?: Event }) {
           className="admin-input"
         />
       </Field>
+      <ImageFields
+        urlName="cover_image_url"
+        altName="cover_image_alt"
+        urlLabel="Link imagine (opțional)"
+        url={event?.cover_image_url}
+        alt={event?.cover_image_alt}
+        httpsOnly={!event}
+      />
       <Field label="Descriere" full>
         <textarea
           name="description"
@@ -150,6 +159,7 @@ export function readEventFields(values: FormData) {
     starts_at: text("starts_at") ?? "",
     ends_at: text("ends_at"),
     description: text("description") ?? "",
+    cover_image_alt: text("cover_image_alt"),
     audience: text("audience"),
     registration: (text("registration") ?? "unknown") as Event["registration"],
     // Hidden unless registration is required, so they are cleared otherwise.

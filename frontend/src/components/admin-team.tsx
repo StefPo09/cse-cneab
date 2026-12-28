@@ -1,8 +1,14 @@
 "use client";
 
+import { ImageFields, PublishingChecklist } from "@/components/admin-media";
 import { LoadError } from "@/components/load-error";
 import { AdminFormSkeleton, AdminListSkeleton } from "@/components/skeleton";
-import { AdminNotice, parseProfileEntries, useAdminAction } from "@/components/admin-shared";
+import {
+  AdminNotice,
+  changedUrl,
+  parseProfileEntries,
+  useAdminAction,
+} from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
 import {
   getAdminTeamMembers,
@@ -85,6 +91,7 @@ export function AdminTeam({ isAdmin }: { isAdmin: boolean }) {
           <h3 className="font-semibold text-brand-navy">
             Ordine, funcții și fotografii
           </h3>
+          <PublishingChecklist />
           {!members.data && members.status === "error" && (
             <LoadError message={members.error?.message ?? ""} onRetry={members.refresh} />
           )}
@@ -136,6 +143,7 @@ function TeamMemberEditor({
         | "contact_url"
         | "position"
         | "photo_url"
+        | "photo_alt"
         | "display_order"
         | "is_active"
       >
@@ -151,7 +159,8 @@ function TeamMemberEditor({
         await onSave({
           ...(isAdmin ? { name: String(values.get("name") ?? "") } : {}),
           position: String(values.get("position") ?? ""),
-          photo_url: String(values.get("photo_url") ?? "") || null,
+          ...changedUrl("photo_url", values.get("photo_url"), member.photo_url),
+          photo_alt: String(values.get("photo_alt") ?? "") || null,
           display_order: Number(values.get("display_order") ?? 0),
           ...(allowBio ? { bio: String(values.get("bio") ?? "") || null } : {}),
           ...(allowBio
@@ -200,15 +209,14 @@ function TeamMemberEditor({
           className="admin-input"
         />
       </Field>
-      <Field label="Adresa fotografiei" full>
-        <input
-          name="photo_url"
-          type="url"
-          defaultValue={member.photo_url ?? ""}
-          className="admin-input"
-          placeholder="https://..."
-        />
-      </Field>
+      <ImageFields
+        urlName="photo_url"
+        altName="photo_alt"
+        urlLabel="Adresa fotografiei"
+        url={member.photo_url}
+        alt={member.photo_alt}
+        full
+      />
       {allowBio && (
         <>
           <Field label="Biografie" full>

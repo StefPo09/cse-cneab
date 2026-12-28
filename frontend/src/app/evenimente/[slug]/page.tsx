@@ -54,7 +54,13 @@ export async function generateMetadata({
       card: event.cover_image_url ? "summary_large_image" : "summary",
       title,
       description,
-      ...(event.cover_image_url ? { images: [event.cover_image_url] } : {}),
+      ...(event.cover_image_url
+        ? {
+            images: [
+              { url: event.cover_image_url, alt: event.cover_image_alt || event.title },
+            ],
+          }
+        : {}),
     },
   };
 }
@@ -161,7 +167,7 @@ export default async function EventPage({ params }: EventPageProps) {
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
             <Image
               src={event.cover_image_url}
-              alt={`Imagine pentru evenimentul ${event.title}`}
+              alt={event.cover_image_alt || `Imagine pentru evenimentul ${event.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
               unoptimized

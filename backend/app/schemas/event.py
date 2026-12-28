@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.core.notifications import local_wall_time
+from app.schemas.media import AltText, HttpsUrl
 
 EventCategory = Literal["cultural", "educational", "volunteering", "competition", "sports", "community"]
 Registration = Literal["unknown", "required", "not_required"]
@@ -51,7 +52,6 @@ def event_rule_error(values: dict) -> str | None:
             return f"{label} trebuie să fie o adresă completă care începe cu https://."
     return None
 
-
 class EventCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     slug: str = Field(min_length=1, max_length=220, pattern=_SLUG)
@@ -59,7 +59,8 @@ class EventCreate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     starts_at: LocalDateTime
     ends_at: LocalDateTime | None = None
-    cover_image_url: str | None = Field(default=None, max_length=500)
+    cover_image_url: HttpsUrl | None = None
+    cover_image_alt: AltText | None = None
     status: str = Field(default="published", pattern=_STATUS)
     category: EventCategory | None = None
     audience: OptionalText = Field(default=None, max_length=200)
@@ -83,7 +84,8 @@ class EventUpdate(BaseModel):
     location: str | None = Field(default=None, max_length=200)
     starts_at: LocalDateTime = None
     ends_at: LocalDateTime | None = None
-    cover_image_url: str | None = Field(default=None, max_length=500)
+    cover_image_url: HttpsUrl | None = None
+    cover_image_alt: AltText | None = None
     status: str = Field(default=None, pattern=_STATUS)
     category: EventCategory | None = None
     audience: OptionalText = Field(default=None, max_length=200)
@@ -110,6 +112,7 @@ class EventResponse(BaseModel):
     starts_at: datetime
     ends_at: datetime | None
     cover_image_url: str | None
+    cover_image_alt: str | None
     status: str
     category: str | None
     audience: str | None
