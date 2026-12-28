@@ -1,14 +1,60 @@
-// Stands in for the API behind the Next server's own requests (pages rendered on
-// the server, the sitemap, the session check). Browser requests to /api/v1 are
-// stubbed by each test with page.route and never get here.
+// Answers the server-side fetches of the detail pages during browser tests;
+// requests made by the browser itself are stubbed with `page.route`.
+// Tests can change an answer with PUT /__stub and read what was asked with GET.
 import { createServer } from "node:http";
+
+const base = {
+  published_at: "2026-01-01T10:00:00Z",
+  created_at: "2026-01-01T10:00:00Z",
+  updated_at: "2026-01-01T10:00:00Z",
+};
+
+const post = (slug, title, postType, cover) => ({
+  ...base,
+  id: 1,
+  slug,
+  title,
+  excerpt: `Rezumat: ${title}.`,
+  content: "Conținut de test.",
+  cover_image_url: cover,
+  post_type: postType,
+  status: "published",
+});
+
+const event = (slug, title, cover) => ({
+  ...base,
+  id: 1,
+  slug,
+  title,
+  description: "Descrierea evenimentului de test.",
+  location: "Aula",
+  starts_at: "2099-01-01T10:00:00Z",
+  ends_at: null,
+  cover_image_url: cover,
+  status: "published",
+});
+
+const cover = "https://cneab.ro/wp/wp-content/uploads/test.jpg";
+
+const items = {
+  "/api/v1/posts/by-slug/noutate-de-distribuit?type=news": {
+    ...post("noutate-de-distribuit", "Noutate de distribuit & aflată", "news", cover),
+    cover_image_alt: "Elevi în curtea colegiului",
+  },
+  "/api/v1/posts/by-slug/rezultat-de-distribuit?type=impact": post(
+    "rezultat-de-distribuit", "Rezultat de distribuit", "impact", null),
+  "/api/v1/events/by-slug/eveniment-de-distribuit": event(
+    "eveniment-de-distribuit", "Eveniment de distribuit", null),
+  // Crawlers need HTTPS, so this cover must be replaced by the logo.
+  "/api/v1/events/by-slug/eveniment-cu-imagine-nesigura": event(
+    "eveniment-cu-imagine-nesigura", "Eveniment cu imagine nesigură", "http://example.com/a.jpg"),
+};
 
 /** Answers set by a test: path below /api/v1 -> { status, body }. */
 const answers = new Map();
 /** Every request the Next server made, with the cookies it sent. */
 const requests = [];
 
-const LISTS = new Set(["/posts", "/events", "/team-members"]);
 const USERS = {
   admin: { role: "admin", must_change_password: false },
   user: { role: "user", must_change_password: false },
@@ -30,6 +76,7 @@ createServer(async (request, response) => {
     return send(200, {});
   }
   if (pathname === "/__stub") return send(200, requests);
+  if (pathname === "/") return send(200, {}); // the readiness check
 
   const path = pathname.replace(/^\/api\/v1/, "");
   const cookie = request.headers.cookie ?? "";
@@ -41,5 +88,7 @@ createServer(async (request, response) => {
   }
   const answer = answers.get(path);
   if (answer) return send(answer.status, answer.body);
-  return LISTS.has(path) ? send(200, []) : send(404, {});
-}).listen(3011, "127.0.0.1");
+  if (items[request.url]) return send(200, items[request.url]);
+  const isList = /^\/(posts|events|team-members)$/.test(path);
+  return send(isList ? 200 : 404, isList ? [] : { detail: "Not found" });
+}).listen(Number(process.env.E2E_STUB_PORT ?? 3011), "127.0.0.1");

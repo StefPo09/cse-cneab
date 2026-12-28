@@ -141,6 +141,50 @@ profilurile. Sesiunile sunt cookie-uri HTTP-only,
 semnate și cu expirare; API-ul aplică permisiunile independent de interfață.
 Panoul reîmprospătează notificările la fiecare 5 secunde.
 
+### Passkey-uri și securitatea contului
+
+Autentificarea cu passkey este opțională; parola și „Ai uitat parola?” rămân
+valabile. Din panou → „Securitate”, fiecare membru al echipei:
+
+1. își confirmă identitatea cu parola (sau cu un passkey existent), valabil 10
+   minute;
+2. scrie un nume pentru dispozitiv și apasă „Adaugă passkey” (cel mult 10);
+3. de la următoarea autentificare apasă „Autentificare cu passkey”, fără nume
+   de utilizator.
+
+Tot acolo se redenumesc și se elimină passkey-urile, se văd și se închid
+sesiunile active și se vede activitatea contului din ultimele 180 de zile.
+Proprietarul este anunțat în panou și pe e-mail când se adaugă sau se elimină un
+passkey.
+
+Sunt necesare un browser cu WebAuthn (Chrome, Edge, Safari sau Firefox recente),
+HTTPS (în dezvoltare, adresa `http://localhost:3000`, nu `127.0.0.1`) și un
+dispozitiv sau o cheie FIDO2 cu verificare (PIN, amprentă, față). Cheile doar
+U2F nu sunt acceptate. Un passkey sincronizat poate exista pe mai multe
+dispozitive.
+
+**Recuperare.** Cine își pierde dispozitivul intră cu parola (sau o resetează) și
+elimină passkey-ul. Dacă și parola e pierdută, administratorul verifică
+identitatea persoanei, apoi, în „Conturi”, resetează parola și apasă „Elimină
+passkey-urile”; acțiunea închide sesiunile și este înregistrată. Pentru singurul
+administrator, de pe server, din `backend/`:
+
+```bash
+uv run python -m app.core.users reset-password <utilizator>
+uv run python -m app.core.users remove-passkeys <utilizator>
+```
+
+Resetarea parolei nu șterge passkey-urile. Conturile dezactivate sau fără rol în
+echipă nu le pot folosi.
+
+**Configurare.** În producție, fără alte setări, se folosește
+`https://cse-cneab.adv.ro`. Pentru alt domeniu setează în `backend/.env` atât
+`WEBAUTHN_RP_ID`, cât și `WEBAUTHN_ORIGINS` (vezi `.env.example`); valorile
+nesigure opresc pornirea. Schimbarea `WEBAUTHN_RP_ID` face inutilizabile
+passkey-urile deja înregistrate. La actualizare rulează `uv sync` (sau
+`pip install -r requirements.txt`) și `uv run alembic upgrade head` (`run.py`
+aplică migrările singur).
+
 ### Noutăți, sondaje, feedback și documente
 
 Elevii pot trimite feedback din formularul de pe pagina principală, pot
@@ -224,10 +268,12 @@ Formularele trimit către pagina `/confidentialitate`. Setează
 `PRIVACY_CONTACT_EMAIL` în mediul frontend-ului înainte de build ca pagina să
 afișeze adresa pentru cererile de ștergere.
 
-Inventarul datelor din formularele de idei/sesizări și deciziile de retenție
-care așteaptă aprobare sunt documentate în
-[`docs/feedback-data-retention.md`](docs/feedback-data-retention.md). Nu este
-activată ștergerea automată a mesajelor.
+Ideile și sesizările închise (rezolvate, arhivate, respinse) sunt șterse automat
+după 12 luni de la închidere, împreună cu notificările și e-mailurile netrimise;
+cele active nu sunt șterse automat. Ștergerea rulează în backend, la pornire și
+apoi din oră în oră. Cererile de ștergere sunt procesate de administrator.
+Copiile de siguranță se păstrează 30 de zile: nu mări `BACKUP_RETENTION_DAYS` și
+șterge copiile externe după același termen.
 
 Din `backend/`, creează o copie verificată a bazei de date:
 
@@ -302,7 +348,8 @@ python scripts/check.py --list     # numele grupurilor
   `ci.yml` nu rulează toate grupurile.
 
 Sunt necesare Python 3.11 (sau mai nou), `uv`, Node 24 și Git Bash pe Windows.
-Porturile 3010 și 3011 (un API fals pentru cererile serverului) trebuie să fie libere. Testele ignoră `backend/.env`.
+Porturile 3010 și 3011 (un API fals pentru cererile serverului) trebuie să fie libere
+(se pot schimba cu `E2E_PORT` și `E2E_STUB_PORT`). Testele ignoră `backend/.env`.
 
 ## Deployment
 

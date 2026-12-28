@@ -13,6 +13,7 @@ specific unei sesiuni nu se păstrează.
 | Listele de noutăți, rezultate, evenimente și pagina principală | — | 60 s | în cel mult un minut |
 | Echipa, profilurile și prezentarea BEx | — | 60 s | în cel mult un minut |
 | Documentele publice | — | 60 s | în cel mult un minut |
+| Căutarea publică | — | niciodată | imediat |
 | Sondaje și voturi | — | niciodată | imediat |
 | Sesiune, conturi, mesaje, notificări, e-mailuri, health | — | niciodată | imediat |
 

@@ -23,7 +23,9 @@ from app.core.accounts import (
 )
 from app.core.db import SessionLocal, engine
 from app.core.email import EmailFailed, EmailNotConfigured, send_email
+from app.core.passkeys import remove_all_passkeys
 from app.core.passwords import check_new_password, hash_password_sync
+from app.core.security import record_event
 from app.models.team_member import TeamMember
 from app.models.user import User
 
@@ -175,7 +177,21 @@ async def reset_password(username: str, password: str) -> None:
         user.password_hash = hash_password_sync(_password(password, "Parolă"))
         user.must_change_password = True
         await end_user_access(db, user.id)
+        await record_event(db, user.id, "password_reset_by_admin")
         await db.commit()
+
+
+async def remove_passkeys(username: str) -> int:
+    """Recovery from the server, also for the only administrator."""
+    async with SessionLocal() as db:
+        user = await find_user(db, username)
+        if user is None:
+            raise AccountError("Contul nu există.")
+        removed = await remove_all_passkeys(db, user)
+        if not removed:
+            raise AccountError("Contul nu are passkey-uri.")
+        await db.commit()
+        return removed
 
 
 async def import_emails(path: Path) -> list[str]:
@@ -282,6 +298,9 @@ async def _run(args: argparse.Namespace) -> None:
         elif args.command == "reset-password":
             await reset_password(args.username, _prompt_password())
             print("Parola a fost resetată. Utilizatorul o schimbă la următoarea autentificare.")
+        elif args.command == "remove-passkeys":
+            removed = await remove_passkeys(args.username)
+            print(f"Passkey-uri eliminate: {removed}. Sesiunile au fost închise.")
         elif args.command == "list":
             print("\n".join(await describe_users()) or "Nu există conturi.")
         elif args.command == "list-bans":
@@ -309,6 +328,8 @@ def main() -> None:
     creator.add_argument("--last-name", default="")
     resetter = commands.add_parser("reset-password", help="Setează o parolă temporară.")
     resetter.add_argument("username")
+    remover = commands.add_parser("remove-passkeys", help="Elimină passkey-urile unui cont.")
+    remover.add_argument("username")
     commands.add_parser("list", help="Afișează conturile.")
     commands.add_parser("list-bans", help="Afișează browserele blocate.")
     unbanner = commands.add_parser("unban", help="Deblochează un browser.")

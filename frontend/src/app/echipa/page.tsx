@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { TeamGrid } from "@/components/team-grid";
 import { TeamPresentationCopy } from "@/components/team-presentation-copy";
+import { SearchLink } from "@/components/search-link";
 
 export const metadata: Metadata = {
   title: "Biroul executiv (BEx) | Consiliul Elevilor CNEAB",
@@ -51,6 +52,9 @@ export default function TeamPage() {
             <Link className="site-nav-link" href="/evenimente">
               Evenimente
             </Link>
+            <Link className="site-nav-link" href="/implica-te">
+              Implică-te
+            </Link>
             <Link className="site-nav-link" href="/sondaje">
               Sondaje
             </Link>
@@ -60,6 +64,7 @@ export default function TeamPage() {
             <Link className="site-nav-link" href="/#trimite-idee">
               Feedback
             </Link>
+            <SearchLink />
           </nav>
         </div>
       </header>

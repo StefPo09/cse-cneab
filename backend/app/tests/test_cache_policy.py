@@ -57,7 +57,7 @@ def test_signed_in_staff_never_receive_a_cacheable_answer(client: TestClient, pa
 
 
 def test_session_accounts_votes_and_health_are_never_cached(client: TestClient) -> None:
-    for path in ("polls", "health", "auth/me", "users", "feedback", "notifications"):
+    for path in ("polls", "search?q=test", "health", "auth/me", "users", "feedback", "notifications"):
         assert client.get(f"/api/v1/{path}").headers["cache-control"] == "no-store", path
     vote = client.post("/api/v1/polls/999999/options/1/vote", headers={"Origin": ORIGIN})
     assert vote.headers["cache-control"] == "no-store"

@@ -4,6 +4,7 @@ import { ComplaintForm } from "@/components/complaint-form";
 import { TeamGrid } from "@/components/team-grid";
 import Image from "next/image";
 import Link from "next/link";
+import { SearchLink } from "@/components/search-link";
 
 const pillars = [
   {
@@ -49,7 +50,7 @@ export default function Home() {
   return (
     <main id="top" className="overflow-clip bg-bg-page text-text-primary">
       <header className="site-header">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8 xl:flex-nowrap">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8 xl:flex-nowrap xl:gap-2">
           <a
             href="#top"
             className="flex shrink-0 items-center gap-2"
@@ -78,11 +79,11 @@ export default function Home() {
 
           <nav
             aria-label="Navigare principală"
-            className="order-2 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm md:flex xl:order-none xl:flex-1 xl:justify-end xl:gap-x-4"
+            className="order-2 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm md:flex xl:order-none xl:flex-1 xl:justify-end xl:gap-x-3"
           >
-            <a className="site-nav-link" href="#despre">
-              Despre CȘE
-            </a>
+            <Link className="site-nav-link" href="/implica-te">
+              Implică-te
+            </Link>
             <a className="site-nav-link" href="#noutati">
               Noutăți
             </a>
@@ -96,13 +97,16 @@ export default function Home() {
               Echipa
             </Link>
             <details className="motion-disclosure relative z-50">
-              <summary className="site-nav-link flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-2 py-2">
+              <summary className="site-nav-link flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-2 py-2 xl:px-0">
                 Mai multe
                 <span aria-hidden="true" className="text-xs">
                   ⌄
                 </span>
               </summary>
               <div className="absolute right-0 top-full z-50 grid min-w-44 rounded-sm border border-border-subtle bg-bg-surface p-2 shadow-lg">
+                <a className="site-nav-link rounded-sm px-3 py-2" href="#despre">
+                  Despre CȘE
+                </a>
                 <Link
                   className="site-nav-link rounded-sm px-3 py-2"
                   href="/sondaje"
@@ -134,7 +138,7 @@ export default function Home() {
           <div className="order-3 flex w-full gap-2 md:w-auto xl:order-none xl:shrink-0">
             <a
               href="#trimite-idee"
-              className="pressable flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy md:flex-none xl:px-4 xl:text-sm"
+              className="pressable flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy md:flex-none xl:text-sm"
             >
               Trimite o idee <span aria-hidden="true">&nbsp;↗</span>
             </a>
@@ -149,6 +153,8 @@ export default function Home() {
             </a>
           </div>
 
+          <SearchLink className="order-1 ml-auto xl:order-none xl:ml-0" />
+
           <details className="motion-disclosure order-4 w-full border-t border-brand-gold/30 pt-3 md:hidden">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between rounded-sm px-2 font-semibold text-brand-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-emerald">
               Meniu
@@ -161,6 +167,9 @@ export default function Home() {
               <a className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="#despre">
                 Despre CȘE
               </a>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/implica-te">
+                Implică-te
+              </Link>
               <a className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="#noutati">
                 Noutăți
               </a>
@@ -231,12 +240,12 @@ export default function Home() {
             >
               Despre consiliu <span aria-hidden="true">→</span>
             </a>
-            <a
-              href="#trimite-idee"
+            <Link
+              href="/implica-te"
               className="pressable rounded-sm border border-white/70 px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-brand-navy"
             >
-              Implică-te
-            </a>
+              Cum te poți implica
+            </Link>
           </div>
         </div>
       </section>
@@ -404,6 +413,9 @@ export default function Home() {
             <a className="transition hover:text-white" href="#despre">
               Despre CȘE
             </a>
+            <Link className="transition hover:text-white" href="/implica-te">
+              Implică-te
+            </Link>
             <a className="transition hover:text-white" href="#noutati">
               Noutăți
             </a>

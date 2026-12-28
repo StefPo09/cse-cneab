@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SearchLink } from "@/components/search-link";
 
 export function NewsHeader({ backToHome = false }: { backToHome?: boolean }) {
   return (
@@ -28,23 +29,27 @@ export function NewsHeader({ backToHome = false }: { backToHome?: boolean }) {
         </Link>
         <nav
           aria-label="Navigare site"
-          className="flex w-full flex-wrap justify-between gap-2 sm:w-auto sm:gap-5"
+          className="flex w-full flex-wrap justify-between gap-1 sm:w-auto sm:gap-5"
         >
-          <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/">
+          <Link className="site-nav-link hidden min-h-11 items-center px-1 py-2 sm:flex sm:px-2" href="/">
             Acasă
           </Link>
           {backToHome ? (
-            <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/noutati">
+            <Link className="site-nav-link flex min-h-11 items-center px-1 py-2 sm:px-2" href="/noutati">
               Noutăți
             </Link>
           ) : (
-            <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/evenimente">
+            <Link className="site-nav-link flex min-h-11 items-center px-1 py-2 sm:px-2" href="/evenimente">
               Evenimente
             </Link>
           )}
-          <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/rezultate">
+          <Link className="site-nav-link flex min-h-11 items-center px-1 py-2 sm:px-2" href="/rezultate">
             Rezultate
           </Link>
+          <Link className="site-nav-link flex min-h-11 items-center px-1 py-2 sm:px-2" href="/implica-te">
+            Implică-te
+          </Link>
+          <SearchLink />
         </nav>
       </div>
     </header>

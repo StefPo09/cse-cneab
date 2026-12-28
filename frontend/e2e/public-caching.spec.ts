@@ -2,7 +2,7 @@
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 
-const STUB = "http://127.0.0.1:3011/__stub";
+const STUB = `http://127.0.0.1:${process.env.E2E_STUB_PORT ?? 3011}/__stub`;
 
 const json = (body: unknown, status = 200) => ({
   status,
@@ -122,11 +122,15 @@ test("caching: a failed answer is not kept", async ({ page, request }) => {
   await expectHeading(page, `/noutati/${slug}`, "Articol revenit");
 });
 
-test("caching: the server never forwards a visitor's session", async ({ page, request }) => {
+test("caching: the server never forwards a visitor's session", async ({
+  page,
+  request,
+  baseURL,
+}) => {
   const slug = unique("fara-sesiune");
   await stub(request, `/posts/by-slug/${slug}`, article(slug, "Articol public"));
   await page.context().addCookies([
-    { name: "cse_admin_session", value: "admin", url: "http://127.0.0.1:3010" },
+    { name: "cse_admin_session", value: "admin", url: baseURL },
   ]);
   await expectHeading(page, `/noutati/${slug}`, "Articol public");
 
@@ -169,6 +173,7 @@ test("caching: public lists may use the browser cache, votes and the panel may n
   expect(await modeOf("/documente", "/api/v1/documents")).toBe("default");
   expect(await modeOf("/echipa", "/api/v1/team-members")).toBe("default");
   expect(await modeOf("/echipa", "/api/v1/team-presentation")).toBe("default");
+  expect(await modeOf("/cautare?q=test", "/api/v1/search")).toBe("default");
   expect(await modeOf("/sondaje", "/api/v1/polls")).toBe("no-store");
   expect(await modeOf("/admin", "/api/v1/auth/me")).toBe("no-store");
 });
