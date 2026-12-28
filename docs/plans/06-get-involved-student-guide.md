@@ -60,3 +60,13 @@ Student accounts, a social network, private chat, public student directory, elec
 ## Implementation guidance for Claude
 
 First inspect the actual feedback, complaint, team and privacy pages and quote their verified behavior in the draft content. Keep any policy questions as explicit review notes for the owner instead of guessing. Do not merge or deploy.
+## Verified against the code (2026-12-28)
+
+- Route: `/implica-te`, a static page in the codebase (no admin editing, no API).
+- Idea form (`/#trimite-idee`): category and message required; name and e-mail optional; no phone. Without contact details nobody can answer.
+- Complaint form (`/#trimite-sesizare`): name, message and at least one of e-mail or phone.
+- After sending: the message is saved, staff (admin, president, vice-presidents, secretary) are notified in the panel and by e-mail, complaints are marked important, staff can update a status. The sender gets no e-mail and cannot follow the status on the site. No response time exists.
+- Class representatives: the site publishes no list and no contacts, so the page says so.
+- BEx profiles may show contact details that the member added publicly.
+- Elections, roles and eligibility: no approved information exists on the site. The page points to `/documente`, `/noutati` and `/echipa` and states no dates, criteria or procedures.
+- Deliverables besides the page: links from the navigation, homepage and sitemap, browser tests, and `docs/get-involved-page.md` (who updates the page, what still needs approval).
