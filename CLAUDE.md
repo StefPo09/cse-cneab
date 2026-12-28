@@ -61,7 +61,7 @@ npm run test:e2e                # serves the existing build on :3010, so run `np
 npx playwright test -g "mobile menu"
 ```
 
-`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. Server-side fetches of detail pages go to `frontend/e2e/stub-backend.mjs` on :3011 instead. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
+`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. `page.route` cannot reach server-side fetches, so `playwright.config.ts` starts two stubs. The main server uses `frontend/e2e/stub-backend.mjs` (:3011): detail pages by slug, and 503 for lists, so the browser loads those. A second `next start` uses `e2e/support/stub-public-data.mjs`, which serves the lists (`e2e/server-rendering.spec.ts`). `E2E_PORT` and `E2E_STUB_PORT` move the ports when another checkout holds them. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
 
 ## When a check fails
 
@@ -73,12 +73,13 @@ SQLite is the only supported database; `config.py` rejects any other `DATABASE_U
 
 ### Request flow
 
-The browser only calls same-origin `/api/v1/*`, which `next.config.ts` rewrites to `BACKEND_URL` (set it at both build time and runtime). There are two separate data paths in the frontend:
+The browser only calls same-origin `/api/v1/*`, which `next.config.ts` rewrites to `BACKEND_URL` (set it at both build time and runtime). There are three separate data paths in the frontend:
 
 - `src/lib/api.ts`: client-side fetches with relative URLs, plus the shared TypeScript types. These types are hand-written mirrors of `backend/app/schemas/`, so change both together. Public list and item getters return `null` on failure; admin calls throw an `ApiError` carrying the API's `detail` and the status; the panel listens (`onAuthError`) to leave on 401 and re-check the session on 403.
-- `src/lib/server/*` and `app/sitemap.ts`: server-side fetches straight to `BACKEND_URL`, used for article and event detail pages (metadata, 404s) and the sitemap.
+- `src/lib/server/public.ts` + `src/components/server/public-content.tsx`: public lists, the team presentation and member profiles are fetched on the server (after `connection()`, anonymously, 3 s timeout) and passed to the client component as `initialData`, each inside its own Suspense boundary. On `null` the component loads in the browser as before. Paths shared by both sides are in `src/lib/public-paths.ts`. Forward no cookie here, and keep per-visitor data (polls: `has_voted` depends on the IP) client-side.
+- the other `src/lib/server/*` files and `app/sitemap.ts`: server-side fetches straight to `BACKEND_URL`, used for article and event detail pages (metadata, 404s) and the sitemap.
 
-Other public pages are thin `page.tsx` files that render client components from `src/components/`. The admin panel is `admin-dashboard.tsx` (session, menu, notifications) plus one `admin-*.tsx` component per section. `cacheComponents` is enabled, so request-time data needs a Suspense boundary or `loading.tsx`.
+Other public pages are thin `page.tsx` files that render these server wrappers or client components from `src/components/`. The admin panel is `admin-dashboard.tsx` (session, menu, notifications) plus one `admin-*.tsx` component per section. `cacheComponents` is enabled, so request-time data needs a Suspense boundary or `loading.tsx`.
 
 `frontend/AGENTS.md` applies: this Next.js version differs from older ones, so read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
 
@@ -88,7 +89,8 @@ Detail pages build their Open Graph tags with `lib/share-metadata.ts` (HTTPS cov
 
 ### Loading data
 
-- Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
+- Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Server data passed as its `initialData` replaces the first request only. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
+- Public dates render on the server and again in the browser, and the API sends them without a time zone (Romanian wall-clock time). Format and compare them with `src/lib/dates.ts`, never with local-time `Date` methods.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
 
 ### Public search

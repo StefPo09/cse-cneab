@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewsHeader } from "@/components/news-header";
-import { PublicFaq } from "@/components/public-faq";
+import { ServerFaq } from "@/components/server/public-content";
 
 export const metadata: Metadata = {
   title: "Întrebări frecvente | Consiliul Elevilor CNEAB",
@@ -29,7 +29,7 @@ export default function FaqPage() {
       </section>
 
       <div className="mx-auto max-w-4xl px-5 py-12 md:py-16">
-        <PublicFaq />
+        <ServerFaq />
 
         <section
           aria-labelledby="faq-contact"

@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { EventsCalendar } from "@/components/events-calendar";
 import { getPublishedEvents, type Event } from "@/lib/api";
+import { formatDate, wallTime } from "@/lib/dates";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
 import { EventCardSkeletons } from "@/components/skeleton";
@@ -12,17 +13,9 @@ import { EventCardSkeletons } from "@/components/skeleton";
 type EventFilter = "all" | "upcoming" | "past";
 type EventView = "list" | "calendar";
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
 function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }) {
-  const startsAt = new Date(event.starts_at);
-  const endsAt = event.ends_at ? new Date(event.ends_at) : null;
+  const startsAt = wallTime(event.starts_at);
+  const endsAt = event.ends_at ? wallTime(event.ends_at) : null;
 
   return (
     <article
@@ -35,18 +28,18 @@ function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }
         className="flex min-h-20 flex-row items-center gap-3 bg-brand-navy px-4 py-3 text-white sm:flex-col sm:justify-center sm:gap-0 sm:px-3"
       >
         <span className="font-serif text-3xl font-bold leading-none">
-          {startsAt.getDate()}
+          {startsAt.getUTCDate()}
         </span>
         <span className="text-sm font-semibold uppercase text-brand-gold">
-          {new Intl.DateTimeFormat("ro-RO", { month: "short" }).format(startsAt)}
+          {formatDate(event.starts_at, { month: "short" })}
         </span>
-        <span className="text-xs text-white/75">{startsAt.getFullYear()}</span>
+        <span className="text-xs text-white/75">{startsAt.getUTCFullYear()}</span>
       </time>
 
       <div className="min-w-0">
         <p className="text-sm font-semibold text-brand-emerald">
-          {endsAt && endsAt.toDateString() !== startsAt.toDateString()
-            ? `${formatDate(event.starts_at)} – ${formatDate(endsAt.toISOString())}`
+          {event.ends_at && endsAt && endsAt.toISOString().slice(0, 10) !== startsAt.toISOString().slice(0, 10)
+            ? `${formatDate(event.starts_at)} – ${formatDate(event.ends_at)}`
             : formatDate(event.starts_at)}
           {event.location ? ` · ${event.location}` : ""}
         </p>
@@ -83,8 +76,12 @@ async function loadEvents() {
   return events && { events, now: Date.now() };
 }
 
-export function EventsList() {
-  const { data, status, refresh } = useResource(loadEvents);
+export function EventsList({
+  initialData,
+}: {
+  initialData: { events: Event[]; now: number } | null;
+}) {
+  const { data, status, refresh } = useResource(loadEvents, undefined, initialData);
   const [filter, setFilter] = useState<EventFilter>("all");
   const [view, setView] = useState<EventView>("list");
   const [chosenMonth, setCalendarMonth] = useState<Date | null>(null);
@@ -100,30 +97,19 @@ export function EventsList() {
     );
   }
 
-  const today = new Date(data.now);
+  const today = wallTime(data.now);
   const calendarMonth =
-    chosenMonth ?? new Date(today.getFullYear(), today.getMonth(), 1);
+    chosenMonth ?? new Date(today.getUTCFullYear(), today.getUTCMonth(), 1);
 
+  const startTime = (event: Event) => wallTime(event.starts_at).getTime();
+  const isOver = (event: Event) =>
+    wallTime(event.ends_at ?? event.starts_at).getTime() < today.getTime();
   const upcoming = data.events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() >= data.now;
-    })
-    .sort(
-      (first, second) =>
-        new Date(first.starts_at).getTime() -
-        new Date(second.starts_at).getTime(),
-    );
+    .filter((event) => !isOver(event))
+    .sort((first, second) => startTime(first) - startTime(second));
   const past = data.events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() < data.now;
-    })
-    .sort(
-      (first, second) =>
-        new Date(second.starts_at).getTime() -
-        new Date(first.starts_at).getTime(),
-    );
+    .filter(isOver)
+    .sort((first, second) => startTime(second) - startTime(first));
 
   if (upcoming.length === 0 && past.length === 0) {
     return (

@@ -6,21 +6,14 @@ import { useEffect, useRef, useState } from "react";
 import { LoadError } from "@/components/load-error";
 import { FaqSkeletons } from "@/components/skeleton";
 import { FAQ_CATEGORIES, getPublicFaqs, type Faq, type FaqCategory } from "@/lib/api";
+import { formatDate } from "@/lib/dates";
 import { normalizeSearchText } from "@/lib/search";
 import { useResource } from "@/lib/use-resource";
 
 const categoryKeys = Object.keys(FAQ_CATEGORIES) as FaqCategory[];
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
-
-export function PublicFaq() {
-  const { data: faqs, status, refresh } = useResource(getPublicFaqs);
+export function PublicFaq({ initialFaqs = null }: { initialFaqs?: Faq[] | null }) {
+  const { data: faqs, status, refresh } = useResource(getPublicFaqs, undefined, initialFaqs);
   const [category, setCategory] = useState<FaqCategory | "all">("all");
   const [search, setSearch] = useState("");
 

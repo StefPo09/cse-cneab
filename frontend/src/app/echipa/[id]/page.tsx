@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-
-import { MemberProfile } from "@/components/member-profile";
+import { ServerMemberProfile } from "@/components/server/public-content";
 
 export const metadata: Metadata = {
   title: "Profil membru | Consiliul Elevilor CNEAB",
@@ -9,16 +7,6 @@ export const metadata: Metadata = {
     "Biografia unui membru al Biroului Executiv al Consiliului Școlar al Elevilor CNEAB.",
 };
 
-export default function MemberPage() {
-  return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-bg-page px-5 py-20 text-center text-text-secondary">
-          Se încarcă profilul...
-        </main>
-      }
-    >
-      <MemberProfile />
-    </Suspense>
-  );
+export default function MemberPage({ params }: PageProps<"/echipa/[id]">) {
+  return <ServerMemberProfile params={params} />;
 }
