@@ -1,9 +1,11 @@
 "use client";
 
+import { ImageFields, PublishingChecklist } from "@/components/admin-media";
 import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
 import {
   AdminNotice,
+  changedUrl,
   formatDate,
   slugify,
   toLocalDateTime,
@@ -30,6 +32,7 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
         className="admin-panel scroll-mt-6 p-5 sm:p-7"
       >
         <SectionTitle eyebrow="Calendar CȘE" title="Evenimente" />
+        <PublishingChecklist />
         <form
           className="mt-5 grid gap-4 sm:grid-cols-2"
           onSubmit={async (event) => {
@@ -46,6 +49,10 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
                   location: String(values.get("location") ?? "").trim() || null,
                   starts_at: String(values.get("starts_at") ?? ""),
                   ends_at: String(values.get("ends_at") ?? "") || null,
+                  cover_image_url:
+                    String(values.get("cover_image_url") ?? "").trim() || null,
+                  cover_image_alt:
+                    String(values.get("cover_image_alt") ?? "").trim() || null,
                   status: String(values.get("status") ?? "published") as EventInputStatus,
                 }),
               "Evenimentul a fost adăugat și echipa a fost notificată.",
@@ -74,6 +81,12 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
               className="admin-input"
             />
           </Field>
+          <ImageFields
+            urlName="cover_image_url"
+            altName="cover_image_alt"
+            urlLabel="Link imagine (opțional)"
+            httpsOnly
+          />
           <Field label="Descriere" full>
             <textarea
               name="description"
@@ -170,6 +183,13 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
                                 location: String(values.get("location") ?? "") || null,
                                 starts_at: String(values.get("starts_at") ?? ""),
                                 ends_at: String(values.get("ends_at") ?? "") || null,
+                                ...changedUrl(
+                                  "cover_image_url",
+                                  values.get("cover_image_url"),
+                                  item.cover_image_url,
+                                ),
+                                cover_image_alt:
+                                  String(values.get("cover_image_alt") ?? "") || null,
                               }),
                             "Evenimentul a fost actualizat.",
                           );
@@ -211,6 +231,13 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
                             className="admin-input"
                           />
                         </Field>
+                        <ImageFields
+                          urlName="cover_image_url"
+                          altName="cover_image_alt"
+                          urlLabel="Link imagine (opțional)"
+                          url={item.cover_image_url}
+                          alt={item.cover_image_alt}
+                        />
                         <Field label="Descriere">
                           <textarea
                             name="description"

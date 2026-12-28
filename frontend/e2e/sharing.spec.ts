@@ -148,6 +148,9 @@ test("sharing: crawlers get preview metadata in the served head", async ({ reque
       expect(meta("og:title"), label).toBeTruthy();
       expect(meta("og:description"), label).toBeTruthy();
       expect(meta("og:image"), label).toBe(image);
+      expect(meta("og:image:alt"), label).toBe(
+        image === cover ? "Elevi în curtea colegiului" : "Sigla oficială CȘE CNEAB",
+      );
       expect(meta("twitter:card"), label).toBe(card);
       expect(meta("twitter:title"), label).toBe(meta("og:title"));
       expect(meta("twitter:image"), label).toBe(image);

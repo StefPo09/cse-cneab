@@ -3,6 +3,8 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.media import HttpsUrl
+
 
 def _validate_file_url(value: str | None) -> str | None:
     if value is None:
@@ -18,7 +20,7 @@ def _validate_file_url(value: str | None) -> str | None:
     return value
 
 
-class DocumentCreate(BaseModel):
+class DocumentFields(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     category: str = Field(min_length=1, max_length=100)
@@ -33,22 +35,21 @@ class DocumentCreate(BaseModel):
         return _validate_file_url(value) or value
 
 
+class DocumentCreate(DocumentFields):
+    file_url: HttpsUrl
+
+
 class DocumentUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     category: str | None = Field(default=None, min_length=1, max_length=100)
-    file_url: str | None = Field(default=None, min_length=1, max_length=500)
+    file_url: HttpsUrl | None = None
     file_name: str | None = Field(default=None, max_length=255)
     is_public: bool | None = None
     published_at: datetime | None = None
 
-    @field_validator("file_url")
-    @classmethod
-    def validate_file_url(cls, value: str | None) -> str | None:
-        return _validate_file_url(value)
 
-
-class DocumentResponse(DocumentCreate):
+class DocumentResponse(DocumentFields):
     model_config = ConfigDict(from_attributes=True)
 
     id: int

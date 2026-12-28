@@ -34,6 +34,7 @@ export async function generateMetadata({
     content: event.description,
     path: `/evenimente/${slug}`,
     cover: event.cover_image_url,
+    coverAlt: event.cover_image_alt || event.title,
   });
 }
 
@@ -110,7 +111,7 @@ export default async function EventPage({ params }: EventPageProps) {
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
             <Image
               src={event.cover_image_url}
-              alt={`Imagine pentru evenimentul ${event.title}`}
+              alt={event.cover_image_alt || `Imagine pentru evenimentul ${event.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
               unoptimized

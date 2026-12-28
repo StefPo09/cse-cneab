@@ -36,8 +36,10 @@ const event = (slug, title, cover) => ({
 const cover = "https://cneab.ro/wp/wp-content/uploads/test.jpg";
 
 const items = {
-  "/api/v1/posts/by-slug/noutate-de-distribuit?type=news": post(
-    "noutate-de-distribuit", "Noutate de distribuit & aflată", "news", cover),
+  "/api/v1/posts/by-slug/noutate-de-distribuit?type=news": {
+    ...post("noutate-de-distribuit", "Noutate de distribuit & aflată", "news", cover),
+    cover_image_alt: "Elevi în curtea colegiului",
+  },
   "/api/v1/posts/by-slug/rezultat-de-distribuit?type=impact": post(
     "rezultat-de-distribuit", "Rezultat de distribuit", "impact", null),
   "/api/v1/events/by-slug/eveniment-de-distribuit": event(
