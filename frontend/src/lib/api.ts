@@ -69,6 +69,8 @@ export type Feedback = {
   message: string;
   status: "new" | "reviewed" | "resolved" | "archived" | "rejected";
   created_at: string;
+  closed_at: string | null;
+  delete_after: string | null;
 };
 
 export type TeamPresentation = {
