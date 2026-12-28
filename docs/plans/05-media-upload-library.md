@@ -6,6 +6,18 @@ Make it easier for authorised editors to attach approved images and public docum
 
 This is the most infrastructure-sensitive plan. Do not begin implementation until the storage and backup approach is selected and its operational requirements are documented.
 
+## Decisions (2026-12-28)
+
+- **Storage:** local disk on the application host (`MEDIA_DIR`), approved by the repository owner. No object storage, vendor or new cost.
+- **Upload protocol:** the request body is the file; no multipart dependency. Pillow decodes and re-encodes images.
+- **Model:** one `media_assets` table. Content keeps its URL fields, so external links keep working; usage is derived by matching URLs.
+- **Visibility:** derived from references. A file is public only while published content uses it.
+- **Alternative text:** stored on the asset and required for informative images.
+- **Replacing:** choosing another file in the content form; the old one stays. A used file cannot be deleted.
+- **Permissions:** administrator everything; president and secretary images only.
+- **Backup:** each database backup gets a directory with its files.
+- **Residual risk:** no malware scanning.
+
 ## Existing functionality and constraints
 
 The current editorial workflow uses external media/file URLs. News, events and team profiles have optional image URLs; public documents store a file URL and metadata. The repository's editorial guide explicitly says direct uploads are not currently implemented and no storage provider has been selected. Do not assume a cloud bucket, credentials or production storage exists.
