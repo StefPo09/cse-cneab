@@ -65,6 +65,8 @@ def seed_accounts(cheap_password_hashing):
                 "login_attempts",
                 "login_ip_delays",
                 "feedback_rate_limits",
+                "password_reset_requests",
+                "password_change_attempts",
             ):
                 connection.execute(f"DELETE FROM {table}")
             members = iter(BEX_MEMBERS)
