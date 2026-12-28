@@ -13,10 +13,11 @@ import {
   type EventInputStatus,
 } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
+import { EventQrCode } from "@/components/event-qr-code";
 import { createEvent, deleteAdminEvent, getAdminEvents, updateAdminEvent } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
-export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
+export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: string }) {
   const events = useResource(getAdminEvents);
   const { busy, error, notice, run } = useAdminAction(events.refresh);
 
@@ -132,6 +133,14 @@ export function AdminEvents({ isAdmin }: { isAdmin: boolean }) {
                     {item.status ? ` · ${item.status}` : ""}
                   </p>
                 </div>
+                {/* Only a published event has a public page to point to. */}
+                {item.status === "published" && (
+                  <EventQrCode
+                    url={new URL(`/evenimente/${item.slug}`, siteUrl).toString()}
+                    title={item.title}
+                    slug={item.slug}
+                  />
+                )}
                 {isAdmin && (
                   <div className="flex items-center gap-3">
                     <label className="sr-only" htmlFor={`event-${item.id}`}>

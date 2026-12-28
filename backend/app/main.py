@@ -30,6 +30,21 @@ logger = logging.getLogger("app.requests")
 production = settings.environment == "production"
 
 
+class _HideSearchQueries(logging.Filter):
+    """What visitors search for is not kept in the access log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) == 5:
+            path = str(args[2])
+            if path.startswith("/api/v1/search?"):
+                record.args = (*args[:2], "/api/v1/search", *args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(_HideSearchQueries())
+
+
 async def _warn_if_two_factor_key_is_missing() -> None:
     """Accounts that use two-factor sign-in cannot sign in without the key."""
     if settings.two_factor_encryption_key:
