@@ -1,5 +1,18 @@
 # Optional two-factor authentication for every admin-panel account
 
+## Corrections after inspecting the code (2026-12-28)
+
+These override the text below where they differ.
+
+- Passkeys are not on `main`. No passkey code is added here. Session creation (`core/sessions.py`) and the audit log (`core/security_events.py`, table `security_events`) are generic so the passkey work can reuse them.
+- The e-mail queue stores message text, so codes are never queued: they are sent after the response, like password-reset links. Only notices without secrets use the queue.
+- There is no address verification today. Confirming an e-mail code verifies the address; if an administrator later changes it, e-mail codes are suspended until the new address is verified and the old address is told.
+- `TWO_FACTOR_ENCRYPTION_KEY` is optional so existing deployments keep starting. A malformed key stops startup; a missing key disables enrolment and makes enrolled accounts fail closed.
+- Recovery codes carry 80 random bits and are stored as keyed hashes (not slow password hashes), which allows atomic single use.
+- A removed authenticator is deleted; the audit log keeps the fact. Admin recovery does not force re-enrolment, because the feature is optional.
+- Two-person approval applies to administrator accounts. When no second approver exists, the documented emergency route is `python -m app.core.users reset-2fa <name> --reason "..."`.
+- Audit history is kept 180 days and is visible only to the account's owner. Recovery request records are kept.
+
 ## Goal
 
 Give every active account that can access the private admin panel (administrator, president, vice-presidents and secretary) the option to enable or disable two-factor authentication (2FA) on their own account. When enabled, the existing username/password login must require a second factor before a full authenticated session is created.
