@@ -61,7 +61,11 @@ npm run test:e2e                # serves the existing build on :3010, so run `np
 npx playwright test -g "mobile menu"
 ```
 
-CI (`.github/workflows/ci.yml`) is split into named checks: backend pytest suites on Python 3.11, Playwright groups and a lint/build job on Node 22, all with no backend running. The build must therefore not need the API, and e2e tests stub `**/api/v1/**` with `page.route`. Backend jobs select tests by file or `-k poll`. Playwright jobs select them by exact title, so renaming an e2e test means updating both `--grep` and `--grep-invert` in `ci.yml`.
+`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
+
+## When a check fails
+
+Whether it fails locally or on GitHub: find the cause, fix it and rerun until everything passes. Never skip the hook (`--no-verify`), and never delete, skip or weaken a test to get a pass. After a push, watch the GitHub run (`gh run watch`) until it finishes.
 
 SQLite is the only supported database; `config.py` rejects any other `DATABASE_URL`.
 
@@ -80,7 +84,9 @@ Other public pages are thin `page.tsx` files that render client components from 
 
 ### Accounts and permissions
 
-Accounts are rows in `users` (roles: admin, president, vice_president, secretary), hashed with Argon2id (`app/core/passwords.py`). The admin manages them in the panel (`endpoints/users.py`) or with `python -m app.core.users`; shared rules are in `app/core/accounts.py`. Accounts are deactivated, never deleted, and the last active admin is protected.
+Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Each has one role from the `roles` table: admin, president, vice_president, secretary or user. `user` is not staff (`STAFF_ROLES` in `app/models/user.py`): it can only sign in and change its password. `roles.max_active` limits active holders (1 president, 3 vice-presidents, 1 secretary). The admin manages them in the panel (`endpoints/users.py`) or with `python -m app.core.users`; shared rules are in `app/core/accounts.py`. Accounts are deactivated, never deleted. ID 1 is always an active admin (API and database check).
+
+`users.code` (`user_1`, `user_2`, …) is generated from the ID; the username and first/last name are separate. The `user_roles` view lists users with their roles. A migration that rebuilds `users` must drop and recreate that view and keep the generated column and the check on ID 1.
 
 - Sessions are HMAC-signed HTTP-only cookies carrying only a session id; the `auth_sessions` row and the user are checked on every request.
 - `get_current_user` rejects accounts with `must_change_password`. Only `/auth/me` and `/auth/password` use `get_authenticated_user`.
@@ -107,7 +113,7 @@ Accounts are rows in `users` (roles: admin, president, vice_president, secretary
 
 New models must be imported in `app/models/__init__.py` for Alembic to see them. `test_migrations.py` applies every migration to a fresh SQLite database and runs `alembic check`, so any difference between models and migrations fails the tests. Some migrations also seed or correct data (BEx members, team presentation). Foreign keys are enforced by the app engine only (`core/db.py`); keep them off in Alembic, where table rebuilds would otherwise cascade deletes.
 
-Tests run against a temporary migrated SQLite database created in `conftest.py`. Despite its name, `test_health.py` holds most of the API tests and the `login_client` fixture; authentication, bans and role permissions have their own `test_*_regression.py` files, and account management is in `test_accounts.py`. Use the `seed_accounts` fixture to create users.
+Tests run against a temporary migrated SQLite database created in `conftest.py`, and settings ignore `.env` when `ENVIRONMENT=test`. Despite its name, `test_health.py` holds most of the API tests and the `login_client` fixture; authentication, bans and role permissions have their own `test_*_regression.py` files, and account management is in `test_accounts.py`. Use the `seed_accounts` fixture to create users.
 
 ### Styling and PWA
 

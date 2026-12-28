@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from pydantic import EmailStr, Field, field_validator, model_validator
@@ -87,4 +88,6 @@ class Settings(BaseSettings):
         return value
 
 
-settings = Settings()
+# Tests must behave the same everywhere, so they never read a developer's .env.
+_testing = os.environ.get("ENVIRONMENT", "").strip().lower() == "test"
+settings = Settings(_env_file=None if _testing else ".env")

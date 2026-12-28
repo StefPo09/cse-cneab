@@ -47,7 +47,7 @@ npm run test:e2e
 ```
 
 Testele Playwright pornesc buildul production local pe portul 3010, separat de
-portul 3005 folosit de aplicația production. Workflow-ul GitHub Actions rulează
-testele backend, lint-ul, buildul și smoke testele browserului la push și pull
-request. Testele browserului verifică și focalizarea vizibilă la tastatură,
+portul 3005 folosit de aplicația production. Toate verificările, locale și din
+GitHub Actions, sunt definite în `scripts/check.py` și rulează automat la push și
+pull request (vezi „Verificări automate” în README-ul din rădăcină). Testele browserului verifică și focalizarea vizibilă la tastatură,
 precum și respectarea preferinței pentru mișcare redusă.

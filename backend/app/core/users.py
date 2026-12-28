@@ -12,6 +12,8 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import select
 
 from app.core.accounts import (
+    RoleLimitError,
+    check_role_limit,
     end_user_access,
     find_user,
     list_bans,
@@ -23,14 +25,15 @@ from app.core.passwords import check_new_password, hash_password_sync
 from app.models.team_member import TeamMember
 from app.models.user import User
 
-# The six .env slots, in the order that used to decide each account's role.
+# The six .env slots, in the order that used to decide each account's role. The
+# administrator's name has no default: it must come from .env.
 ENV_ACCOUNTS = (
-    ("ADMIN", "admin", None),
-    ("BEX_1", "president", "Munteanu Iustinian"),
-    ("BEX_2", "vice_president", "Ster Briana-Alexandra"),
-    ("BEX_3", "vice_president", "Hărdălău Mihai-Darius"),
-    ("BEX_4", "vice_president", "Udrea Matei"),
-    ("BEX_5", "secretary", "Briciu Alessia-Gabriela"),
+    ("ADMIN", "admin", None, None),
+    ("BEX_1", "president", "Iustinian", "Munteanu"),
+    ("BEX_2", "vice_president", "Briana-Alexandra", "Ster"),
+    ("BEX_3", "vice_president", "Mihai-Darius", "Hărdălău"),
+    ("BEX_4", "vice_president", "Matei", "Udrea"),
+    ("BEX_5", "secretary", "Alessia-Gabriela", "Briciu"),
 )
 
 
@@ -63,7 +66,14 @@ def _password(value: str, label: str) -> str:
     return value
 
 
-async def _import_account(db, values, prefix, role, default_name, seen) -> str:
+async def _check_limit(db, role: str, label: str) -> None:
+    try:
+        await check_role_limit(db, role)
+    except RoleLimitError as error:
+        raise AccountError(f"{label}: {error}") from error
+
+
+async def _import_account(db, values, prefix, role, default_first, default_last, seen) -> str:
     username = values.get(f"{prefix}_USERNAME", "").strip()
     password = values.get(f"{prefix}_PASSWORD", "")
     if not username or not password:
@@ -74,29 +84,37 @@ async def _import_account(db, values, prefix, role, default_name, seen) -> str:
     if await find_user(db, username) is not None:
         return f"{prefix}: contul există deja, omis."
 
-    display_name, member_id = "Administrator", None
-    if default_name is not None:
-        display_name = values.get(f"{prefix}_NAME", "").strip() or default_name
-        member_id = await db.scalar(select(TeamMember.id).where(TeamMember.name == display_name))
+    first_name = values.get(f"{prefix}_FIRST_NAME", "").strip() or default_first
+    last_name = values.get(f"{prefix}_LAST_NAME", "").strip() or default_last
+    if not first_name or not last_name:
+        raise AccountError(f"{prefix}: completează {prefix}_FIRST_NAME și {prefix}_LAST_NAME.")
+
+    member_id = None
+    if role != "admin":
+        # Team profiles are named "last name, then first names".
+        member_name = f"{last_name} {first_name}"
+        member_id = await db.scalar(select(TeamMember.id).where(TeamMember.name == member_name))
         if member_id is None:
             names = ", ".join(await db.scalars(select(TeamMember.name).order_by(TeamMember.display_order)))
             raise AccountError(
-                f"{prefix}: nu există membrul „{display_name}”. Corectează {prefix}_NAME; "
-                f"membrii existenți: {names}."
+                f"{prefix}: nu există membrul „{member_name}”. Corectează {prefix}_FIRST_NAME și "
+                f"{prefix}_LAST_NAME; membrii existenți: {names}."
             )
         if await db.scalar(select(User.id).where(User.member_id == member_id)) is not None:
-            raise AccountError(f"{prefix}: „{display_name}” are deja un cont.")
+            raise AccountError(f"{prefix}: „{member_name}” are deja un cont.")
 
     db.add(User(
         username=username,
         username_key=username_key(username),
         password_hash=hash_password_sync(_password(password, prefix)),
-        display_name=display_name,
+        first_name=first_name,
+        last_name=last_name,
         email=_email(values.get(f"{prefix}_EMAIL", ""), prefix),
         role=role,
         member_id=member_id,
     ))
     await db.flush()
+    await _check_limit(db, role, prefix)
     return f"{prefix}: cont creat ({role})."
 
 
@@ -107,18 +125,29 @@ async def import_env(env_file: Path) -> list[str]:
     problems: list[str] = []
     async with SessionLocal() as db:
         seen: set[str] = set()
-        for prefix, role, default_name in ENV_ACCOUNTS:
+        for prefix, role, first_name, last_name in ENV_ACCOUNTS:
             try:
-                report.append(await _import_account(db, values, prefix, role, default_name, seen))
+                report.append(
+                    await _import_account(db, values, prefix, role, first_name, last_name, seen)
+                )
             except AccountError as error:
                 problems.append(str(error))
+                # Without the administrator, the next account would take ID 1.
+                if role == "admin" and await db.scalar(select(User.id).limit(1)) is None:
+                    break
         if problems:
             raise AccountError("\n".join(["Nu s-a importat niciun cont.", *problems]))
         await db.commit()
     return report
 
 
-async def create_admin(username: str, password: str, email: str | None = None) -> None:
+async def create_admin(
+    username: str,
+    password: str,
+    email: str | None = None,
+    first_name: str = "Administrator",
+    last_name: str = "",
+) -> None:
     async with SessionLocal() as db:
         if not username.strip():
             raise AccountError("Numele de utilizator nu poate fi gol.")
@@ -128,7 +157,8 @@ async def create_admin(username: str, password: str, email: str | None = None) -
             username=username.strip(),
             username_key=username_key(username),
             password_hash=hash_password_sync(_password(password, "Parolă")),
-            display_name="Administrator",
+            first_name=first_name.strip() or "Administrator",
+            last_name=last_name.strip(),
             email=_email(email or "", "E-mail"),
             role="admin",
         ))
@@ -142,7 +172,10 @@ async def reset_password(username: str, password: str) -> None:
             raise AccountError("Contul nu există.")
         user.password_hash = hash_password_sync(_password(password, "Parolă"))
         user.must_change_password = True
-        user.is_active = True
+        if not user.is_active:
+            user.is_active = True
+            await db.flush()
+            await _check_limit(db, user.role, user.username)
         await end_user_access(db, user.id)
         await db.commit()
 
@@ -151,7 +184,8 @@ async def describe_users() -> list[str]:
     async with SessionLocal() as db:
         users = await db.scalars(select(User).order_by(User.id))
         return [
-            f"{user.username}\t{user.role}\t{'activ' if user.is_active else 'dezactivat'}"
+            f"{user.code}\t{user.username}\t{user.display_name}\t{user.role}\t"
+            f"{'activ' if user.is_active else 'dezactivat'}"
             for user in users
         ]
 
@@ -190,7 +224,9 @@ async def _run(args: argparse.Namespace) -> None:
         if args.command == "import-env":
             print("\n".join(await import_env(args.env_file)))
         elif args.command == "create-admin":
-            await create_admin(args.username, _prompt_password(), args.email)
+            await create_admin(
+                args.username, _prompt_password(), args.email, args.first_name, args.last_name
+            )
             print("Administrator creat.")
         elif args.command == "reset-password":
             await reset_password(args.username, _prompt_password())
@@ -214,6 +250,8 @@ def main() -> None:
     creator = commands.add_parser("create-admin", help="Creează un administrator.")
     creator.add_argument("username")
     creator.add_argument("--email")
+    creator.add_argument("--first-name", default="Administrator")
+    creator.add_argument("--last-name", default="")
     resetter = commands.add_parser("reset-password", help="Setează o parolă temporară.")
     resetter.add_argument("username")
     commands.add_parser("list", help="Afișează conturile.")

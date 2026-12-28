@@ -1,0 +1,27 @@
+#!/bin/sh
+# Runs every check before a push. Turned on by `npm ci` or `npm install` in frontend/.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+head=$(git rev-parse HEAD)
+pushing=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+    # Deleting a remote branch pushes no code.
+    case "$local_sha" in *[!0]*) ;; *) continue ;; esac
+    if [ "$(git rev-parse "$local_sha^{commit}")" != "$head" ]; then
+        echo "pre-push: check out $local_ref before pushing it, so that it is what gets tested." >&2
+        exit 1
+    fi
+    pushing=yes
+done
+[ -n "$pushing" ] || exit 0
+
+if [ -n "$(git status --porcelain)" ]; then
+    echo "pre-push: commit or stash these first, so that what is tested is what gets pushed:" >&2
+    git status --short >&2
+    exit 1
+fi
+
+# Git points hooks at this repository; the checks must not inherit that.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+python=$(command -v python || command -v python3) || { echo "pre-push: Python is missing." >&2; exit 1; }
+exec "$python" scripts/check.py

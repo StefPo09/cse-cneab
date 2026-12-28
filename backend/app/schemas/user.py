@@ -4,18 +4,25 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
 
-Role = Literal["admin", "president", "vice_president", "secretary"]
+Role = Literal["admin", "president", "vice_president", "secretary", "user"]
 
 
 class UserCreate(BaseModel):
-    username: str = Field(min_length=1, max_length=150)
-    display_name: str = Field(min_length=1, max_length=150)
+    # Left out or blank, it is generated from the names.
+    username: str | None = Field(default=None, max_length=150)
+    first_name: str = Field(min_length=1, max_length=150)
+    last_name: str = Field(min_length=1, max_length=150)
     email: EmailStr | None = None
     role: Role
     member_id: int | None = None
     password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
 
-    @field_validator("username", "display_name")
+    @field_validator("username")
+    @classmethod
+    def blank_means_generated(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
+
+    @field_validator("first_name", "last_name")
     @classmethod
     def not_blank(cls, value: str) -> str:
         if not value.strip():
@@ -24,7 +31,9 @@ class UserCreate(BaseModel):
 
 
 class UserUpdate(BaseModel):
-    display_name: str | None = Field(default=None, min_length=1, max_length=150)
+    first_name: str | None = Field(default=None, min_length=1, max_length=150)
+    # May be empty: command-line administrators can have no last name.
+    last_name: str | None = Field(default=None, max_length=150)
     email: EmailStr | None = None
     role: Role | None = None
     member_id: int | None = None
@@ -39,8 +48,10 @@ class AccountResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    code: str
     username: str
-    display_name: str
+    first_name: str
+    last_name: str
     email: str | None
     role: str
     member_id: int | None

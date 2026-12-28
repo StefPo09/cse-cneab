@@ -1,20 +1,22 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.auth import CurrentUser, get_current_user, validate_request_origin
+from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
 from app.models.notification import Notification
+from app.models.user import STAFF_ROLES
 from app.schemas.notification import NotificationResponse
 
 router = APIRouter()
+staff_only = require_roles(*STAFF_ROLES)
 
 
 @router.get("", response_model=list[NotificationResponse])
 async def list_notifications(
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(staff_only),
     db: AsyncSession = Depends(get_db),
     limit: int = Query(default=50, ge=1, le=100),
 ) -> list[Notification]:
@@ -30,11 +32,9 @@ async def list_notifications(
 @router.post("/{notification_id}/read", response_model=NotificationResponse)
 async def mark_notification_read(
     notification_id: int,
-    request: Request,
-    user: CurrentUser = Depends(get_current_user),
+    user: CurrentUser = Depends(staff_only),
     db: AsyncSession = Depends(get_db),
 ) -> Notification:
-    validate_request_origin(request)
     notification = await db.scalar(
         select(Notification).where(
             Notification.id == notification_id,

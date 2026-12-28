@@ -45,6 +45,7 @@ import {
   type TeamMember,
   type TeamPresentation,
   type User,
+  ROLE_LABELS,
 } from "@/lib/api";
 import { AdminAccounts } from "@/components/admin-accounts";
 import { AdminBans } from "@/components/admin-bans";
@@ -128,15 +129,6 @@ function toLocalDateTime(value: string) {
 
 function localDateTimeToUtc(value: string) {
   return value ? new Date(value).toISOString() : null;
-}
-
-function roleLabel(role: User["role"]) {
-  return {
-    admin: "Administrator",
-    president: "Președinte",
-    vice_president: "Vicepreședinte",
-    secretary: "Secretar Executiv",
-  }[role];
 }
 
 export function AdminDashboard() {
@@ -235,7 +227,7 @@ export function AdminDashboard() {
   }, [router]);
 
   useEffect(() => {
-    if (!user || user.must_change_password) return;
+    if (!user || user.must_change_password || user.role === "user") return;
     let active = true;
     Promise.resolve()
       .then(loadData)
@@ -257,7 +249,7 @@ export function AdminDashboard() {
   }, [user, loadData]);
 
   useEffect(() => {
-    if (!user || user.must_change_password) return;
+    if (!user || user.must_change_password || user.role === "user") return;
     let active = true;
     const notificationInterval = window.setInterval(() => {
       getStaffNotifications()
@@ -295,7 +287,7 @@ export function AdminDashboard() {
   }, [user]);
 
   useEffect(() => {
-    if (!user || user.must_change_password) return;
+    if (!user || user.must_change_password || user.role === "user") return;
     let active = true;
     const interval = window.setInterval(() => {
       getAdminPolls()
@@ -372,10 +364,39 @@ export function AdminDashboard() {
           <AdminPasswordForm
             forced
             onChanged={() => {
-              setLoading(true);
+              setLoading(user.role !== "user");
               setUser({ ...user, must_change_password: false });
             }}
           />
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="mt-4 text-sm font-semibold text-brand-emerald underline underline-offset-2"
+          >
+            Deconectare
+          </button>
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-alert-red">
+              {error}
+            </p>
+          )}
+        </div>
+      </main>
+    );
+  }
+
+  // Accounts without a staff role get no staff data, only their own password.
+  if (user.role === "user") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-bg-page px-5 py-10 text-text-primary">
+        <div className="admin-panel w-full max-w-md p-6 sm:p-8">
+          <p className="text-sm text-text-secondary">
+            {user.display_name} · {ROLE_LABELS[user.role]}
+          </p>
+          <p className="mb-6 mt-2 text-sm">
+            Contul tău nu are acces la panoul de administrare.
+          </p>
+          <AdminPasswordForm />
           <button
             type="button"
             onClick={handleLogout}
@@ -530,7 +551,7 @@ export function AdminDashboard() {
               Panoul de administrare
             </h1>
             <p className="mt-2 text-sm text-white/75">
-              {user.display_name} · {roleLabel(user.role)}
+              {user.display_name} · {ROLE_LABELS[user.role]}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">

@@ -1,15 +1,26 @@
+export const ROLE_LABELS = {
+  admin: "Administrator",
+  president: "Președinte",
+  vice_president: "Vicepreședinte",
+  secretary: "Secretar Executiv",
+  user: "Utilizator",
+} as const;
+
 export type User = {
   username: string;
   display_name: string;
-  role: "admin" | "president" | "vice_president" | "secretary";
+  role: keyof typeof ROLE_LABELS;
   member_id: number | null;
   must_change_password?: boolean;
 };
 
 export type Account = {
   id: number;
+  /** Permanent database name, such as "user_2". */
+  code: string;
   username: string;
-  display_name: string;
+  first_name: string;
+  last_name: string;
   email: string | null;
   role: User["role"];
   member_id: number | null;
@@ -18,8 +29,10 @@ export type Account = {
 };
 
 export type AccountInput = {
+  /** Empty means: generate it from the names. */
   username: string;
-  display_name: string;
+  first_name: string;
+  last_name: string;
   email: string | null;
   role: User["role"];
   member_id: number | null;
@@ -247,7 +260,7 @@ export function createAccount(account: AccountInput): Promise<Account> {
 export function updateAccount(
   id: number,
   updates: Partial<
-    Pick<Account, "display_name" | "email" | "role" | "member_id" | "is_active">
+    Pick<Account, "first_name" | "last_name" | "email" | "role" | "member_id" | "is_active">
   >,
 ): Promise<Account> {
   return adminRequest<Account>(`/users/${id}`, {
