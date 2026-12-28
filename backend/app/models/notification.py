@@ -19,6 +19,13 @@ class Notification(Base):
         String(20), default="normal", server_default="normal", nullable=False
     )
     href: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # "new", "important" or "warning": how the e-mail announces it.
+    kind: Mapped[str] = mapped_column(String(10), default="new", server_default="new", nullable=False)
+    details: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Deleting an idea or complaint also removes the copies of its contents.
+    feedback_id: Mapped[int | None] = mapped_column(
+        ForeignKey("feedback.id", ondelete="CASCADE"), index=True, nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

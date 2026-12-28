@@ -11,6 +11,8 @@ class NotificationResponse(BaseModel):
     title: str
     message: str
     priority: Literal["normal", "important"]
+    kind: Literal["new", "important", "warning"]
+    details: str | None
     href: str | None
     created_at: datetime
     read_at: datetime | None

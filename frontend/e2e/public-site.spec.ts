@@ -750,3 +750,83 @@ test("account with the user role sees only its password form", async ({ page }) 
   await expect(page.locator("#sesizari, #notificari, #conturi")).toHaveCount(0);
   expect(requested.filter((path) => path !== "/auth/me")).toEqual([]);
 });
+
+test("a notification opens to its full details", async ({ page }) => {
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    if (path === "/auth/me") return route.fulfill(json(staffUser("secretary")));
+    if (path === "/notifications") {
+      return route.fulfill(
+        json([
+          {
+            id: 1,
+            title: "IMPORTANTĂ · Sesizare nouă",
+            message: "A fost trimisă o sesizare care necesită atenție.",
+            details: "Nume: Elev CI\nMesaj: Textul complet al sesizării.",
+            kind: "important",
+            priority: "important",
+            href: "/admin#sesizari",
+            created_at: "2026-01-01T00:00:00Z",
+            read_at: null,
+          },
+        ]),
+      );
+    }
+    return route.fulfill(json([]));
+  });
+
+  await page.goto("/admin");
+  const details = page.locator("#notificari").getByText("Textul complet al sesizării.");
+
+  await expect(details).toBeHidden();
+  await page.locator("#notificari").getByText("Vezi detaliile").click();
+  await expect(details).toBeVisible();
+});
+
+test("admin sees failed emails and resends them", async ({ page }) => {
+  let failed = true;
+  const sent: string[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    if (path === "/auth/me") return route.fulfill(json(staffUser("admin")));
+    if (path === "/emails/5/retry") {
+      sent.push(route.request().method());
+      failed = false;
+      return route.fulfill({ status: 204 });
+    }
+    if (path === "/emails") {
+      return route.fulfill(
+        json({
+          problem: null,
+          without_address: ["Membru Fără"],
+          deliveries: failed
+            ? [
+                {
+                  id: 5,
+                  recipient: "Secretar CI",
+                  address: "secretar@example.com",
+                  title: "Eveniment nou",
+                  status: "failed",
+                  attempts: 6,
+                  last_error: "Autentificarea la serverul de e-mail a eșuat.",
+                  created_at: "2026-01-01T00:00:00Z",
+                  next_attempt_at: "2026-01-01T00:00:00Z",
+                },
+              ]
+            : [],
+        }),
+      );
+    }
+    return route.fulfill(json([]));
+  });
+
+  await page.goto("/admin");
+  const section = page.locator("#emailuri");
+
+  await expect(section).toContainText("Autentificarea la serverul de e-mail a eșuat.");
+  await expect(section).toContainText("Fără adresă de e-mail: Membru Fără.");
+  await section.getByRole("button", { name: "Retrimite" }).click();
+  await expect(section).toContainText("Nu există e-mailuri în așteptare sau netrimise.");
+  expect(sent).toEqual(["POST"]);
+});
+

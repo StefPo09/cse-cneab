@@ -105,7 +105,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 
 - `Post.post_type` splits one table into two sections: `news` at `/noutati` and `impact` at `/rezultate`.
 - Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.
-- Creating content awaits `add_staff_notifications()` before the commit, adding one row per active user. Feedback and events also send email through `BackgroundTasks`; email failures are logged and do not fail the request.
+- Creating content awaits `add_staff_notifications()` before the commit: one notification per active staff user (with `details`), plus a row in `email_deliveries` for each with an address. A worker started in the API lifespan (`core/email_queue.py`) builds and sends the e-mails, retries after 1 min, 5 min, 30 min, 2 h and 12 h, then marks them failed and alerts admins (that alert is never e-mailed). Requests never call SMTP. Notifications made from feedback carry `feedback_id`, so deleting the message deletes them. Complaint e-mails contain the full message and contact details by decision of the owner; do not put them in subjects or logs.
 - Poll votes (one per IP) and feedback limits store an HMAC of the client IP, login delays an HMAC of the client IP, and browser bans an HMAC of the browser identifier, keyed with `AUTH_SECRET_KEY`. Raw values are never stored.
 - Media and documents are URLs only; there is no file upload. `next/image` remote hosts are allowlisted in `next.config.ts`.
 

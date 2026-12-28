@@ -191,6 +191,22 @@ se trimit după salvarea unei sesizări, a unei idei sau a unui eveniment; dacă
 configurat ori nu răspunde, notificarea rămâne în panou și eroarea este
 înregistrată în logul backend-ului.
 
+Fiecare notificare din panou (idee, sesizare, eveniment, sondaj, articol,
+document, browser blocat) se trimite și pe e-mail administratorului și membrilor
+BEx care au o adresă (alerta de browser blocat doar administratorului). Adresa
+expeditorului no-reply este `SMTP_FROM_EMAIL`. Un e-mail nereușit se reîncearcă
+după 1 min, 5 min, 30 min, 2 h și 12 h; apoi apare ca netrimis în secțiunea
+„E-mailuri”, unde poate fi retrimis. Fără server configurat, e-mailurile
+așteaptă cel mult 72 de ore.
+
+Adresele se editează în secțiunea „Conturi” sau se importă din `backend/`
+dintr-un fișier cu linii `utilizator=adresa` (ținut în afara Git):
+
+```bash
+uv run python -m app.core.users import-emails ../emailuri-test.txt
+uv run python -m app.core.users test-email adresa@exemplu.ro
+```
+
 ## Baza de date
 
 Aplicația folosește doar SQLite (`DATABASE_URL=sqlite+aiosqlite:///...`), cu

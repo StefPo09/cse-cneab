@@ -14,10 +14,13 @@ Nu activează ștergerea automată și nu înlocuiește o revizuire juridică.
 | Stare și dată de creare | Folosite în panoul securizat pentru organizarea și urmărirea mesajului. Schimbarea stării nu șterge mesajul. |
 | Hash HMAC al adresei IP, contor, începutul ferestrei și blocarea temporară | Protecție anti-abuz pentru formular. Nu se păstrează adresa IP brută în tabela de limitare. Înregistrările expirate sunt curățate la o trimitere ulterioară, nu de un job programat. |
 
-Notificările e-mail anunță echipa că a fost trimis un mesaj și oferă un link
-către panoul de administrare; corpul mesajului și datele de contact nu sunt
-incluse în e-mail. Baza de date și backupurile ei conțin mesajele și datele de
-contact.
+Notificările e-mail conțin integral ideea sau sesizarea, inclusiv numele,
+e-mailul și telefonul completate în formular, și ajung în căsuțele personale ale
+administratorului și membrilor BEx care au o adresă salvată (decizie a
+proprietarului proiectului, decembrie 2026). Aplicația nu poate șterge copiile
+deja trimise. Notificările din panou păstrează aceleași detalii; ștergerea
+mesajului le șterge împreună cu e-mailurile netrimise. Baza de date și
+backupurile ei conțin mesajele și datele de contact.
 
 ## Acces și ștergere curente
 

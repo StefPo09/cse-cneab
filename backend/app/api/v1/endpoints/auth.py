@@ -1,4 +1,3 @@
-import asyncio
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -9,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.accounts import (
     MAX_LOGIN_FAILURES,
-    active_admins,
     find_user,
     revoke_sessions,
 )
@@ -23,7 +21,7 @@ from app.core.auth import (
     _decode_session_token,
 )
 from app.core.config import settings
-from app.core.email import send_staff_email
+from app.core.notifications import add_staff_notifications, describe, local_time
 from app.core.db import get_db
 from app.core.login_delay import (
     client_ip_key,
@@ -35,7 +33,6 @@ from app.core.login_delay import (
 from app.core.passwords import hash_password, needs_rehash, verify_password
 from app.models.auth_session import AuthSession
 from app.models.login_attempt import LoginAttempt
-from app.models.notification import Notification
 from app.models.team_member import TeamMember
 from app.models.user import User
 from app.schemas.auth import LoginRequest, PasswordChangeRequest, UserResponse
@@ -147,28 +144,26 @@ async def _record_ban(
         browser_label=describe_browser(user_agent),
         attempted_user_id=attempted_user_id,
     ).execution_options(synchronize_session=False))
-    message = (
-        f"Un profil de browser a fost blocat permanent după {MAX_LOGIN_FAILURES} "
-        f"încercări nereușite în 15 minute. Identificator intern: {browser_hash}. "
+    attempted = await db.get(User, attempted_user_id) if attempted_user_id else None
+    await add_staff_notifications(
+        db,
+        title="Browser blocat permanent",
+        message=(
+            f"Un profil de browser a fost blocat permanent după {MAX_LOGIN_FAILURES} "
+            f"încercări nereușite în 15 minute. Identificator intern: {browser_hash}. "
+            "Îl poți debloca din secțiunea „Browsere blocate”."
+        ),
+        href="/admin#browsere-blocate",
+        priority="important",
+        kind="warning",
+        roles=("admin",),
+        details=describe(
+            ("Cont încercat", attempted.username if attempted else "cont inexistent"),
+            ("Browser", describe_browser(user_agent)),
+            ("Momentul", local_time(now)),
+        ),
     )
-    admins = await active_admins(db)
-    for admin in admins:
-        db.add(Notification(
-            user_id=admin.id,
-            title="Browser blocat permanent",
-            message=message + "Îl poți debloca din secțiunea „Browsere blocate”.",
-            priority="important",
-            href="/admin#browsere-blocate",
-        ))
-    recipients = [admin.email for admin in admins if admin.email]
     await db.commit()
-    if recipients:
-        await asyncio.to_thread(
-            send_staff_email,
-            recipients,
-            subject="IMPORTANTĂ: profil de browser blocat — CȘE CNEAB",
-            message=message + "Îl poți debloca din panoul de administrare.",
-        )
 
 
 def to_response(user: CurrentUser | User) -> UserResponse:

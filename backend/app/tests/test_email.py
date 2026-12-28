@@ -1,15 +1,18 @@
 from email.message import EmailMessage
 
+import pytest
+
 from app.core.config import settings
-from app.core.email import send_staff_email
+from app.core.email import EmailNotConfigured, send_email
 
 
-def test_staff_email_uses_individual_recipients_and_starttls(monkeypatch) -> None:
+def test_email_goes_to_one_recipient_over_starttls(monkeypatch) -> None:
     sent_messages: list[EmailMessage] = []
     starttls_used = False
 
     class FakeSMTP:
-        def __init__(self, host: str, port: int, timeout: float) -> None:
+        def __init__(self, host: str, port: int, timeout: float, local_hostname: str) -> None:
+            assert local_hostname == "example.test"
             assert host == "smtp.example.test"
             assert port == 587
             assert timeout == 10
@@ -41,15 +44,16 @@ def test_staff_email_uses_individual_recipients_and_starttls(monkeypatch) -> Non
     monkeypatch.setattr(settings, "smtp_timeout_seconds", 10)
     monkeypatch.setattr("app.core.email.smtplib.SMTP", FakeSMTP)
 
-    send_staff_email(
-        ["admin@example.test", "member@example.test"],
-        subject="Sesizare nouă",
-        message="Autentifică-te în panou.",
-    )
+    send_email("admin@example.test", subject="Sesizare\nnouă", message="Text.")
 
     assert starttls_used
-    assert [message["To"] for message in sent_messages] == [
-        "admin@example.test",
-        "member@example.test",
-    ]
-    assert all(message["From"] == "noreply@example.test" for message in sent_messages)
+    [message] = sent_messages
+    assert (message["To"], message["From"], message["Subject"]) == (
+        "admin@example.test", "noreply@example.test", "Sesizare nouă"
+    )
+
+
+def test_missing_server_settings_are_reported(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "smtp_host", None)
+    with pytest.raises(EmailNotConfigured, match="SMTP_HOST"):
+        send_email("admin@example.test", subject="S", message="M")
