@@ -98,13 +98,18 @@ Apply existing origin validation, CSRF protections, browser-ban enforcement and 
 
 Generate a reasonable set of high-entropy, single-use recovery codes when enrollment is completed. Requirements:
 
+- Generate ten unique, high-entropy recovery codes (or another clearly justified count) using a cryptographically secure random source.
 - Display plaintext codes only once immediately after successful enrollment or explicit regeneration.
-- Store only secure hashes.
+- Provide a clearly labeled **Download recovery codes (.txt)** action alongside the one-time display. The downloaded UTF-8 text file must contain the complete current set of plaintext codes, a brief explanation that each code is single-use, and a warning to store the file privately and securely.
+- Generate the TXT file locally in the user's browser from the one-time response; do not upload it, email it, persist it on the server, or send its plaintext contents to analytics, logs or telemetry. Revoke temporary browser object URLs after the download has been initiated and avoid retaining the plaintext longer than necessary.
+- Make the download an explicit user action and provide clear feedback if the browser blocks or cannot complete it. The user must be able to download the file during the one-time display; do not add a later endpoint that reveals the codes again.
+- Store only secure hashes on the server. Never include plaintext codes in account APIs, admin views, notifications or database backups.
 - Each code can be used once; consumption must be atomic to prevent concurrent reuse.
 - Rate-limit attempts and avoid revealing whether a particular code exists.
-- Show the number of remaining codes in account settings, but never show the codes themselves.
-- Require recent re-authentication to regenerate codes; invalidate all previous codes when new ones are generated.
+- Show the number of remaining codes in account settings, but never show the codes themselves after the initial display.
+- Require recent re-authentication to regenerate codes; invalidate all previous codes atomically when new ones are generated.
 - Notify the account owner after recovery-code use or regeneration where appropriate.
+- If the user loses the TXT file or closes the one-time display, do not provide a way to retrieve the old plaintext codes; require recent re-authentication and regeneration, which invalidates the previous set.
 
 Do not provide a public endpoint that disables 2FA based only on username, email or a recovery email link.
 
@@ -147,8 +152,9 @@ Add an account security section with:
 - QR code and manual secret display during pending authenticator-app setup.
 - Email address confirmation and code-entry flow for email-method setup.
 - Code confirmation input with appropriate input mode and accessible label.
-- One-time recovery-code display with copy/print guidance and a clear warning that the codes will not be shown again.
+- One-time recovery-code display with copy guidance, a **Download recovery codes (.txt)** action, and a clear warning that the codes will not be shown again.
 - Remaining recovery-code count.
+- Explain that the TXT file is created locally and is not stored by the server; if it is lost, the user must regenerate the codes.
 - Disable and regenerate flows requiring re-authentication.
 - Clear error, expiry, lockout and success messages.
 
