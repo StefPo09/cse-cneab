@@ -1,0 +1,2 @@
+# The hook runs under sh, which rejects Windows line endings.
+.githooks/* text eol=lf

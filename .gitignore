@@ -4,6 +4,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 *.db
+*.db-shm
+*.db-wal
+.claude/worktrees/
+/conturi-test.txt
 *.sqlite*
 backend/backups/
 .env

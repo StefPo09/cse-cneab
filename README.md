@@ -257,6 +257,28 @@ temporară, apoi verifică schema față de modele:
 uv run pytest -q
 ```
 
+## Verificări automate
+
+Aceleași verificări rulează local și în GitHub Actions; ambele folosesc
+`scripts/check.py` (din rădăcina proiectului):
+
+```bash
+python scripts/check.py            # tot: teste, lint și build
+python scripts/check.py polls      # un singur grup
+python scripts/check.py --list     # numele grupurilor
+```
+
+- **La fiecare push**, hook-ul `.githooks/pre-push` rulează totul și oprește
+  push-ul dacă ceva eșuează sau dacă există modificări necomise. Se activează
+  singur la `npm ci` sau `npm install` în `frontend/`.
+- **Pe GitHub**, verificările rulează la fiecare push și pull request. În `main`
+  se poate ajunge doar printr-un pull request cu toate verificările trecute.
+- Grupul `coverage` eșuează dacă un test nu rulează în exact un grup sau dacă
+  `ci.yml` nu rulează toate grupurile.
+
+Sunt necesare Python 3.11 (sau mai nou), `uv`, Node 24 și Git Bash pe Windows.
+Portul 3010 trebuie să fie liber. Testele ignoră `backend/.env`.
+
 ## Deployment
 
 `npm run start` ascultă pe toate adresele, iar reverse proxy-ul poate rula pe
