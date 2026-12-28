@@ -1,6 +1,6 @@
 /** Public reads, requested both by the server renderer and by the browser. */
 export const PUBLIC_PATHS = {
-  latestNews: "/api/v1/posts?status=published&type=news&limit=3",
+  latestNews: "/api/v1/posts?status=published&type=news&active=true&limit=3",
   news: "/api/v1/posts?status=published&type=news&limit=100",
   results: "/api/v1/posts?status=published&type=impact&limit=100",
   events: "/api/v1/events?status=published&limit=100",
