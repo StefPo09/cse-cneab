@@ -188,7 +188,7 @@ export function AdminAccounts({
             </div>
             <form
               className="flex flex-wrap items-end gap-3"
-              onSubmit={(event) => {
+              onSubmit={async (event) => {
                 event.preventDefault();
                 const values = new FormData(event.currentTarget);
                 const updatedUsername = String(values.get("username")).trim();
