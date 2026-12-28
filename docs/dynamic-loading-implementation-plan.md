@@ -84,7 +84,69 @@ Use skeletons only when they match the final layout and improve perceived stabil
 
 Do not display success messages, updated records, or completed actions until the server confirms success. Avoid replacing useful existing content with a blank screen during background refreshes.
 
-## 8. Authentication and security requirements
+## 8. Skeleton loading and skeleton screens
+
+Skeleton loading is the visual placeholder pattern used by apps such as Instagram and TikTok: while content is being retrieved, show a placeholder with approximately the same structure and dimensions as the content that will appear. The placeholder is replaced only when the corresponding content is ready.
+
+Treat skeleton screens as the presentation layer for asynchronous loading, not as a substitute for route splitting, lazy loading, or data fetching. Use them where they make waiting feel clearer and reduce layout movement.
+
+### Where to use skeletons
+
+Prioritize content areas whose final layout is predictable:
+
+- News and announcement cards: avatar or category marker, title lines, metadata, and body-preview lines.
+- Event cards and event details: image or banner region, title, date/location metadata, and description lines.
+- Document lists and previews: file icon, filename, description, and metadata rows.
+- Polls: question heading, option rows, and results region where applicable.
+- Admin dashboard: statistic cards, activity items, tables, account lists, and other data-driven panels.
+- Other public or admin sections only when the loading delay is noticeable and the final structure is known.
+
+Do not add skeletons to every component. For very fast operations or tiny controls, use a small inline indicator or no visible loading treatment.
+
+### Layout and visual behaviour
+
+- Match the skeleton's dimensions, spacing, border radius, and general arrangement to the final content as closely as practical.
+- Reserve image and media aspect ratios so content replacement does not shift surrounding elements.
+- Use neutral surfaces consistent with the existing CȘE CNEAB light theme and brand palette; keep contrast restrained.
+- If using a shimmer, make it subtle, low-contrast, and short. A static placeholder is acceptable and preferable when animation would be distracting.
+- Replace each placeholder with its real content as soon as that content is ready; avoid waiting for unrelated page sections.
+- Keep already-loaded content visible during background refreshes. Do not replace a populated section with skeletons every time it refreshes.
+- Avoid flashing skeletons for requests that finish almost immediately. Consider a short display threshold to prevent flicker, but do not delay the actual content.
+- Avoid large page-wide skeletons when only a small component is loading.
+
+### State handling
+
+- Distinguish initial loading from background refreshing, empty results, recoverable errors, and authentication/authorization failures.
+- Show an empty-state message when a successful request returns no records; do not leave skeletons visible.
+- On recoverable failure, replace the skeleton with a clear error state and a retry action.
+- If a request is cancelled or becomes obsolete after navigation, do not let its skeleton or response overwrite the current section.
+- Do not reveal stale private content while a new account/session is being established.
+- Never present placeholder text or shapes as real records, and do not imply that an operation succeeded before the server confirms it.
+
+### Accessibility and motion
+
+- Mark skeleton regions as busy where appropriate (for example, with `aria-busy="true"`) and provide a concise accessible loading status when needed.
+- Hide purely decorative skeleton shapes from assistive technology so screen readers do not announce every placeholder bar.
+- Avoid repeated live-region announcements during polling or background refresh.
+- Respect `prefers-reduced-motion`: disable shimmer and use a static skeleton when reduced motion is requested.
+- Ensure loading states do not trap keyboard focus or disrupt the user's current focus position.
+
+### Skeleton loading tests
+
+Add deterministic tests that verify:
+
+- The correct skeleton appears while a delayed request is pending.
+- The skeleton is replaced by the corresponding content after success.
+- Empty responses show the empty state, not a permanent skeleton.
+- Failed requests show an error and a working retry path.
+- Background refresh preserves existing content where intended.
+- Rapid navigation or cancelled requests do not show stale skeletons or stale data in another section.
+- Reduced-motion preferences disable shimmer animation.
+- Skeleton dimensions or reserved aspect ratios prevent avoidable layout shifts in key views.
+
+Use controlled network delays or deferred test promises rather than arbitrary sleeps. Test both public content and authenticated admin sections.
+
+## 9. Authentication and security requirements
 
 - Preserve the existing authentication/session model, server-side authorization, browser-ban behaviour, and role permissions.
 - Apply the same authorization checks to dynamically loaded API requests as to existing requests.
@@ -94,7 +156,7 @@ Do not display success messages, updated records, or completed actions until the
 - Do not cache private responses in a way that allows one account or browser session to see another account's data.
 - Do not weaken rate limits or security middleware to accommodate loading behaviour.
 
-## 9. Accessibility and reduced-motion compatibility
+## 10. Accessibility and reduced-motion compatibility
 
 - Loading indicators must have appropriate accessible status announcements without excessive screen-reader noise.
 - Maintain keyboard navigation and focus when lazy components or dialogs mount.
@@ -103,7 +165,7 @@ Do not display success messages, updated records, or completed actions until the
 - Respect the existing reduced-motion approach. Dynamic loading itself must not depend on animation to communicate state.
 - Ensure touch and small-screen layouts remain usable.
 
-## 10. Testing strategy
+## 11. Testing strategy
 
 Add or update automated tests to verify:
 
@@ -121,7 +183,7 @@ Add or update automated tests to verify:
 
 Use deterministic network interception or test fixtures for loading-state tests. Avoid tests that rely on arbitrary long sleeps; wait for explicit UI or network conditions.
 
-## 11. Performance verification
+## 12. Performance verification
 
 After implementation:
 
@@ -135,7 +197,7 @@ After implementation:
 
 Do not set arbitrary performance targets before measuring the current application. Propose targets based on the baseline and actual user experience.
 
-## 12. Implementation order
+## 13. Implementation order
 
 Implement in small, reviewable stages:
 
@@ -145,12 +207,12 @@ Implement in small, reviewable stages:
 4. Move non-critical admin data requests to section-level loading.
 5. Add or refine caching, invalidation, and safe prefetching.
 6. Optimize images and document previews.
-7. Add loading and error-state polish.
-8. Add regression tests and compare performance with baseline.
+7. Implement skeleton screens for predictable, data-driven content and refine loading, empty, error, and retry states.
+8. Add regression tests for skeleton visibility, replacement, reduced motion, and layout stability; compare performance with baseline.
 
 Keep each stage independently testable. Avoid combining unrelated refactors with the loading work.
 
-## 13. Git and delivery instructions
+## 14. Git and delivery instructions
 
 - Work on the dedicated branch `docs/dynamic-loading-implementation-plan` for this plan's documentation only; create a separate implementation branch when the implementation is authorized.
 - Do not merge or deploy without explicit approval.
@@ -166,6 +228,7 @@ Keep each stage independently testable. Avoid combining unrelated refactors with
 - Admin data is fetched when needed, with safe cancellation, caching, and invalidation.
 - Media loading avoids unnecessary transfer and layout shifts.
 - Loading, empty, error, retry, and authentication states are clear and accessible.
+- Appropriate content-specific skeletons appear only when useful, match the final layout, are replaced promptly, and respect reduced-motion preferences.
 - Existing security, permissions, session behaviour, and application functionality remain intact.
 - Automated regression tests pass.
 - Performance is compared against a recorded baseline, with results documented.
