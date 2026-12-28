@@ -26,6 +26,7 @@ def _summary(post: Post) -> PostSummary:
         post_type=post.post_type,
         summary=post.excerpt or shorten(post.content, SUMMARY_LENGTH),
         cover_image_url=post.cover_image_url,
+        cover_image_alt=post.cover_image_alt,
         published_at=post.published_at,
         created_at=post.created_at,
         updated_at=post.updated_at,

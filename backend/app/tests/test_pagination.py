@@ -181,6 +181,11 @@ def test_feeds_hide_unpublished_content_even_from_the_admin(seed_accounts, monke
         assert documents["categories"] == ["Regulamente"]
 
 
+def test_post_summaries_carry_the_image_description() -> None:
+    add_post("cu-imagine", cover_image_url="https://example.org/a.jpg", cover_image_alt="Elevi în curte")
+    assert page("posts/feed")["items"][0]["cover_image_alt"] == "Elevi în curte"
+
+
 def test_summaries_leave_out_long_bodies_and_details_keep_them() -> None:
     body = "cuvânt " * 500
     add_post("lung", content=body)
