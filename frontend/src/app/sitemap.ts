@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteSiteUrl("/echipa"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteSiteUrl("/sondaje"), changeFrequency: "weekly", priority: 0.6 },
     { url: absoluteSiteUrl("/documente"), changeFrequency: "monthly", priority: 0.6 },
+    { url: absoluteSiteUrl("/intrebari-frecvente"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteSiteUrl("/confidentialitate"), changeFrequency: "yearly", priority: 0.3 },
   ];
 

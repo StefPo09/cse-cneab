@@ -43,6 +43,7 @@ const loaders = {
   profile: () => import("@/components/admin-profile").then((m) => m.AdminProfile),
   team: () => import("@/components/admin-team").then((m) => m.AdminTeam),
   content: () => import("@/components/admin-content").then((m) => m.AdminContent),
+  faq: () => import("@/components/admin-faq").then((m) => m.AdminFaq),
   accounts: () => import("@/components/admin-accounts").then((m) => m.AdminAccounts),
   bans: () => import("@/components/admin-bans").then((m) => m.AdminBans),
   emails: () => import("@/components/admin-emails").then((m) => m.AdminEmails),
@@ -53,6 +54,7 @@ const AdminEvents = dynamic(loaders.events, { loading: sectionLoading });
 const AdminProfile = dynamic(loaders.profile, { loading: sectionLoading });
 const AdminTeam = dynamic(loaders.team, { loading: sectionLoading });
 const AdminContent = dynamic(loaders.content, { loading: sectionLoading });
+const AdminFaq = dynamic(loaders.faq, { loading: sectionLoading });
 const AdminAccounts = dynamic(loaders.accounts, { loading: sectionLoading });
 const AdminBans = dynamic(loaders.bans, { loading: sectionLoading });
 const AdminEmails = dynamic(loaders.emails, { loading: sectionLoading });
@@ -298,6 +300,12 @@ function StaffPanel({
   });
   if (isAdmin) {
     sections.push(
+      {
+        id: "intrebari",
+        label: "Întrebări frecvente",
+        preload: loaders.faq,
+        render: () => <AdminFaq />,
+      },
       {
         id: "conturi",
         label: "Conturi",

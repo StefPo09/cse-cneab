@@ -174,6 +174,20 @@ datele de contact; accesul public la lista și la detaliile feedbackului este
 interzis. În panoul securizat, mesajele pot fi marcate „Nepotrivită / spam”
 pentru moderare.
 
+### Întrebări frecvente
+
+Pagina publică `/intrebari-frecvente` răspunde la întrebările elevilor, cu
+căutare (fără să conteze diacriticele) și filtru pe categorii. Administratorul
+le gestionează în secțiunea „Întrebări frecvente” a panoului: întrebare,
+răspuns (text simplu), una dintre cele șase categorii, ordinea în categorie și
+starea (ciornă, publicată sau arhivată). Doar cele publicate sunt vizibile
+public. Data „Actualizat la” se schimbă numai când se modifică întrebarea sau
+răspunsul.
+
+Pagina pornește goală: nu se încarcă întrebări predefinite. Publicați doar
+răspunsuri verificate cu regulamentele și procedurile școlii și nu includeți
+date de contact personale fără acordul persoanei.
+
 ### Notificări prin e-mail
 
 Sesizările au un formular separat de Cutia cu idei și cer numele persoanei plus

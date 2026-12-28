@@ -6,6 +6,30 @@ export const ROLE_LABELS = {
   user: "Utilizator",
 } as const;
 
+export const FAQ_CATEGORIES = {
+  about: "Despre CȘE și reprezentare",
+  bex: "Biroul Executiv",
+  events: "Evenimente și participare",
+  feedback: "Idei, feedback și sesizări",
+  elections: "Alegeri și implicare",
+  documents: "Documente și informații oficiale",
+} as const;
+
+export type FaqCategory = keyof typeof FAQ_CATEGORIES;
+
+export type Faq = {
+  id: number;
+  question: string;
+  answer: string;
+  category: FaqCategory;
+  display_order: number;
+  status: "draft" | "published" | "archived";
+  created_at: string;
+  updated_at: string;
+};
+
+export type FaqInput = Pick<Faq, "question" | "answer" | "category" | "display_order" | "status">;
+
 export type User = {
   username: string;
   display_name: string;
@@ -497,6 +521,32 @@ export function updateAdminDocument(
 
 export function deleteAdminDocument(id: number): Promise<void> {
   return adminRequest<void>(`/documents/${id}`, { method: "DELETE" });
+}
+
+export function getAdminFaqs(): Promise<Faq[]> {
+  return adminRequest<Faq[]>("/faq?public_only=false");
+}
+
+export function createFaq(faq: FaqInput): Promise<Faq> {
+  return adminRequest<Faq>("/faq", {
+    method: "POST",
+    body: JSON.stringify(faq),
+  });
+}
+
+export function updateAdminFaq(id: number, faq: Partial<FaqInput>): Promise<Faq> {
+  return adminRequest<Faq>(`/faq/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(faq),
+  });
+}
+
+export function deleteAdminFaq(id: number): Promise<void> {
+  return adminRequest<void>(`/faq/${id}`, { method: "DELETE" });
+}
+
+export function getPublicFaqs(): Promise<Faq[] | null> {
+  return getPublicItems<Faq>("/api/v1/faq");
 }
 
 export function createPoll(poll: {
