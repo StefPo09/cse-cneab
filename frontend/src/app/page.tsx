@@ -1,7 +1,11 @@
 import { CommunityFeed } from "@/components/community-feed";
 import { FeedbackForm } from "@/components/feedback-form";
 import { ComplaintForm } from "@/components/complaint-form";
-import { TeamGrid } from "@/components/team-grid";
+import {
+  ServerLatestNews,
+  ServerTeamGrid,
+  ServerUpcomingActivities,
+} from "@/components/server/public-content";
 import Image from "next/image";
 import Link from "next/link";
 import { SearchLink } from "@/components/search-link";
@@ -289,7 +293,10 @@ export default function Home() {
       </section>
 
       <section id="noutati" className="scroll-mt-6 bg-bg-surface">
-        <CommunityFeed />
+        <CommunityFeed
+          news={<ServerLatestNews />}
+          activities={<ServerUpcomingActivities />}
+        />
       </section>
 
       <section className="bg-brand-emerald-soft px-5 py-10">
@@ -345,7 +352,7 @@ export default function Home() {
             pentru a transforma ideile în inițiative.
           </p>
           <div className="mt-10">
-            <TeamGrid />
+            <ServerTeamGrid />
           </div>
           <div className="mt-8 text-center">
             <Link

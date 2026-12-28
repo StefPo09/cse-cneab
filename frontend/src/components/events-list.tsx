@@ -9,12 +9,11 @@ import {
   CATEGORY_LABELS,
   eventHasEnded,
   eventState,
-  formatWallClock,
-  wallClock,
   type EventCategory,
   type EventState,
 } from "@/lib/events";
 import { getPublishedEvents, type Event } from "@/lib/api";
+import { formatDate, wallTime } from "@/lib/dates";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
 import { EventCardSkeletons } from "@/components/skeleton";
@@ -26,15 +25,15 @@ const DATE = { day: "numeric", month: "long", year: "numeric" } as const;
 const TIME = { hour: "2-digit", minute: "2-digit" } as const;
 
 function formatWhen(event: Event): string {
-  const start = `${formatWallClock(event.starts_at, DATE)}, ${formatWallClock(event.starts_at, TIME)}`;
+  const start = `${formatDate(event.starts_at, DATE)}, ${formatDate(event.starts_at, TIME)}`;
   if (!event.ends_at) return start;
   return event.ends_at.slice(0, 10) === event.starts_at.slice(0, 10)
-    ? `${start}–${formatWallClock(event.ends_at, TIME)}`
-    : `${formatWallClock(event.starts_at, DATE)} – ${formatWallClock(event.ends_at, DATE)}`;
+    ? `${start}–${formatDate(event.ends_at, TIME)}`
+    : `${formatDate(event.starts_at, DATE)} – ${formatDate(event.ends_at, DATE)}`;
 }
 
 function EventCard({ event, state }: { event: Event; state: EventState }) {
-  const startsAt = wallClock(event.starts_at);
+  const startsAt = wallTime(event.starts_at);
 
   return (
     <article
@@ -50,7 +49,7 @@ function EventCard({ event, state }: { event: Event; state: EventState }) {
           {startsAt.getUTCDate()}
         </span>
         <span className="text-sm font-semibold uppercase text-brand-gold">
-          {formatWallClock(event.starts_at, { month: "short" })}
+          {formatDate(event.starts_at, { month: "short" })}
         </span>
         <span className="text-xs text-white/75">{startsAt.getUTCFullYear()}</span>
       </time>
@@ -91,8 +90,12 @@ async function loadEvents() {
   return events && { events, now: Date.now() };
 }
 
-export function EventsList() {
-  const { data, status, refresh } = useResource(loadEvents);
+export function EventsList({
+  initialData,
+}: {
+  initialData: { events: Event[]; now: number } | null;
+}) {
+  const { data, status, refresh } = useResource(loadEvents, undefined, initialData);
   const [filter, setFilter] = useState<EventFilter>("all");
   const [category, setCategory] = useState<EventCategory | "">("");
   const [view, setView] = useState<EventView>("list");
@@ -109,9 +112,9 @@ export function EventsList() {
     );
   }
 
-  const today = new Date(data.now);
+  const today = wallTime(data.now);
   const calendarMonth =
-    chosenMonth ?? new Date(today.getFullYear(), today.getMonth(), 1);
+    chosenMonth ?? new Date(today.getUTCFullYear(), today.getUTCMonth(), 1);
 
   const inCategory = data.events.filter(
     (event) => !category || event.category === category,

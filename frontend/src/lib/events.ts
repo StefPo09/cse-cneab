@@ -1,9 +1,10 @@
 import type { Event } from "@/lib/api";
+import { formatDate, wallTime } from "@/lib/dates";
 
 /*
  * Event times are Romanian wall-clock times without an offset ("2035-05-10T10:00:00").
- * They are shown exactly as written, whatever the time zone of the server or the
- * visitor, and converted to instants only to compare them or export them.
+ * `lib/dates` shows them as written; they become instants only to be compared
+ * or exported.
  */
 
 export const EVENT_TIME_ZONE = "Europe/Bucharest";
@@ -28,25 +29,8 @@ export const STATE_LABELS: Record<EventState, string> = {
   cancelled: "Anulat",
 };
 
-/** A Date whose UTC fields hold the wall-clock time, for formatting. */
-export function wallClock(value: string): Date {
-  const [year, month, day, hour = 0, minute = 0, second = 0] = value
-    .split(/\D+/)
-    .map(Number);
-  return new Date(Date.UTC(year, month - 1, day, hour, minute, second));
-}
-
-export function formatWallClock(
-  value: string,
-  options: Intl.DateTimeFormatOptions,
-): string {
-  return new Intl.DateTimeFormat("ro-RO", { ...options, timeZone: "UTC" }).format(
-    wallClock(value),
-  );
-}
-
 export function formatEventDateTime(value: string): string {
-  return formatWallClock(value, { dateStyle: "full", timeStyle: "short" });
+  return formatDate(value, { dateStyle: "full", timeStyle: "short" });
 }
 
 function lastSunday(year: number, month: number, hour: number): number {
@@ -56,7 +40,7 @@ function lastSunday(year: number, month: number, hour: number): number {
 
 /** The instant at which clocks in Romania show this time. */
 export function eventInstant(value: string): Date {
-  const wall = wallClock(value);
+  const wall = wallTime(value);
   const year = wall.getUTCFullYear();
   // Summer time runs from 03:00 on the last Sunday of March to 04:00 on the
   // last Sunday of October, local time.
