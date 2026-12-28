@@ -302,7 +302,7 @@ python scripts/check.py --list     # numele grupurilor
   `ci.yml` nu rulează toate grupurile.
 
 Sunt necesare Python 3.11 (sau mai nou), `uv`, Node 24 și Git Bash pe Windows.
-Portul 3010 trebuie să fie liber. Testele ignoră `backend/.env`.
+Porturile 3010, 3013, 3014 și 3019 trebuie să fie libere (dacă sunt ocupate, variabila `E2E_PORT` mută tot grupul). Testele ignoră `backend/.env`.
 
 ## Deployment
 

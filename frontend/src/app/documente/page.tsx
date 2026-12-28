@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { PublicDocuments } from "@/components/public-documents";
+import { ServerDocuments } from "@/components/server/public-content";
+
 
 export const metadata: Metadata = {
   title: "Documente | Consiliul Elevilor CNEAB",
@@ -76,7 +77,7 @@ export default function DocumentsPage() {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 py-12 md:py-16">
-        <PublicDocuments />
+        <ServerDocuments />
       </section>
 
       <footer className="site-footer bg-brand-navy px-5 py-8 text-white">

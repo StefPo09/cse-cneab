@@ -2,14 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { Post } from "@/lib/api";
-
-function publicationDate(post: Post): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(post.published_at ?? post.created_at));
-}
+import { formatDate } from "@/lib/dates";
 
 export function PostCard({
   post,
@@ -51,7 +44,7 @@ export function PostCard({
             dateTime={post.published_at ?? post.created_at}
             className="text-xs font-medium text-brand-emerald"
           >
-            {publicationDate(post)}
+            {formatDate(post.published_at ?? post.created_at)}
           </time>
           <Heading className="mt-2 font-serif text-xl font-semibold leading-snug text-brand-navy group-hover:text-brand-emerald">
             {post.title}

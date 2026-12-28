@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { TeamGrid } from "@/components/team-grid";
-import { TeamPresentationCopy } from "@/components/team-presentation-copy";
+import { ServerTeamGrid, ServerTeamPresentation } from "@/components/server/public-content";
 
 export const metadata: Metadata = {
   title: "Biroul executiv (BEx) | Consiliul Elevilor CNEAB",
@@ -93,7 +92,7 @@ export default function TeamPage() {
 
       <section className="px-5 py-12 md:py-16">
         <div className="mx-auto max-w-7xl">
-          <TeamPresentationCopy />
+          <ServerTeamPresentation />
         </div>
       </section>
 
@@ -110,7 +109,7 @@ export default function TeamPage() {
               publicate.
             </p>
           </div>
-          <TeamGrid />
+          <ServerTeamGrid />
         </div>
       </section>
 
