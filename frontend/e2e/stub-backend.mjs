@@ -40,6 +40,14 @@ const items = {
     ...post("noutate-de-distribuit", "Noutate de distribuit & aflată", "news", cover),
     cover_image_alt: "Elevi în curtea colegiului",
   },
+  "/api/v1/posts/by-slug/anunt-expirat?type=news": {
+    ...post("anunt-expirat", "Anunț expirat de test", "news", null),
+    category: "important",
+    tags: ["burse"],
+    is_pinned: true,
+    is_expired: true,
+    content_updated_at: "2026-02-03T10:00:00Z",
+  },
   "/api/v1/posts/by-slug/rezultat-de-distribuit?type=impact": post(
     "rezultat-de-distribuit", "Rezultat de distribuit", "impact", null),
   "/api/v1/events/by-slug/eveniment-de-distribuit": event(

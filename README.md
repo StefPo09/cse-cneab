@@ -34,6 +34,21 @@ npm run dev
 - Documentație API: http://localhost:8000/docs
 - Backend-ul aplică automat migrările și încarcă membrii BEx la prima pornire.
 
+## Anunțuri
+
+Noutățile și rezultatele se administrează din „Conținut site”. Fiecare articol
+poate avea o categorie (General, Important, Oportunitate, Actualizare eveniment)
+și cel mult 3 etichete dintr-o listă fixă.
+
+- **Important** se folosește doar când elevii au ceva de făcut: anunțul spune ce
+  anume, până când și unde se află sursa oficială sau persoana de contact.
+- **Fixare:** cel mult 2 articole publicate și neexpirate în fiecare secțiune.
+- **Expiră la:** de la acel moment articolul nu mai este fixat și nu mai apare pe
+  pagina principală. Rămâne în arhivă, marcat „Expirat”, până când este arhivat
+  manual. Ora introdusă este cea locală a editorului și se păstrează în UTC.
+- **Publicarea programată nu există încă.** Un articol cu starea „Publicat” este
+  vizibil imediat; pentru mai târziu, păstrează-l ca ciornă.
+
 ## Health checks și loguri
 
 - `GET /api/v1/health/live` verifică dacă procesul API răspunde, fără să depindă
