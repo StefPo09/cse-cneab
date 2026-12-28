@@ -30,7 +30,7 @@ This version covers only what exists. The result should feel more polished witho
 
 - **Hero** (`app/page.tsx`): heading, description and buttons use `rise-in`, 80 ms apart, finished within about 600 ms. The photo and header do not move. Buttons are clickable from the start.
 - **Scroll reveal** (`app/page.tsx`, `community-feed.tsx`): on the inner wrapper of Despre, Noutăți, Viziune/Misiune and Echipa.
-  - Uses `animation-timeline: view()` inside `@supports`, range `entry 0px` to `entry 200px`, fill `backwards`. It follows scrolling, so it reverses when scrolling back up.
+  - Uses `animation-timeline: view()` inside `@supports`, range `entry 0px` to `entry 120px`, fill `backwards`. It follows scrolling, so it reverses when scrolling back up.
   - Not on the idea and complaint forms. Switched off by `:focus-within`.
   - Change `overflow-hidden` to `overflow-clip` on the homepage `<main>`; otherwise `main` counts as the scroll container and the effect breaks.
 - **Clickable cards** (`post-card.tsx`, `team-grid.tsx`): new `.brand-card-link` class with a 3px lift and stronger shadow, only under `(hover: hover)`.
