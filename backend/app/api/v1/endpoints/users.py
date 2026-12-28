@@ -111,11 +111,18 @@ async def update_user(
 ) -> User:
     user = await _get_user(db, user_id)
     updates = payload.model_dump(exclude_unset=True)
-    for required in ("first_name", "last_name", "role", "is_active"):
+    for required in ("username", "first_name", "last_name", "role", "is_active"):
         if required in updates and updates[required] is None:
             raise HTTPException(status_code=422, detail=f"Câmpul {required} nu poate fi gol.")
     if "member_id" in updates:
         await _check_member(db, updates["member_id"], user_id)
+    if "username" in updates:
+        new_username = updates.pop("username")
+        existing = await find_user(db, new_username)
+        if existing is not None and existing.id != user.id:
+            raise HTTPException(status_code=409, detail="Numele de utilizator există deja.")
+        user.username = new_username
+        user.username_key = username_key(new_username)
     if user.id == FIRST_ADMIN_ID and (
         updates.get("role", "admin") != "admin" or updates.get("is_active", True) is False
     ):
