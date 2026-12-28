@@ -59,6 +59,18 @@ Inspect existing schemas and models first. Add the smallest coherent FAQ model a
 
 Student accounts, private discussion threads, AI-generated answers, chatbot functionality, internal BEx documentation and a general-purpose CMS.
 
+## Decisions after inspecting the repository
+
+- **No reusable content model fits.** `posts` needs a slug and feeds `/noutati` and `/rezultate`; `documents` needs a file URL. Add one `faqs` table and migration.
+- **Fields:** question, answer, category, display order, status (`draft` / `published` / `archived`, as for posts), created and updated timestamps. No slug: there are no per-question pages. `updated_at` changes only when the question or answer changes, so reordering does not look like a correction.
+- **Categories are fixed** (the six listed above), checked by the API. No category management.
+- **Answers are plain text** with line breaks, like the other content. No HTML or Markdown.
+- **API:** `/api/v1/faq`. Public `GET` returns published entries only; `POST`, `PATCH`, `DELETE` and the full list are for the administrator, as for documents and posts. Creating an entry adds the usual staff notification.
+- **Admin:** its own section, `/admin#intrebari`, visible to the administrator. Reordering uses a numeric order field, as for the team.
+- **Public page:** `/intrebari-frecvente`, linked from the homepage navigation ("Mai multe", mobile menu, footer), a homepage band and the sitemap. Search and category filter run in the browser and ignore diacritics. Accordion buttons sit inside headings.
+- **No seeded content.** No answer can be verified from the repository, so the page starts with its empty state until the council writes and approves entries.
+- **Tests:** `backend/app/tests/test_faq.py`, the staff permission matrix, and Playwright tests (the repository has no separate component test runner).
+
 ## Implementation guidance for Claude
 
 First map the existing architecture and identify exact files to change. Present any assumptions about council procedures for human confirmation rather than inventing answers. Implement this plan as an isolated feature, update documentation, run relevant tests and the full CI-equivalent checks, and report changed files, migration/operational steps and test results. Do not merge or deploy.
