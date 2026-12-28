@@ -146,7 +146,7 @@ test("admin saves registration details and sees why they were refused", async ({
   await expect(form.getByLabel(/Link extern de înscriere/)).toHaveCount(0);
   await form.getByLabel("Titlul evenimentului").fill("Bal");
   await form.getByLabel(/Începe la/).fill("2099-01-10T18:00");
-  await form.getByLabel("Descriere").fill("Seara balului.");
+  await form.getByLabel("Descriere", { exact: true }).fill("Seara balului.");
   await form.locator('select[name="registration"]').selectOption("required");
   await form.getByLabel(/Link extern de înscriere/).fill("https://forms.example.com/bal");
   await form.getByLabel(/Termen de înscriere/).fill("2099-01-11T10:00");
