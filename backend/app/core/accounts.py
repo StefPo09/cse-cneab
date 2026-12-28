@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.auth_session import AuthSession
 from app.models.known_browser import KnownBrowser
 from app.models.login_attempt import LoginAttempt
+from app.models.passkey import WebAuthnChallenge
 from app.models.password_reset_token import PasswordResetToken
 from app.models.password_change_attempt import PasswordChangeAttempt
 from app.models.role import Role
@@ -95,6 +96,7 @@ async def end_user_access(db: AsyncSession, user_id: int) -> None:
     """Sign the user out everywhere and forget their known browsers."""
     await revoke_sessions(db, user_id)
     await cancel_reset_links(db, user_id)
+    await db.execute(delete(WebAuthnChallenge).where(WebAuthnChallenge.user_id == user_id))
     await db.execute(delete(KnownBrowser).where(KnownBrowser.user_id == user_id))
     await db.execute(delete(PasswordChangeAttempt).where(PasswordChangeAttempt.user_id == user_id))
 
