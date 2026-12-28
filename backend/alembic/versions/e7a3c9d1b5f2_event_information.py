@@ -1,7 +1,7 @@
 """event category, audience, registration, contact and schedule changes
 
 Revision ID: e7a3c9d1b5f2
-Revises: a9c3f7e1b5d8
+Revises: a9e3c5d1b7f4
 Create Date: 2026-12-28
 """
 
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 
 revision: str = "e7a3c9d1b5f2"
-down_revision: Union[str, Sequence[str], None] = "a9c3f7e1b5d8"
+down_revision: Union[str, Sequence[str], None] = "a9e3c5d1b7f4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

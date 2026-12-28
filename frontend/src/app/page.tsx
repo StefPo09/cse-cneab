@@ -81,9 +81,9 @@ export default function Home() {
             aria-label="Navigare principală"
             className="order-2 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm md:flex xl:order-none xl:flex-1 xl:justify-end xl:gap-x-3"
           >
-            <a className="site-nav-link" href="#despre">
-              Despre CȘE
-            </a>
+            <Link className="site-nav-link" href="/implica-te">
+              Implică-te
+            </Link>
             <a className="site-nav-link" href="#noutati">
               Noutăți
             </a>
@@ -104,6 +104,9 @@ export default function Home() {
                 </span>
               </summary>
               <div className="absolute right-0 top-full z-50 grid min-w-44 rounded-sm border border-border-subtle bg-bg-surface p-2 shadow-lg">
+                <a className="site-nav-link rounded-sm px-3 py-2" href="#despre">
+                  Despre CȘE
+                </a>
                 <Link
                   className="site-nav-link rounded-sm px-3 py-2"
                   href="/sondaje"
@@ -164,6 +167,9 @@ export default function Home() {
               <a className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="#despre">
                 Despre CȘE
               </a>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/implica-te">
+                Implică-te
+              </Link>
               <a className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="#noutati">
                 Noutăți
               </a>
@@ -234,12 +240,12 @@ export default function Home() {
             >
               Despre consiliu <span aria-hidden="true">→</span>
             </a>
-            <a
-              href="#trimite-idee"
+            <Link
+              href="/implica-te"
               className="pressable rounded-sm border border-white/70 px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-brand-navy"
             >
-              Implică-te
-            </a>
+              Cum te poți implica
+            </Link>
           </div>
         </div>
       </section>
@@ -407,6 +413,9 @@ export default function Home() {
             <a className="transition hover:text-white" href="#despre">
               Despre CȘE
             </a>
+            <Link className="transition hover:text-white" href="/implica-te">
+              Implică-te
+            </Link>
             <a className="transition hover:text-white" href="#noutati">
               Noutăți
             </a>

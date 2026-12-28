@@ -2,6 +2,7 @@
 
 import type { Event } from "@/lib/api";
 import { createCalendarFile, googleCalendarUrl } from "@/lib/calendar-export";
+import { downloadFile } from "@/lib/download";
 
 export function AddToCalendar({
   event,
@@ -13,14 +14,7 @@ export function AddToCalendar({
   function downloadCalendarFile() {
     const calendar = createCalendarFile(event, pageUrl);
     const file = new Blob([calendar], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${event.slug}.ics`;
-    document.body.append(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadFile(file, `${event.slug}.ics`);
   }
 
   return (

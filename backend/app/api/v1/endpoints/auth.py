@@ -1,4 +1,3 @@
-import secrets
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
@@ -17,7 +16,6 @@ from app.core.auth import (
     SESSION_COOKIE,
     CurrentUser,
     browser_identifier_hash,
-    create_session_token,
     get_authenticated_user,
     validate_request_origin,
     _decode_session_token,
@@ -31,13 +29,13 @@ from app.core.login_delay import (
     client_ip_key,
     is_known_browser,
     release_attempt,
-    remember_browser,
     reserve_attempt,
 )
 from app.core.passwords import hash_password, needs_rehash, verify_password
+from app.core.security import check_current_password, describe_browser, record_event
+from app.core.sessions import start_session
 from app.models.auth_session import AuthSession
 from app.models.password_reset_token import PasswordResetToken
-from app.models.password_change_attempt import PasswordChangeAttempt
 from app.models.login_attempt import LoginAttempt
 from app.models.team_member import TeamMember
 from app.models.user import User
@@ -53,9 +51,6 @@ from app.schemas.auth import (
 router = APIRouter()
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 LOGIN_ATTEMPT_RETENTION = timedelta(days=1)
-PASSWORD_CHANGE_WINDOW = timedelta(minutes=15)
-PASSWORD_CHANGE_LOCK = timedelta(minutes=15)
-MAX_PASSWORD_CHANGE_FAILURES = 5
 BANNED_DETAIL = "Acest browser a fost blocat permanent după cinci încercări nereușite. Contactează administratorul."
 
 
@@ -68,25 +63,6 @@ def _login_client_hash(request: Request) -> str:
     if not isinstance(browser_id, str):
         raise HTTPException(status_code=503, detail="Identitatea browserului nu a putut fi inițializată.")
     return browser_identifier_hash(browser_id)
-
-
-def describe_browser(user_agent: str) -> str:
-    """A short, rough label so an admin can tell bans apart."""
-    browser = next(
-        (name for marker, name in (
-            ("Edg", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"),
-            ("Chrome/", "Chrome"), ("CriOS/", "Chrome"), ("Safari/", "Safari"),
-        ) if marker in user_agent),
-        "Browser necunoscut",
-    )
-    system = next(
-        (name for marker, name in (
-            ("Windows", "Windows"), ("Android", "Android"), ("iPhone", "iPhone"),
-            ("iPad", "iPad"), ("Mac OS", "macOS"), ("Linux", "Linux"),
-        ) if marker in user_agent),
-        None,
-    )
-    return f"{browser} pe {system}" if system else browser
 
 
 def _increment_failed_attempt(browser_hash: str, now: datetime):
@@ -219,6 +195,9 @@ async def login(
 
     if not await verify_password(password_hash, payload.password):
         attempts = await _record_failed_attempt(db, browser_hash, now)
+        if user_id is not None:
+            await record_event(db, user_id, "login", request=request, method="password", success=False)
+            await db.commit()
         if attempts >= MAX_LOGIN_FAILURES:
             await _record_ban(
                 db,
@@ -250,24 +229,9 @@ async def login(
     if reserved:
         await release_attempt(db, ip_key)
     await db.execute(delete(LoginAttempt).where(LoginAttempt.browser_id_hash == browser_hash))
-    await db.execute(delete(AuthSession).where(
-        (AuthSession.expires_at <= now)
-        | (AuthSession.revoked_at.is_not(None) & (AuthSession.revoked_at <= now - timedelta(days=30)))
-    ))
-    await remember_browser(db, browser_hash, user.id, now)
-    session_id = secrets.token_urlsafe(32)
-    expires_at = now + timedelta(seconds=settings.session_ttl_seconds)
-    db.add(AuthSession(session_id=session_id, user_id=user.id, expires_at=expires_at))
     result = to_response(user)
-    await db.commit()
-    response.set_cookie(
-        key=SESSION_COOKIE,
-        value=create_session_token(session_id),
-        max_age=settings.session_ttl_seconds,
-        httponly=True,
-        secure=settings.environment == "production",
-        samesite="lax",
-        path="/",
+    await start_session(
+        db, response, request, user, method="password", browser_hash=browser_hash, now=now
     )
     return result
 
@@ -286,49 +250,12 @@ async def change_password(
 ) -> None:
     validate_request_origin(request)
     user = await db.get(User, current.id)
-    now = _utc_now()
-    attempt = await db.get(PasswordChangeAttempt, user.id)
-    if attempt is not None:
-        locked_until = attempt.locked_until
-        if locked_until is not None and locked_until.tzinfo is None:
-            locked_until = locked_until.replace(tzinfo=timezone.utc)
-        if locked_until is not None and locked_until > now:
-            retry_after = max(1, int((locked_until - now).total_seconds()))
-            raise HTTPException(
-                status_code=429,
-                detail="Prea multe încercări cu parola actuală incorectă. Încearcă din nou după expirarea pauzei.",
-                headers={"Retry-After": str(retry_after)},
-            )
-        started = attempt.window_started_at
-        if started.tzinfo is None:
-            started = started.replace(tzinfo=timezone.utc)
-        if started <= now - PASSWORD_CHANGE_WINDOW:
-            attempt.failed_attempts = 0
-            attempt.window_started_at = now
-            attempt.locked_until = None
-    if not await verify_password(user.password_hash, payload.current_password):
-        if attempt is None:
-            attempt = PasswordChangeAttempt(
-                user_id=user.id, failed_attempts=0, window_started_at=now
-            )
-            db.add(attempt)
-        attempt.failed_attempts += 1
-        if attempt.failed_attempts >= MAX_PASSWORD_CHANGE_FAILURES:
-            attempt.locked_until = now + PASSWORD_CHANGE_LOCK
-            await db.commit()
-            raise HTTPException(
-                status_code=429,
-                detail="Prea multe încercări cu parola actuală incorectă. Încearcă din nou peste 15 minute.",
-                headers={"Retry-After": str(int(PASSWORD_CHANGE_LOCK.total_seconds()))},
-            )
-        await db.commit()
-        raise HTTPException(status_code=400, detail="Parola actuală este incorectă.")
+    await check_current_password(db, user, payload.current_password, _utc_now())
     if payload.new_password == payload.current_password:
         raise HTTPException(status_code=422, detail="Parola nouă trebuie să fie diferită.")
     user.password_hash = await hash_password(payload.new_password)
     user.must_change_password = False
-    if attempt is not None:
-        await db.delete(attempt)
+    await record_event(db, user.id, "password_changed", request=request)
     await revoke_sessions(db, user.id, keep=current.session_id)
     await cancel_reset_links(db, user.id)
     await db.commit()
@@ -386,6 +313,7 @@ async def reset_password(
     user.password_hash = password_hash
     user.must_change_password = False
     await end_user_access(db, user.id)
+    await record_event(db, user.id, "password_reset", request=request)
     await db.commit()
 
 

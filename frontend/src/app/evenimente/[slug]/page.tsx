@@ -7,9 +7,11 @@ import { AddToCalendar } from "@/components/add-to-calendar";
 import { EventBadges } from "@/components/event-badges";
 import { EventParticipation } from "@/components/event-participation";
 import { eventState, formatEventDateTime } from "@/lib/events";
+import { ShareActions } from "@/components/share-actions";
 import { getPublishedEventBySlug } from "@/lib/server/events";
 import { absoluteSiteUrl } from "@/lib/site";
 import { SearchLink } from "@/components/search-link";
+import { shareMetadata } from "@/lib/share-metadata";
 
 type EventPageProps = {
   params: Promise<{ slug: string }>;
@@ -31,39 +33,13 @@ export async function generateMetadata({
     event.location ?? "",
     event.description,
   ];
-  const description = summary
-    .filter(Boolean)
-    .join(" · ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 180);
-  const title = `${cancelled ? "Anulat: " : ""}${event.title} | Evenimente Consiliul Elevilor CNEAB`;
-  return {
-    title,
-    description,
-    alternates: { canonical: `/evenimente/${slug}` },
-    openGraph: {
-      type: "article",
-      siteName: "Consiliul Elevilor CNEAB",
-      locale: "ro_RO",
-      url: `/evenimente/${slug}`,
-      title,
-      description,
-      ...(event.cover_image_url ? { images: [event.cover_image_url] } : {}),
-    },
-    twitter: {
-      card: event.cover_image_url ? "summary_large_image" : "summary",
-      title,
-      description,
-      ...(event.cover_image_url
-        ? {
-            images: [
-              { url: event.cover_image_url, alt: event.cover_image_alt || event.title },
-            ],
-          }
-        : {}),
-    },
-  };
+  return shareMetadata({
+    title: `${cancelled ? "Anulat: " : ""}${event.title} | Evenimente Consiliul Elevilor CNEAB`,
+    content: summary.filter(Boolean).join(" · "),
+    path: `/evenimente/${slug}`,
+    cover: event.cover_image_url,
+    coverAlt: event.cover_image_alt || event.title,
+  });
 }
 
 export default async function EventPage({ params }: EventPageProps) {
@@ -190,6 +166,7 @@ export default async function EventPage({ params }: EventPageProps) {
             pageUrl={absoluteSiteUrl(`/evenimente/${slug}`)}
           />
         )}
+        <ShareActions title={event.title} url={absoluteSiteUrl(`/evenimente/${slug}`)} />
         <Link
           href="/evenimente"
           className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
