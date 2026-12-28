@@ -109,6 +109,14 @@ def test_links_expire_and_only_three_are_sent_per_hour(outbox, clock) -> None:
     assert reset(token_in(outbox[-1][1])).status_code == 204
 
 
+def test_used_reset_links_still_count_toward_three_per_hour(outbox) -> None:
+    for _ in range(3):
+        assert forgot(ADMIN[0]).status_code == 202
+        assert reset(token_in(outbox[-1][1]), f"new-password-{len(outbox)}-secure").status_code == 204
+    assert forgot(ADMIN[0]).status_code == 202
+    assert len(outbox) == 3
+
+
 def test_requests_from_one_address_are_delayed(outbox) -> None:
     for _ in range(5):
         assert forgot("nobody").status_code == 202
