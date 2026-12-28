@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { adminLogin, getCurrentUser } from "@/lib/api";
+import { adminLogin, getCurrentUser, passkeyLogin } from "@/lib/api";
+import { passkeyErrorMessage, usePasskeySupport } from "@/lib/webauthn";
 
 function isPermanentBrowserBanError(error: unknown): error is Error {
   return (
@@ -17,6 +18,9 @@ export function AdminLoginForm() {
   const router = useRouter();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [usingPasskey, setUsingPasskey] = useState(false);
+  const passkeys = usePasskeySupport();
+  const busy = submitting || usingPasskey;
 
   useEffect(() => {
     let active = true;
@@ -56,6 +60,25 @@ export function AdminLoginForm() {
       );
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handlePasskey() {
+    setUsingPasskey(true);
+    setError("");
+    try {
+      await passkeyLogin();
+      router.replace("/admin");
+      router.refresh();
+    } catch (loginError) {
+      if (isPermanentBrowserBanError(loginError)) {
+        router.replace("/ip-blocat");
+        router.refresh();
+        return;
+      }
+      setError(`${passkeyErrorMessage(loginError)} Poți intra și cu parola.`);
+    } finally {
+      setUsingPasskey(false);
     }
   }
 
@@ -107,11 +130,26 @@ export function AdminLoginForm() {
         )}
         <button
           type="submit"
-          disabled={submitting}
+          disabled={busy}
           className="bg-brand-emerald px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-navy disabled:cursor-wait disabled:opacity-60"
         >
           {submitting ? "Se verifică..." : "Intră în panou"}
         </button>
+        {passkeys && (
+          <button
+            type="button"
+            onClick={handlePasskey}
+            disabled={busy}
+            className="border-2 border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white disabled:cursor-wait disabled:opacity-60"
+          >
+            {usingPasskey ? "Se așteaptă passkey-ul..." : "Autentificare cu passkey"}
+          </button>
+        )}
+        {passkeys === false && (
+          <p className="text-sm leading-6 text-text-secondary">
+            Browserul tău nu acceptă passkey-uri. Folosește parola.
+          </p>
+        )}
         <Link
           href="/admin/parola-uitata"
           className="justify-self-center text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"

@@ -51,6 +51,9 @@ export default function TeamPage() {
             <Link className="site-nav-link" href="/evenimente">
               Evenimente
             </Link>
+            <Link className="site-nav-link" href="/implica-te">
+              Implică-te
+            </Link>
             <Link className="site-nav-link" href="/sondaje">
               Sondaje
             </Link>

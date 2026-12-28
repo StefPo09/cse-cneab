@@ -458,3 +458,21 @@ test("loading: on a phone the menu leads to the opened section", async ({ page }
     .toBeLessThan(100);
   events.release();
 });
+
+test("a closed complaint shows when it will be deleted", async ({ page }) => {
+  await stubAdmin(page, {
+    answers: {
+      "/feedback": () => [
+        {
+          ...complaint,
+          status: "resolved",
+          closed_at: "2026-03-10T12:00:00Z",
+          delete_after: "2027-03-10T12:00:00Z",
+        },
+      ],
+    },
+  });
+  await page.goto("/admin#sesizari");
+
+  await expect(page.getByText(/Se șterge automat la .*2027/)).toBeVisible();
+});
