@@ -1,7 +1,7 @@
 """passkeys and security events
 
 Revision ID: eaec696ad6ff
-Revises: f8c2a6d9e413
+Revises: a9c3f7e1b5d8
 Create Date: 2026-12-28 22:41:34.674059
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = 'eaec696ad6ff'
-down_revision: Union[str, Sequence[str], None] = 'f8c2a6d9e413'
+down_revision: Union[str, Sequence[str], None] = 'a9c3f7e1b5d8'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
