@@ -91,7 +91,7 @@ async def _events(db: AsyncSession, query: str, limit: int):
         query,
         limit,
         model=Event,
-        visible=Event.status.in_(("published", "cancelled")),
+        visible=Event.status == "published",
         title=Event.title,
         body=_text(Event.description, Event.location),
         order=(Event.starts_at.desc(), Event.id.desc()),
@@ -99,7 +99,7 @@ async def _events(db: AsyncSession, query: str, limit: int):
     items = [
         SearchItem(
             id=event.id,
-            title=f"Anulat: {event.title}" if event.status == "cancelled" else event.title,
+            title=event.title,
             excerpt=excerpt(query, event.description, event.location),
             href=f"/evenimente/{event.slug}",
             category=event.location,

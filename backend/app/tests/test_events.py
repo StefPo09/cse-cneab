@@ -171,12 +171,3 @@ def test_migration_keeps_previously_hidden_cancelled_events_hidden(tmp_path, mon
         ("vechi-anulat", "archived", "unknown", 0),
         ("vechi-publicat", "published", "unknown", 0),
     ]
-
-
-def test_search_finds_a_cancelled_event_and_says_so(admin) -> None:
-    event_id = admin.create_event("olimpiada-zburdalnica").json()["id"]
-    admin.patch(f"/api/v1/events/{event_id}", json={"status": "cancelled"})
-
-    found = TestClient(app).get("/api/v1/search?q=zburdalnica").json()
-
-    assert "Anulat: olimpiada-zburdalnica" in str(found)
