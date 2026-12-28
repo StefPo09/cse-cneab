@@ -46,6 +46,7 @@ const loaders = {
   accounts: () => import("@/components/admin-accounts").then((m) => m.AdminAccounts),
   bans: () => import("@/components/admin-bans").then((m) => m.AdminBans),
   emails: () => import("@/components/admin-emails").then((m) => m.AdminEmails),
+  security: () => import("@/components/admin-security").then((m) => m.AdminSecurity),
 };
 
 const AdminFeedback = dynamic(loaders.feedback, { loading: sectionLoading });
@@ -56,6 +57,7 @@ const AdminContent = dynamic(loaders.content, { loading: sectionLoading });
 const AdminAccounts = dynamic(loaders.accounts, { loading: sectionLoading });
 const AdminBans = dynamic(loaders.bans, { loading: sectionLoading });
 const AdminEmails = dynamic(loaders.emails, { loading: sectionLoading });
+const AdminSecurity = dynamic(loaders.security, { loading: sectionLoading });
 
 /** A section whose code cannot be downloaded, typically right after a deploy. */
 class SectionBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -326,6 +328,12 @@ function StaffPanel({
       },
     );
   }
+  sections.push({
+    id: "securitate",
+    label: "Securitate",
+    preload: loaders.security,
+    render: () => <AdminSecurity />,
+  });
   sections.push({
     id: "parola",
     label: "Parola mea",

@@ -6,6 +6,7 @@ import {
   createAccount,
   getAccounts,
   getAdminTeamMembers,
+  removeAccountPasskeys,
   resetAccountPassword,
   ROLE_LABELS,
   updateAccount,
@@ -291,6 +292,25 @@ export function AdminAccounts({ currentUsername }: { currentUsername: string }) 
                   className="admin-secondary-button"
                 >
                   {account.is_active ? "Dezactivează" : "Reactivează"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Elimini toate passkey-urile contului ${account.username}? Verifică mai întâi identitatea persoanei.`,
+                      )
+                    ) {
+                      void run(
+                        () => removeAccountPasskeys(account.id),
+                        "Passkey-urile au fost eliminate, iar sesiunile închise.",
+                      );
+                    }
+                  }}
+                  className="admin-secondary-button"
+                >
+                  Elimină passkey-urile
                 </button>
               </div>
             )}
