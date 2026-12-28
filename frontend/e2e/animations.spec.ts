@@ -196,7 +196,7 @@ for (const outcome of [
 ]) {
   test(`animations: the admin ${outcome.name} message stays on screen`, async ({ page }) => {
     await stubAdminRequests(page, { failCreate: outcome.failCreate, loads: 0 });
-    await page.goto("/admin");
+    await page.goto("/admin#continut");
 
     await page.getByLabel("Întrebare", { exact: true }).first().fill("Alt sondaj?");
     await page.getByLabel("Opțiuni (una pe rând, minimum două)").fill("Da\nNu");
@@ -213,7 +213,7 @@ for (const outcome of [
 test("animations: an open admin panel survives a data refresh without replaying", async ({ page }) => {
   const poll = { failCreate: false, loads: 0 };
   await stubAdminRequests(page, poll);
-  await page.goto("/admin");
+  await page.goto("/admin#continut");
 
   const panel = page.locator("#continut details").filter({ hasText: "Întrebare de test?" });
   await panel.locator("summary").click();

@@ -166,6 +166,11 @@ body {
   color: var(--color-brand-emerald);
 }
 
+.admin-nav-link[aria-current="page"] {
+  background: var(--color-brand-emerald-soft);
+  color: var(--color-brand-emerald);
+}
+
 .admin-input {
   width: 100%;
   border: 1px solid var(--color-border-subtle);

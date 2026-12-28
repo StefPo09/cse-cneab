@@ -212,3 +212,225 @@ test("loading: the news skeleton has the shape of the loaded cards", async ({ pa
   expect(Math.abs(loaded!.width - placeholder!.width)).toBeLessThan(2);
   expect(Math.abs(loaded!.height - placeholder!.height)).toBeLessThan(2);
 });
+
+// ---------------------------------------------------------------- admin panel
+
+const complaint = {
+  id: 1,
+  category: "sesizare",
+  message: "Mesajul sesizării de test.",
+  name: "Elev de test",
+  email: null,
+  phone: null,
+  status: "new",
+  created_at: "2026-01-01T00:00:00Z",
+};
+
+const notification = {
+  id: 1,
+  title: "Sesizare nouă de test",
+  message: "A fost trimisă o sesizare.",
+  details: null,
+  kind: "info",
+  priority: "normal",
+  href: "/admin#sesizari",
+  created_at: "2026-01-01T00:00:00Z",
+  read_at: null,
+};
+
+type AdminStub = {
+  role?: string;
+  /** Answers a path instead of the default empty one. */
+  answers?: Record<string, () => unknown>;
+  /** Holds back the answer for a path. */
+  holds?: Record<string, Promise<void>>;
+  status?: Record<string, number>;
+};
+
+/** Stands in for the API and records every request the panel sends. */
+async function stubAdmin(page: Page, options: AdminStub = {}) {
+  const requested: string[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace("/api/v1", "");
+    requested.push(path);
+    await options.holds?.[path];
+    const status = options.status?.[path];
+    if (status) return route.fulfill(json({ detail: "Sesiune invalidă." }, status));
+    if (options.answers?.[path]) return route.fulfill(json(options.answers[path]()));
+    if (path === "/auth/me") {
+      return route.fulfill(
+        json({
+          username: "ci-admin",
+          display_name: "Membru CI",
+          role: options.role ?? "admin",
+          member_id: null,
+          must_change_password: false,
+        }),
+      );
+    }
+    if (path === "/notifications") return route.fulfill(json([notification]));
+    if (path === "/feedback") return route.fulfill(json([complaint]));
+    if (path === "/team-presentation") {
+      return route.fulfill(
+        json({ title: "CȘE", description: "Test.", updated_at: "2026-01-01T00:00:00Z" }),
+      );
+    }
+    if (path === "/emails") {
+      return route.fulfill(json({ problem: null, deliveries: [], without_address: [] }));
+    }
+    return route.fulfill(json([]));
+  });
+  /** Data requests only; the session and the install prompt ask for /auth/me. */
+  const data = () => [...new Set(requested.filter((path) => path !== "/auth/me"))].sort();
+  return { requested, data };
+}
+
+const menuLink = (page: Page, name: string) =>
+  page.locator("aside nav").getByRole("link", { name });
+
+const heading = (page: Page, name: string) =>
+  page.getByRole("heading", { name, exact: true });
+
+test("loading: opening the panel asks only for notifications", async ({ page }) => {
+  const api = await stubAdmin(page);
+  await page.goto("/admin");
+
+  await expect(page.getByText("A fost trimisă o sesizare.")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(api.data()).toEqual(["/notifications"]);
+
+  await menuLink(page, "E-mailuri").click();
+  await expect(page.getByText("Nu există e-mailuri în așteptare")).toBeVisible();
+  expect(api.data()).toEqual(["/emails", "/notifications"]);
+});
+
+test("loading: hovering a menu link fetches no data", async ({ page }) => {
+  const api = await stubAdmin(page);
+  await page.goto("/admin");
+  await expect(page.getByText("A fost trimisă o sesizare.")).toBeVisible();
+
+  await menuLink(page, "Conturi").hover();
+  await page.waitForLoadState("networkidle");
+  expect(api.data()).toEqual(["/notifications"]);
+});
+
+test("loading: hash links, refresh, back and notification links open sections", async ({ page }) => {
+  await stubAdmin(page);
+  await page.goto("/admin#evenimente");
+  await expect(heading(page, "Evenimente")).toBeVisible();
+  await expect(menuLink(page, "Evenimente")).toHaveAttribute("aria-current", "page");
+
+  await page.reload();
+  await expect(heading(page, "Evenimente")).toBeVisible();
+
+  await menuLink(page, "Notificări").click();
+  await page.getByRole("link", { name: "Sesizare nouă de test" }).click();
+  await expect(page.getByText("Mesajul sesizării de test.")).toBeVisible();
+  await expect(page.locator("#notificari")).toBeHidden();
+
+  await page.goBack();
+  await expect(page.locator("#notificari")).toBeVisible();
+  await page.goBack();
+  await expect(heading(page, "Evenimente")).toBeVisible();
+});
+
+test("loading: a section the role may not open falls back to notifications", async ({ page }) => {
+  const api = await stubAdmin(page, { role: "vice_president" });
+  await page.goto("/admin#conturi");
+
+  await expect(page.locator("#notificari")).toBeVisible();
+  await expect(page.locator("#conturi")).toHaveCount(0);
+  await page.waitForLoadState("networkidle");
+  expect(api.data()).toEqual(["/notifications"]);
+});
+
+test("loading: a slow section shows a skeleton and never spills into another", async ({ page }) => {
+  const events = gate();
+  await stubAdmin(page, {
+    holds: { "/events": events.opened },
+    answers: { "/events": () => [event] },
+  });
+  await page.goto("/admin#evenimente");
+
+  await expect(page.getByRole("status").filter({ hasText: "Se încarcă evenimentele..." })).toHaveCount(1);
+  await expect(page.getByText("Nu există evenimente publicate.")).toHaveCount(0);
+
+  await menuLink(page, "Sesizări").click();
+  await expect(page.getByText("Mesajul sesizării de test.")).toBeVisible();
+  events.release();
+  await expect(page.getByText("Eveniment de test")).toBeHidden();
+
+  await menuLink(page, "Evenimente").click();
+  await expect(page.getByText("Eveniment de test")).toBeVisible();
+  await expect(page.getByText("Mesajul sesizării de test.")).toBeHidden();
+});
+
+test("loading: typed text survives switching sections", async ({ page }) => {
+  await stubAdmin(page);
+  await page.goto("/admin#evenimente");
+
+  await page.getByLabel("Titlul evenimentului").fill("Ciornă nesalvată");
+  await menuLink(page, "Sesizări").click();
+  await expect(page.getByText("Mesajul sesizării de test.")).toBeVisible();
+  await menuLink(page, "Evenimente").click();
+
+  await expect(page.getByLabel("Titlul evenimentului")).toHaveValue("Ciornă nesalvată");
+});
+
+test("loading: polls are only refreshed while their section is open", async ({ page }) => {
+  await page.clock.install();
+  const api = await stubAdmin(page);
+  const loads = () => api.requested.filter((path) => path === "/polls").length;
+  await page.goto("/admin#continut");
+  await expect(page.getByRole("button", { name: "Creează sondajul" })).toBeVisible();
+
+  const first = loads();
+  await page.clock.runFor(5_100);
+  await expect.poll(loads).toBeGreaterThan(first);
+
+  await menuLink(page, "Notificări").click();
+  await expect(page.locator("#notificari")).toBeVisible();
+  const afterLeaving = loads();
+  await page.clock.runFor(20_000);
+  expect(loads()).toBe(afterLeaving);
+});
+
+test("loading: a failed section can be retried", async ({ page }) => {
+  const status: Record<string, number> = { "/events": 500 };
+  await stubAdmin(page, { status, answers: { "/events": () => [event] } });
+  await page.goto("/admin#evenimente");
+
+  await expect(page.getByRole("button", { name: "Încearcă din nou" })).toBeVisible();
+  delete status["/events"];
+  await page.getByRole("button", { name: "Încearcă din nou" }).click();
+  await expect(page.getByText("Eveniment de test")).toBeVisible();
+});
+
+test("loading: an expired session removes private content", async ({ page }) => {
+  const status: Record<string, number> = {};
+  await stubAdmin(page, { status });
+  await page.goto("/admin#sesizari");
+  await expect(page.getByText("Mesajul sesizării de test.")).toBeVisible();
+
+  status["/events"] = 401;
+  status["/auth/me"] = 401;
+  await menuLink(page, "Evenimente").click();
+
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page.getByText("Mesajul sesizării de test.")).toHaveCount(0);
+});
+
+test("loading: a section that cannot be downloaded offers a reload", async ({ page }) => {
+  await stubAdmin(page);
+  await page.goto("/admin");
+  await expect(page.getByText("A fost trimisă o sesizare.")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Every script asked for from now on belongs to a section.
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await menuLink(page, "Conturi").click();
+
+  await expect(page.getByRole("button", { name: "Reîncarcă pagina" })).toBeVisible();
+  await expect(menuLink(page, "Notificări")).toBeVisible();
+});
