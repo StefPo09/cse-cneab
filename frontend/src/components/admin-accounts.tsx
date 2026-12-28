@@ -193,6 +193,7 @@ export function AdminAccounts({
                 void run(
                   () =>
                     updateAccount(account.id, {
+                      username: String(values.get("username")).trim(),
                       first_name: String(values.get("first_name")).trim(),
                       last_name: String(values.get("last_name")).trim(),
                       email: String(values.get("email")).trim() || null,
@@ -201,6 +202,16 @@ export function AdminAccounts({
                 );
               }}
             >
+              <Field label="Utilizator">
+                <input
+                  name="username"
+                  defaultValue={account.username}
+                  required
+                  maxLength={150}
+                  autoComplete="off"
+                  className="admin-input"
+                />
+              </Field>
               <Field label="Prenume">
                 <input
                   name="first_name"
