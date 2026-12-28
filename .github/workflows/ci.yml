@@ -1,3 +1,4 @@
+# Which tests each job runs is defined in scripts/check.py, shared with local runs.
 name: CI
 
 on:
@@ -17,37 +18,26 @@ jobs:
       matrix:
         include:
           - name: "Authentication: each staff account can sign in"
-            pytest_args: "app/tests/test_auth_regression.py"
+            group: auth
           - name: "Browser bans: per-profile enforcement and persistence"
-            pytest_args: "app/tests/test_security_regression.py"
+            group: bans
           - name: "Staff permissions: role-based access matrix"
-            pytest_args: "app/tests/test_staff_permissions_regression.py"
+            group: permissions
           - name: "Polls: one vote per IP"
-            pytest_args: "app/tests/test_health.py -k poll"
+            group: polls
           - name: "Backend core regression tests"
-            pytest_args: >-
-              --ignore=app/tests/test_auth_regression.py
-              --ignore=app/tests/test_security_regression.py
-              --ignore=app/tests/test_staff_permissions_regression.py
-              -k "not poll"
-    defaults:
-      run:
-        working-directory: backend
+            group: backend-core
     steps:
       - uses: actions/checkout@v4
-      - name: Check deployment smoke script syntax
-        if: contains(matrix.name, 'Backend core')
-        run: bash -n ../scripts/deployment-smoke-check.sh
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version-file: backend/.python-version
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
-      - run: uv sync --no-install-project --locked --group dev
       - name: Run this regression suite
-        run: uv run pytest -q ${{ matrix.pytest_args }}
+        run: python scripts/check.py ${{ matrix.group }}
 
   frontend-regressions:
     name: ${{ matrix.name }}
@@ -57,54 +47,64 @@ jobs:
       matrix:
         include:
           - name: "Light mode: theme cannot be changed"
-            playwright_args: '--grep "app stays in light mode and exposes no theme switcher"'
+            group: light-mode
           - name: "Brand palette: approved colors across the app"
-            playwright_args: '--grep "approved brand palette stays identical across the whole app"'
+            group: palette
           - name: "Frontend authentication: rejected credentials"
-            playwright_args: '--grep "admin login reports rejected credentials accessibly"'
+            group: login-errors
           - name: "Staff navigation: role-specific options"
-            playwright_args: '--grep "admin panel navigation matches each staff role"'
+            group: navigation
           - name: "Browser bans: blocked visitor routes"
-            playwright_args: '--grep "fifth failed-window login attempt redirects immediately to the block notice|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the one-attempt-remaining warning after the fourth failed attempt"'
+            group: ban-routes
           - name: "Public site: pages, PWA and accessibility"
-            playwright_args: >-
-              --grep-invert
-              "app stays in light mode and exposes no theme switcher|approved brand palette stays identical across the whole app|admin login reports rejected credentials accessibly|admin panel navigation matches each staff role|fifth failed-window login attempt redirects immediately to the block notice|banned IP is redirected from the authentication page to the block notice|banned IP is also redirected when opening the admin workspace directly|login displays the one-attempt-remaining warning after the fourth failed attempt"
-    defaults:
-      run:
-        working-directory: frontend
-    env:
-      BACKEND_URL: http://127.0.0.1:8000
-      SITE_URL: https://cse-cneab.adv.ro
-      NEXT_TELEMETRY_DISABLED: "1"
+            group: public-site
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
       - name: Run this browser regression suite
-        run: npx playwright test ${{ matrix.playwright_args }}
+        run: python3 scripts/check.py ${{ matrix.group }}
 
   frontend-quality:
     name: "Frontend quality: lint and production build"
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    env:
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version-file: frontend/.nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run build
+      - run: python3 scripts/check.py lint-build
+
+  test-parity:
+    name: "Test parity: every test runs locally and on GitHub"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: backend/.python-version
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: python scripts/check.py coverage
+
+  all-checks-passed:
+    name: "All checks passed"
+    runs-on: ubuntu-latest
+    needs: [backend-regressions, frontend-regressions, frontend-quality, test-parity]
+    # A skipped required check would count as passed, so this job always runs.
+    if: always()
+    steps:
+      - name: Fail unless every other job succeeded
+        run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = "false"
