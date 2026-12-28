@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SearchLink } from "@/components/search-link";
 
 export function NewsHeader({ backToHome = false }: { backToHome?: boolean }) {
   return (
@@ -45,6 +46,7 @@ export function NewsHeader({ backToHome = false }: { backToHome?: boolean }) {
           <Link className="site-nav-link flex min-h-11 items-center px-2 py-2" href="/rezultate">
             Rezultate
           </Link>
+          <SearchLink />
         </nav>
       </div>
     </header>
