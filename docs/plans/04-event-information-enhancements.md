@@ -55,6 +55,12 @@ Inspect the current Event model/schema and date handling before adding fields. D
 
 Internal registration database, attendance tracking, payment, student accounts, QR check-in, event staff task management and automatic messaging to attendees.
 
-## Implementation guidance for Claude
+## Decisions after inspecting the code (2026-12-28)
 
-Start by documenting current Event fields, date conventions, permission rules and .ics implementation. Add only missing capabilities and avoid collecting personal data. Do not merge or deploy.
+- Event times were already stored as Romanian wall-clock time without an offset. That stays; values sent with an offset are converted. No all-day events exist, so none were added.
+- Without an end time an event counts as ongoing until the end of its start day; calendar exports give it one hour.
+- `cancelled` was a hidden publication state. It is now public; rows cancelled before the change are archived by the migration.
+- "Rescheduled" is a flag next to the publication state, with an optional public explanation shared with cancellation.
+- Creation stays with admin, president and secretary; changes (including cancellation) stay with the admin.
+- New links must be HTTPS. Registration link and deadline are accepted only when registration is required.
+- Staff notification e-mails treated event times as UTC and showed them 2-3 hours late; fixed here.
