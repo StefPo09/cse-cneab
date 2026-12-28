@@ -24,6 +24,10 @@
   --theme-status-warning-bg: #fffbeb;
   --theme-status-success: #0e7a56;
   --theme-status-success-bg: #ecfdf5;
+  --motion-fast: 150ms;
+  --motion-base: 200ms;
+  --motion-slow: 400ms;
+  --motion-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @theme inline {
@@ -64,7 +68,7 @@ body {
   position: relative;
   color: var(--color-brand-navy);
   font-size: 0.875rem;
-  transition: color 160ms ease;
+  transition: color var(--motion-fast) var(--motion-ease);
 }
 
 .site-nav-link::after {
@@ -77,7 +81,7 @@ body {
   content: "";
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 160ms ease;
+  transition: transform var(--motion-fast) var(--motion-ease);
 }
 
 .site-nav-link:hover {
@@ -211,5 +215,111 @@ body {
   opacity: 0.6;
 }
 
+/* Motion. Keyframes only define where an element starts, so its normal state is
+   always the visible one. Everything that moves is opt-in. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
 
+@keyframes drop-in {
+  from {
+    translate: 0 -4px;
+  }
+}
+
+@keyframes grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+
+.poll-bar {
+  transform-origin: left;
+}
+
+/* The post card clips its link's focus ring, so the card shows it. */
+.brand-card-link:has(:focus-visible) {
+  outline: 3px solid var(--color-brand-navy);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .brand-card-link:hover {
+    box-shadow: 0 8px 24px rgb(2 3 122 / 14%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .motion-fade {
+    animation: fade-in var(--motion-base) var(--motion-ease) backwards;
+  }
+
+  .hero-entrance > * {
+    animation: rise-in var(--motion-slow) var(--motion-ease) backwards;
+  }
+
+  .hero-entrance > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .hero-entrance > :nth-child(4) {
+    animation-delay: 160ms;
+  }
+
+  .poll-bar {
+    animation: grow-x var(--motion-slow) var(--motion-ease) backwards;
+    transition: transform var(--motion-slow) var(--motion-ease);
+  }
+
+  .brand-card-link {
+    transition:
+      translate var(--motion-base) var(--motion-ease),
+      box-shadow var(--motion-base) var(--motion-ease);
+  }
+
+  button:not(:disabled):active,
+  .pressable:active {
+    translate: 0 1px;
+  }
+
+  .motion-disclosure::details-content {
+    opacity: 0;
+    transition:
+      opacity var(--motion-base) var(--motion-ease),
+      content-visibility var(--motion-base) allow-discrete;
+  }
+
+  .motion-disclosure[open]::details-content {
+    opacity: 1;
+  }
+
+  .motion-disclosure[open] > :not(summary) {
+    animation: drop-in var(--motion-base) var(--motion-ease);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .brand-card-link:hover {
+    translate: 0 -3px;
+  }
+}
+
+/* Follows the scroll position. Without support the sections are simply shown. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-reveal:not(:focus-within) {
+      animation: rise-in 1ms linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0px entry 200px;
+    }
+  }
+}

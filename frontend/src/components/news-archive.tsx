@@ -55,7 +55,7 @@ export function NewsArchive() {
   );
 
   return (
-    <div>
+    <div className="motion-fade">
       <label className="mb-6 grid gap-2 text-sm font-semibold text-brand-navy">
         Caută în noutăți
         <input

@@ -146,7 +146,11 @@ export function ComplaintForm() {
           aria-live="polite"
           className={`text-sm leading-5 ${hasError ? "text-alert-red" : "text-status-success"}`}
         >
-          {message}
+          {message && (
+            <span key={message} className={hasError ? undefined : "motion-fade"}>
+              {message}
+            </span>
+          )}
         </p>
       </div>
     </form>

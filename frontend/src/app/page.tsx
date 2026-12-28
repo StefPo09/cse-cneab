@@ -47,7 +47,7 @@ const principles = [
 
 export default function Home() {
   return (
-    <main id="top" className="overflow-hidden bg-bg-page text-text-primary">
+    <main id="top" className="overflow-clip bg-bg-page text-text-primary">
       <header className="site-header">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8 xl:flex-nowrap">
           <a
@@ -95,7 +95,7 @@ export default function Home() {
             <Link className="site-nav-link" href="/echipa">
               Echipa
             </Link>
-            <details className="relative">
+            <details className="motion-disclosure relative z-50">
               <summary className="site-nav-link flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-2 py-2">
                 Mai multe
                 <span aria-hidden="true" className="text-xs">
@@ -134,14 +134,14 @@ export default function Home() {
           <div className="order-3 flex w-full gap-2 md:w-auto xl:order-none xl:shrink-0">
             <a
               href="#trimite-idee"
-              className="flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy md:flex-none xl:px-4 xl:text-sm"
+              className="pressable flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy md:flex-none xl:px-4 xl:text-sm"
             >
               Trimite o idee <span aria-hidden="true">&nbsp;↗</span>
             </a>
             <a
               href="#trimite-sesizare"
               aria-label="Trimite o sesizare"
-              className="flex min-h-11 flex-1 items-center justify-center rounded-sm border border-alert-red px-3 py-2.5 text-center text-xs font-semibold text-alert-red transition hover:bg-alert-red hover:text-white md:flex-none xl:px-3 xl:text-sm"
+              className="pressable flex min-h-11 flex-1 items-center justify-center rounded-sm border border-alert-red px-3 py-2.5 text-center text-xs font-semibold text-alert-red transition hover:bg-alert-red hover:text-white md:flex-none xl:px-3 xl:text-sm"
             >
               <span className="md:hidden xl:inline">Trimite o sesizare</span>
               <span className="hidden md:inline xl:hidden">Sesizare</span>
@@ -149,7 +149,7 @@ export default function Home() {
             </a>
           </div>
 
-          <details className="order-4 w-full border-t border-brand-gold/30 pt-3 md:hidden">
+          <details className="motion-disclosure order-4 w-full border-t border-brand-gold/30 pt-3 md:hidden">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between rounded-sm px-2 font-semibold text-brand-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-emerald">
               Meniu
               <span aria-hidden="true">⌄</span>
@@ -210,7 +210,7 @@ export default function Home() {
             }}
           />
         </div>
-        <div className="relative z-10 mx-auto max-w-4xl">
+        <div className="hero-entrance relative z-10 mx-auto max-w-4xl">
           <p className="mb-5 text-sm font-semibold uppercase tracking-[0.2em] text-brand-gold">
             Colegiul Național Economic „Andrei Bârseanu” · Brașov
           </p>
@@ -227,13 +227,13 @@ export default function Home() {
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <a
               href="#despre"
-              className="rounded-sm bg-brand-emerald px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-brand-navy"
+              className="pressable rounded-sm bg-brand-emerald px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-brand-navy"
             >
               Despre consiliu <span aria-hidden="true">→</span>
             </a>
             <a
               href="#trimite-idee"
-              className="rounded-sm border border-white/70 px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-brand-navy"
+              className="pressable rounded-sm border border-white/70 px-6 py-3 text-sm font-bold text-white transition hover:bg-white hover:text-brand-navy"
             >
               Implică-te
             </a>
@@ -242,7 +242,7 @@ export default function Home() {
       </section>
 
       <section id="despre" className="scroll-mt-6 bg-bg-page px-5 py-16 md:py-20">
-        <div className="mx-auto max-w-7xl">
+        <div className="scroll-reveal mx-auto max-w-7xl">
           <SectionHeading title="Vocea elevilor, în centrul comunității" />
           <p className="mx-auto mt-5 max-w-3xl text-center text-[15px] leading-8 text-text-secondary">
             Consiliul Școlar al Elevilor de la CNEAB este format din elevi care
@@ -300,7 +300,7 @@ export default function Home() {
       </section>
 
       <section className="relative bg-brand-navy px-5 py-16 text-white md:py-20">
-        <div className="relative mx-auto max-w-7xl">
+        <div className="scroll-reveal relative mx-auto max-w-7xl">
           <SectionHeading
             title="Viziune · Misiune · Valori · Deviză"
             light
@@ -327,7 +327,7 @@ export default function Home() {
         id="echipa"
         className="scroll-mt-6 bg-bg-page px-5 py-16 md:py-20"
       >
-        <div className="mx-auto max-w-7xl">
+        <div className="scroll-reveal mx-auto max-w-7xl">
           <SectionHeading
             title="Biroul executiv (BEx)"
           />

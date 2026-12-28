@@ -200,7 +200,7 @@ export function EventsList() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="motion-fade space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div
           role="group"

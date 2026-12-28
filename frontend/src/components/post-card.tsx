@@ -28,7 +28,7 @@ export function PostCard({
     post.post_type === "impact" ? "rezultatul proiectului" : "articolul";
 
   return (
-    <article className="brand-card overflow-hidden bg-bg-surface">
+    <article className="brand-card brand-card-link overflow-hidden bg-bg-surface">
       <Link
         href={href}
         className="group block h-full"
