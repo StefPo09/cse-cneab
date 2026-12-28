@@ -1,5 +1,7 @@
 # Plan 03 — Admin dashboard code splitting
 
+**Status: done.** Each admin section is a separate chunk, loaded when first opened. Results are in [the dynamic loading plan](../dynamic-loading-implementation-plan.md).
+
 ## Goal
 Reduce the JavaScript and component work required to open the admin dashboard by loading substantial administrative sections only when the administrator needs them.
 

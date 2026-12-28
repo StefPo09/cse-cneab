@@ -406,7 +406,8 @@ function StaffPanel({
           </nav>
         </aside>
 
-        <div ref={contentRef} tabIndex={-1} className="min-w-0 scroll-mt-6 space-y-8">
+        {/* Tall enough that a short skeleton can still be scrolled to the top. */}
+        <div ref={contentRef} tabIndex={-1} className="min-h-screen min-w-0 scroll-mt-6 space-y-8">
           <AdminNotice error={error} />
           <AdminPanelContext value={{ onSaved: notifications.refresh }}>
             {sections

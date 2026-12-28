@@ -434,3 +434,18 @@ test("loading: a section that cannot be downloaded offers a reload", async ({ pa
   await expect(page.getByRole("button", { name: "Reîncarcă pagina" })).toBeVisible();
   await expect(menuLink(page, "Notificări")).toBeVisible();
 });
+
+test("loading: on a phone the menu leads to the opened section", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const events = gate();
+  await stubAdmin(page, { holds: { "/events": events.opened } });
+  await page.goto("/admin");
+  await expect(page.getByText("A fost trimisă o sesizare.")).toBeVisible();
+
+  await menuLink(page, "Evenimente").click();
+  await expect(heading(page, "Evenimente")).toBeInViewport();
+  await expect
+    .poll(async () => (await page.locator("#evenimente").boundingBox())!.y)
+    .toBeLessThan(100);
+  events.release();
+});
