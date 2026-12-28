@@ -142,7 +142,7 @@ def test_admin_can_change_usernames_without_breaking_account_identity() -> None:
     assert changed.json()["username"] == "new-admin-name"
     assert admin.get("/api/v1/auth/me").json()["username"] == "new-admin-name"
     assert login(new_client(), ADMIN[0], ADMIN[1]).status_code == 401
-    assert login(new_client(), "NEW-ADMIN-NAME", ADMIN[1]).status_code == 200
+    assert login(new_client("198.51.100.201"), "NEW-ADMIN-NAME", ADMIN[1]).status_code == 200
     assert admin.patch(f"/api/v1/users/{admin_id}", json={"username": PRESIDENT[0]}).status_code == 409
     assert admin.patch(f"/api/v1/users/{admin_id}", json={"username": "   "}).status_code == 422
 
