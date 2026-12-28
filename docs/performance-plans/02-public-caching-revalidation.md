@@ -4,34 +4,27 @@
 Reduce repeated requests for unchanged public content while ensuring that newly published or edited information becomes visible promptly.
 
 ## Repository findings
-The shared public fetch helper in `frontend/src/lib/api.ts` currently defaults to `cache: "no-store"`. Public helpers use it for posts, events, team members, documents and polls. Authenticated admin requests must remain isolated from any public cache policy.
+- Plan 01 is not implemented: public lists (news, results, events, team, documents, polls) are fetched by the browser through the `/api/v1` rewrite, with `cache: "no-store"`. A Next.js server cache cannot serve those requests.
+- Only article pages, event pages and the sitemap fetch on the server, also with `no-store`. These requests send no cookies, so they always receive the public view.
+- The same list URLs answer differently by cookie: staff receive drafts, and polls carry the vote state of the client IP. A rule keyed only on the URL is unsafe.
+- `/echipa` reads the team presentation through the admin helper (`no-store`).
+- `cacheComponents` is enabled, so the server cache is `use cache` with `cacheLife` and `cacheTag`. The build must keep working without a backend.
 
 ## Scope
-1. Define a documented cache policy for each public resource.
-2. Cache only data that is genuinely public.
-3. Add bounded time-based revalidation and, where practical, tag-based invalidation after content changes.
-4. Ensure publish, unpublish, edit and delete operations invalidate the affected public data.
-5. Keep login, account, session, feedback submissions, votes and admin responses uncached unless a specific safe design is documented.
+1. Server side: cache post and event detail data and the sitemap data with `use cache`, tagged `posts`, `events`, `team-members`.
+2. Invalidation: after the API confirms a create, edit or delete of a post, event or team member, the admin panel calls `POST /revalidare`, which expires that tag only for a signed-in staff session. No shared secret and no unauthenticated invalidation.
+3. Browser side: the API marks public content `private, max-age=60` with `Vary: Cookie`, only for successful GETs without a session cookie. Every other `/api/v1` response is `no-store`. Never `public`, so the reverse proxy keeps no copy.
+4. Document the policy in `docs/public-caching.md`.
 
-## Suggested policy
-- Published news and results: short revalidation window plus invalidation after publication changes.
-- Public event listings and event details: short revalidation window plus invalidation after event changes.
-- Active public team profiles: short revalidation window plus invalidation after profile changes.
-- Public documents: short revalidation window plus invalidation after document visibility or metadata changes.
-- Public polls: use a conservative policy; voting state and results must not be served stale in a way that misleads users. Consider keeping vote submission and any user-specific vote response uncached.
-- Homepage summaries: use the same source tags as the underlying public content.
-
-Exact durations must be chosen from freshness requirements and measured traffic, not copied blindly.
+## Policy
+- Server cache: revalidate after 60 s, never served after 5 min.
+- Browser cache: 60 s. It cannot be invalidated, so anonymous visitors see changes to lists within one minute; signed-in staff always read fresh data.
+- Polls, vote submission, sessions, accounts, feedback, notifications, health: never cached.
+- Homepage summaries use the same list responses as the archive pages.
 
 ## Implementation guidance
-- Prefer Next.js-supported cache/revalidation mechanisms compatible with the project's installed Next.js version.
-- Use stable, resource-specific cache tags.
-- Trigger invalidation only after the backend confirms a successful mutation.
-- If the backend and frontend are deployed separately, document how the frontend securely receives or performs invalidation. Do not expose a public invalidation endpoint.
-- Avoid caching responses containing cookies, authorization headers, personal information or user-specific state.
-- Do not cache failed responses as successful empty content.
-- Document behavior when invalidation fails; bounded TTL must still prevent indefinite staleness.
-- Add tests proving admin/authenticated fetches remain `no-store`.
+- Failed responses are thrown, not cached. A "not found" answer may be cached, under the same tag and lifetime.
+- If invalidation fails (backend or proxy problem, changes made by command line or restore), the lifetimes above still apply.
 
 ## Tests
 - Public GET requests use the intended cache/revalidation policy.
