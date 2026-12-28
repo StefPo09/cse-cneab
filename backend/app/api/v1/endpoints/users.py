@@ -111,7 +111,7 @@ async def update_user(
 ) -> User:
     user = await _get_user(db, user_id)
     updates = payload.model_dump(exclude_unset=True)
-    for required in ("first_name", "last_name", "role", "is_active"):
+    for required in ("username", "first_name", "last_name", "role", "is_active"):
         if required in updates and updates[required] is None:
             raise HTTPException(status_code=422, detail=f"Câmpul {required} nu poate fi gol.")
     if "member_id" in updates:
