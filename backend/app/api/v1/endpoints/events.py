@@ -1,14 +1,78 @@
+from datetime import datetime
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
 from app.core.notifications import add_staff_notifications, describe, local_time
+from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
+from app.core.timezones import romanian_now
 from app.models.event import Event
-from app.schemas.event import EventCreate, EventResponse, EventUpdate
+from app.schemas.event import EventCreate, EventResponse, EventSummary, EventUpdate
+from app.schemas.page import Page, shorten
 
 router = APIRouter()
+
+SUMMARY_LENGTH = 300
+
+
+def _summary(event: Event) -> EventSummary:
+    return EventSummary(
+        id=event.id,
+        title=event.title,
+        slug=event.slug,
+        summary=shorten(event.description, SUMMARY_LENGTH),
+        location=event.location,
+        starts_at=event.starts_at,
+        ends_at=event.ends_at,
+        cover_image_url=event.cover_image_url,
+        updated_at=event.updated_at,
+    )
+
+
+def _month_bounds(month: str) -> tuple[datetime, datetime]:
+    year, number = int(month[:4]), int(month[5:])
+    return datetime(year, number, 1), datetime(year + number // 12, number % 12 + 1, 1)
+
+
+# Declared before "/{event_id}", which would otherwise take "feed" for an ID.
+@router.get("/feed", response_model=Page[EventSummary])
+async def event_feed(
+    when: Literal["upcoming", "past"] | None = None,
+    month: str | None = Query(default=None, pattern=r"^(19|20)\d{2}-(0[1-9]|1[0-2])$"),
+    cursor: str | None = Query(default=None, max_length=MAX_CURSOR_LENGTH),
+    limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
+    db: AsyncSession = Depends(get_db),
+) -> Page[EventSummary]:
+    """Published events. The same for visitors and staff.
+
+    Event times are Romanian wall-clock times, as the admin panel sends them.
+    An event is upcoming until it ends (or starts, without an end time).
+    Upcoming events and a month are ordered soonest first, past events newest
+    first. Without `when` and `month`, every event, newest first.
+    """
+    statement = select(Event).where(Event.status == "published")
+    ends = func.coalesce(Event.ends_at, Event.starts_at)
+    if when == "upcoming":
+        statement = statement.where(ends >= romanian_now())
+    elif when == "past":
+        statement = statement.where(ends < romanian_now())
+    if month:
+        first, following = _month_bounds(month)
+        statement = statement.where(Event.starts_at >= first, Event.starts_at < following)
+    events, next_cursor = await paginate(
+        db,
+        statement,
+        Event.starts_at,
+        Event.id,
+        descending=when == "past" or (when is None and month is None),
+        cursor=cursor,
+        limit=limit,
+    )
+    return Page(items=[_summary(event) for event in events], next_cursor=next_cursor)
 
 
 @router.get("", response_model=list[EventResponse])
@@ -19,7 +83,7 @@ async def list_events(
     user: CurrentUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[Event]:
-    statement = select(Event).order_by(Event.starts_at.desc())
+    statement = select(Event).order_by(Event.starts_at.desc(), Event.id.desc())
     if status_filter:
         statement = statement.where(Event.status == status_filter)
     if user is None or user.role != "admin":

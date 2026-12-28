@@ -1,16 +1,62 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
 from app.core.notifications import add_staff_notifications, describe
+from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
+from app.core.search import MAX_QUERY_LENGTH, contains_text
 from app.models.post import Post
-from app.schemas.post import PostCreate, PostResponse, PostUpdate
+from app.schemas.page import Page, shorten
+from app.schemas.post import PostCreate, PostResponse, PostSummary, PostUpdate
 
 router = APIRouter()
+
+SUMMARY_LENGTH = 180
+
+
+def _summary(post: Post) -> PostSummary:
+    return PostSummary(
+        id=post.id,
+        title=post.title,
+        slug=post.slug,
+        post_type=post.post_type,
+        summary=post.excerpt or shorten(post.content, SUMMARY_LENGTH),
+        cover_image_url=post.cover_image_url,
+        published_at=post.published_at,
+        created_at=post.created_at,
+        updated_at=post.updated_at,
+    )
+
+
+# Declared before "/{post_id}", which would otherwise take "feed" for an ID.
+@router.get("/feed", response_model=Page[PostSummary])
+async def post_feed(
+    post_type: Literal["news", "impact"] | None = Query(default=None, alias="type"),
+    q: str = Query(default="", max_length=MAX_QUERY_LENGTH),
+    cursor: str | None = Query(default=None, max_length=MAX_CURSOR_LENGTH),
+    limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
+    db: AsyncSession = Depends(get_db),
+) -> Page[PostSummary]:
+    """Published posts, newest first. The same for visitors and staff."""
+    statement = select(Post).where(Post.status == "published")
+    if post_type:
+        statement = statement.where(Post.post_type == post_type)
+    if q.strip():
+        statement = statement.where(contains_text(q.strip(), Post.title, Post.excerpt, Post.content))
+    posts, next_cursor = await paginate(
+        db,
+        statement,
+        func.coalesce(Post.published_at, Post.created_at),
+        Post.id,
+        descending=True,
+        cursor=cursor,
+        limit=limit,
+    )
+    return Page(items=[_summary(post) for post in posts], next_cursor=next_cursor)
 
 
 @router.get("", response_model=list[PostResponse])
@@ -22,7 +68,9 @@ async def list_posts(
     user: CurrentUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[Post]:
-    statement = select(Post).order_by(Post.published_at.desc(), Post.created_at.desc())
+    statement = select(Post).order_by(
+        Post.published_at.desc(), Post.created_at.desc(), Post.id.desc()
+    )
     if status_filter:
         statement = statement.where(Post.status == status_filter)
     if post_type:

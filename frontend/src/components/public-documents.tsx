@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 
-import { getPublicDocuments, type AdminDocument } from "@/lib/api";
-import { normalizeSearchText } from "@/lib/search";
-import { useResource } from "@/lib/use-resource";
+import { getDocumentsPage, type AdminDocument } from "@/lib/api";
+import { useDebounced } from "@/lib/use-debounced";
+import { useFeed } from "@/lib/use-feed";
 import { LoadError } from "@/components/load-error";
+import { LoadMore } from "@/components/load-more";
 import { DocumentCardSkeletons } from "@/components/skeleton";
 
 function safeFileUrl(value: string) {
@@ -39,42 +40,22 @@ function previewType(document: AdminDocument): "image" | "pdf" | null {
 }
 
 export function PublicDocuments() {
-  const { data: documents, status, refresh } = useResource(getPublicDocuments);
-  const [category, setCategory] = useState("Toate");
+  const [category, setCategory] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [previewId, setPreviewId] = useState<number | null>(null);
-
-  const categories = useMemo(
-    () =>
-      documents
-        ? ["Toate", ...new Set(documents.map((document) => document.category))]
-        : ["Toate"],
-    [documents],
+  const query = useDebounced(search.trim());
+  const load = useCallback(
+    (cursor: string | null) => getDocumentsPage(query, category, cursor),
+    [query, category],
   );
-  const normalizedSearch = normalizeSearchText(search.trim());
-  const visibleDocuments =
-    documents?.filter(
-      (document) => {
-        const matchesCategory =
-          category === "Toate" || document.category === category;
-        const searchText = [
-          document.title,
-          document.description,
-          document.file_name,
-          document.category,
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return (
-          matchesCategory &&
-          normalizeSearchText(searchText).includes(normalizedSearch)
-        );
-      },
-    ) ?? [];
+  const feed = useFeed(load);
+  const { items: documents, status, refresh } = feed;
+  const categories = [null, ...(feed.first?.categories ?? [])];
+  const filtered = Boolean(query || search || category);
 
   return (
     <div>
-      {!documents ? (
+      {!documents && !filtered ? (
         status === "error" ? (
           <LoadError
             message="Documentele nu au putut fi încărcate. Încearcă din nou puțin mai târziu."
@@ -83,7 +64,7 @@ export function PublicDocuments() {
         ) : (
           <DocumentCardSkeletons label="Se încarcă documentele..." />
         )
-      ) : documents.length === 0 ? (
+      ) : documents?.length === 0 && !filtered && !feed.stale ? (
         <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-sm text-text-secondary">
           Momentan nu sunt documente publicate.
         </p>
@@ -94,6 +75,7 @@ export function PublicDocuments() {
             <input
               type="search"
               value={search}
+              maxLength={100}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Titlu, categorie sau nume de fișier"
               className="w-full border border-border-subtle bg-bg-surface px-4 py-3 font-normal outline-none transition placeholder:text-text-secondary focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15 sm:max-w-xl"
@@ -106,7 +88,7 @@ export function PublicDocuments() {
           >
             {categories.map((item) => (
               <button
-                key={item}
+                key={item ?? ""}
                 type="button"
                 aria-pressed={category === item}
                 onClick={() => setCategory(item)}
@@ -116,17 +98,26 @@ export function PublicDocuments() {
                     : "border-border-subtle bg-bg-surface text-brand-navy hover:border-brand-emerald"
                 }`}
               >
-                {item}
+                {item ?? "Toate"}
               </button>
             ))}
           </div>
-          {visibleDocuments.length === 0 ? (
-            <p className="text-sm text-text-secondary">
-              Nu am găsit documente care să corespundă căutării și categoriei.
+          {status === "error" ? (
+            <LoadError
+              message="Documentele nu au putut fi încărcate. Încearcă din nou puțin mai târziu."
+              onRetry={refresh}
+            />
+          ) : !documents ? (
+            <DocumentCardSkeletons label="Se încarcă documentele..." />
+          ) : documents.length === 0 ? (
+            <p role="status" className="text-sm text-text-secondary">
+              {feed.stale
+                ? "Se caută..."
+                : "Nu am găsit documente care să corespundă căutării și categoriei."}
             </p>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {visibleDocuments.map((document) => (
+            <div aria-busy={feed.stale} className="grid gap-4 md:grid-cols-2">
+              {documents.map((document) => (
                 <article
                   key={document.id}
                   className="brand-card brand-card-gold flex flex-col bg-bg-surface p-5"
@@ -213,6 +204,9 @@ export function PublicDocuments() {
                 </article>
               ))}
             </div>
+          )}
+          {status !== "error" && (
+            <LoadMore feed={feed} label="Încarcă mai multe documente" />
           )}
         </div>
       )}

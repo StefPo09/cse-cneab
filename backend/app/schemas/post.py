@@ -34,3 +34,17 @@ class PostResponse(PostCreate):
     id: int
     created_at: datetime
     updated_at: datetime
+
+
+class PostSummary(BaseModel):
+    """What a card needs; the full article is on its own endpoint."""
+
+    id: int
+    title: str
+    slug: str
+    post_type: PostType
+    summary: str
+    cover_image_url: str | None
+    published_at: datetime | None
+    created_at: datetime
+    updated_at: datetime

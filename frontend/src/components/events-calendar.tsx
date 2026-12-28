@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import type { Event } from "@/lib/api";
+import type { EventSummary } from "@/lib/api";
 
 const weekdays = ["Lu", "Ma", "Mi", "Jo", "Vi", "Sâ", "Du"];
 
@@ -17,10 +17,13 @@ export function EventsCalendar({
   events,
   month,
   onMonthChange,
+  loading = false,
 }: {
-  events: Event[];
+  events: EventSummary[];
   month: Date;
   onMonthChange: (month: Date) => void;
+  /** The events of this month have not arrived yet. */
+  loading?: boolean;
 }) {
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
@@ -41,7 +44,7 @@ export function EventsCalendar({
     calendarDays.push(null);
   }
 
-  const eventsByDay = new Map<string, Event[]>();
+  const eventsByDay = new Map<string, EventSummary[]>();
   for (const event of monthEvents) {
     const key = localDateKey(new Date(event.starts_at));
     eventsByDay.set(key, [...(eventsByDay.get(key) ?? []), event]);
@@ -136,7 +139,12 @@ export function EventsCalendar({
         </div>
       </div>
 
-      {monthEvents.length === 0 && (
+      {loading && (
+        <p role="status" className="mt-4 text-center text-sm text-text-secondary">
+          Se încarcă evenimentele lunii...
+        </p>
+      )}
+      {!loading && monthEvents.length === 0 && (
         <p className="mt-4 text-center text-sm text-text-secondary">
           Nu sunt evenimente care să corespundă filtrului în această lună.
         </p>

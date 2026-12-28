@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import type { Post } from "@/lib/api";
+import type { PostSummary } from "@/lib/api";
 
-function publicationDate(post: Post): string {
+function publicationDate(post: PostSummary): string {
   return new Intl.DateTimeFormat("ro-RO", {
     day: "numeric",
     month: "long",
@@ -15,11 +15,10 @@ export function PostCard({
   post,
   headingLevel = "h2",
 }: {
-  post: Post;
+  post: PostSummary;
   headingLevel?: "h2" | "h4";
 }) {
   const Heading = headingLevel;
-  const summary = post.excerpt ?? post.content.slice(0, 180);
   const href =
     post.post_type === "impact"
       ? `/rezultate/${post.slug}`
@@ -56,9 +55,9 @@ export function PostCard({
           <Heading className="mt-2 font-serif text-xl font-semibold leading-snug text-brand-navy group-hover:text-brand-emerald">
             {post.title}
           </Heading>
-          {summary && (
+          {post.summary && (
             <p className="mt-2 line-clamp-3 text-sm leading-6 text-text-secondary">
-              {summary}
+              {post.summary}
             </p>
           )}
           <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald">

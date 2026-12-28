@@ -4,8 +4,7 @@ import Link from "next/link";
 
 import {
   getLatestPosts,
-  getPublishedEvents,
-  type Event,
+  getUpcomingEvents,
 } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
@@ -18,21 +17,6 @@ function formatDate(value: string): string {
     month: "long",
     year: "numeric",
   }).format(new Date(value));
-}
-
-function getUpcoming(events: Event[]): Event[] {
-  const now = Date.now();
-  return events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() >= now;
-    })
-    .sort(
-      (first, second) =>
-        new Date(first.starts_at).getTime() -
-        new Date(second.starts_at).getTime(),
-    )
-    .slice(0, 3);
 }
 
 function FeedUnavailable({ onRetry }: { onRetry: () => void }) {
@@ -48,9 +32,7 @@ function FeedUnavailable({ onRetry }: { onRetry: () => void }) {
 export function CommunityFeed() {
   // Two requests, so news do not wait for events or the other way round.
   const posts = useResource(getLatestPosts);
-  const events = useResource(getPublishedEvents);
-
-  const upcomingEvents = events.data ? getUpcoming(events.data) : [];
+  const events = useResource(getUpcomingEvents);
 
   return (
     <div className="scroll-reveal mx-auto max-w-7xl px-6 py-16 md:py-20 lg:px-10">
@@ -116,13 +98,13 @@ export function CommunityFeed() {
             ) : (
               <CompactEventSkeletons label="Se încarcă activitățile..." />
             )
-          ) : upcomingEvents.length === 0 ? (
+          ) : events.data.length === 0 ? (
             <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
               Nu sunt activități viitoare anunțate momentan. Revenim cu vești!
             </p>
           ) : (
             <div className="motion-fade grid gap-3">
-              {upcomingEvents.map((event) => (
+              {events.data.map((event) => (
                 <article
                   key={event.id}
                   className="brand-card flex gap-4 bg-bg-surface p-5"
@@ -154,7 +136,7 @@ export function CommunityFeed() {
                       </Link>
                     </h4>
                     <p className="mt-1 line-clamp-2 text-sm leading-5 text-text-secondary">
-                      {event.description}
+                      {event.summary}
                     </p>
                     <Link
                       href={`/evenimente/${event.slug}`}

@@ -130,6 +130,31 @@ export type Event = {
   status?: string;
 };
 
+export type Page<T> = {
+  items: T[];
+  /** `null` on the last page. */
+  next_cursor: string | null;
+};
+
+export type PostSummary = Pick<
+  Post,
+  | "id"
+  | "title"
+  | "slug"
+  | "post_type"
+  | "cover_image_url"
+  | "published_at"
+  | "created_at"
+  | "updated_at"
+> & { summary: string };
+
+export type EventSummary = Pick<
+  Event,
+  "id" | "title" | "slug" | "location" | "starts_at" | "ends_at" | "cover_image_url" | "updated_at"
+> & { summary: string };
+
+export type DocumentPage = Page<AdminDocument> & { categories: string[] };
+
 export type FeedbackInput = {
   name?: string;
   email?: string;
@@ -563,12 +588,6 @@ export function voteOnPoll(
   });
 }
 
-export function getPublicDocuments(): Promise<AdminDocument[] | null> {
-  return getPublicItems<AdminDocument>(
-    "/api/v1/documents?public_only=true&limit=100",
-  );
-}
-
 export async function getHealth(): Promise<HealthResponse | null> {
   try {
     const response = await fetch("/api/v1/health", {
@@ -603,26 +622,61 @@ async function getPublicItems<T>(
   }
 }
 
-export function getLatestPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(
-    "/api/v1/posts?status=published&type=news&limit=3",
-  );
+async function getPage<P extends Page<unknown>>(
+  path: string,
+  params: Record<string, string | number | null | undefined>,
+): Promise<P | null> {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    if (value) query.set(name, String(value));
+  }
+  const page = await getPublicItem<P>(`/api/v1${path}?${query}`);
+  return page && Array.isArray(page.items) ? page : null;
 }
 
-export function getPublishedPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(
-    "/api/v1/posts?status=published&type=news&limit=100",
-  );
+export function getNewsPage(
+  search: string,
+  cursor: string | null,
+): Promise<Page<PostSummary> | null> {
+  return getPage("/posts/feed", { type: "news", q: search, cursor });
 }
 
-export function getPublishedImpactPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(
-    "/api/v1/posts?status=published&type=impact&limit=100",
-  );
+export function getImpactPage(cursor: string | null): Promise<Page<PostSummary> | null> {
+  return getPage("/posts/feed", { type: "impact", cursor });
 }
 
-export function getPublishedEvents(): Promise<Event[] | null> {
-  return getPublicItems<Event>("/api/v1/events?status=published&limit=100");
+export function getEventsPage(params: {
+  when?: "upcoming" | "past";
+  /** "2026-12" */
+  month?: string;
+  cursor?: string | null;
+  limit?: number;
+}): Promise<Page<EventSummary> | null> {
+  return getPage("/events/feed", params);
+}
+
+export function getDocumentsPage(
+  search: string,
+  category: string | null,
+  cursor: string | null,
+): Promise<DocumentPage | null> {
+  return getPage("/documents/feed", { q: search, category, cursor });
+}
+
+/** How many news and events the homepage shows. */
+const HOMEPAGE_ITEMS = 3;
+
+export async function getLatestPosts(): Promise<PostSummary[] | null> {
+  const page = await getPage<Page<PostSummary>>("/posts/feed", {
+    type: "news",
+    limit: HOMEPAGE_ITEMS,
+  });
+  return page && page.items;
+}
+
+export async function getUpcomingEvents(): Promise<EventSummary[] | null> {
+  const page = await getEventsPage({ when: "upcoming", limit: HOMEPAGE_ITEMS });
+  return page && page.items;
 }
 
 export function getActiveTeamMembers(): Promise<TeamMember[] | null> {

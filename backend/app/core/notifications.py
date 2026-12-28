@@ -1,11 +1,12 @@
 """In-app notifications for staff, each with a queued e-mail."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.timezones import to_romanian_time
 from app.models.email_delivery import EmailDelivery
 from app.models.notification import Notification
 from app.models.user import STAFF_ROLES, User
@@ -49,15 +50,8 @@ def describe(*fields: tuple[str, object]) -> str:
     return "\n".join(f"{label}: {value}" for label, value in fields if value not in (None, ""))
 
 
-def _last_sunday(year: int, month: int) -> datetime:
-    last = datetime(year, month, 31, 1, tzinfo=timezone.utc)
-    return last - timedelta(days=(last.weekday() + 1) % 7)
-
-
 def local_time(value: datetime | None) -> str | None:
-    """Romanian time, without needing a time zone database on Windows."""
+    """Romanian time, for messages."""
     if value is None:
         return None
-    value = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
-    summer = _last_sunday(value.year, 3) <= value < _last_sunday(value.year, 10)
-    return (value + timedelta(hours=3 if summer else 2)).strftime("%d.%m.%Y %H:%M")
+    return to_romanian_time(value).strftime("%d.%m.%Y %H:%M")

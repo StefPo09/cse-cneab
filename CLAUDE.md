@@ -75,7 +75,7 @@ SQLite is the only supported database; `config.py` rejects any other `DATABASE_U
 
 The browser only calls same-origin `/api/v1/*`, which `next.config.ts` rewrites to `BACKEND_URL` (set it at both build time and runtime). There are two separate data paths in the frontend:
 
-- `src/lib/api.ts`: client-side fetches with relative URLs, plus the shared TypeScript types. These types are hand-written mirrors of `backend/app/schemas/`, so change both together. Public list and item getters return `null` on failure; admin calls throw an `ApiError` carrying the API's `detail` and the status; the panel listens (`onAuthError`) to leave on 401 and re-check the session on 403.
+- `src/lib/api.ts`: client-side fetches with relative URLs, plus the shared TypeScript types. These types are hand-written mirrors of `backend/app/schemas/`, so change both together. Public list, feed and item getters return `null` on failure; admin calls throw an `ApiError` carrying the API's `detail` and the status; the panel listens (`onAuthError`) to leave on 401 and re-check the session on 403.
 - `src/lib/server/*` and `app/sitemap.ts`: server-side fetches straight to `BACKEND_URL`, used for article and event detail pages (metadata, 404s) and the sitemap.
 
 Other public pages are thin `page.tsx` files that render client components from `src/components/`. The admin panel is `admin-dashboard.tsx` (session, menu, notifications) plus one `admin-*.tsx` component per section. `cacheComponents` is enabled, so request-time data needs a Suspense boundary or `loading.tsx`.
@@ -84,6 +84,7 @@ Other public pages are thin `page.tsx` files that render client components from 
 
 ### Loading data
 
+- Public news, results, events and documents, the homepage and the sitemap read the `/feed` endpoints (`{items, next_cursor}`), never the full lists, which are for the admin panel. Feeds are public-only for everyone, send summaries instead of article and event bodies, and paginate by cursor (`app/core/pagination.py`). Archives load them with `useFeed` (`src/lib/use-feed.ts`) and `components/load-more.tsx`. Search runs on the server (`app/core/search.py`, which must normalise like `src/lib/search.ts`).
 - Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
 
@@ -109,6 +110,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 
 ### Domain conventions
 
+- Event times are Romanian wall-clock times without a zone, as the admin panel sends them; compare them with `romanian_now()` (`app/core/timezones.py`), not UTC.
 - `Post.post_type` splits one table into two sections: `news` at `/noutati` and `impact` at `/rezultate`.
 - Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.
 - Creating content awaits `add_staff_notifications()` before the commit: one notification per active staff user (with `details`), plus a row in `email_deliveries` for each with an address. A worker started in the API lifespan (`core/email_queue.py`) builds and sends the e-mails, retries after 1 min, 5 min, 30 min, 2 h and 12 h, then marks them failed and alerts admins (that alert is never e-mailed). Requests never call SMTP. Notifications made from feedback carry `feedback_id`, so deleting the message deletes them. Complaint e-mails contain the full message and contact details by decision of the owner; do not put them in subjects or logs.

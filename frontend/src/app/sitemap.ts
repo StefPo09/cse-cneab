@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import type { Event, Post, TeamMember } from "@/lib/api";
+import type { EventSummary, Page, PostSummary, TeamMember } from "@/lib/api";
 import { absoluteSiteUrl } from "@/lib/site";
 
 const backendUrl = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(
@@ -18,10 +18,29 @@ async function getPublicItems<T>(path: string): Promise<T[]> {
   return response.json() as Promise<T[]>;
 }
 
+/** Every item of a feed, a page at a time; summaries carry no article bodies. */
+async function getFeed<T>(path: string): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | null = null;
+  do {
+    const next: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
+    const response = await fetch(`${backendUrl}/api/v1${path}?limit=100${next}`, {
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      throw new Error(`Nu am putut încărca sitemap-ul (${response.status}).`);
+    }
+    const page = (await response.json()) as Page<T>;
+    items.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  return items;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, events, members] = await Promise.all([
-    getPublicItems<Post>("/posts?status=published&limit=100"),
-    getPublicItems<Event>("/events?status=published&limit=100"),
+    getFeed<PostSummary>("/posts/feed"),
+    getFeed<EventSummary>("/events/feed"),
     getPublicItems<TeamMember>("/team-members?active_only=true&limit=100"),
   ]);
 

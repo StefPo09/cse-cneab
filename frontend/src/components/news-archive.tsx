@@ -1,47 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
-import { getPublishedPosts } from "@/lib/api";
+import { getNewsPage } from "@/lib/api";
 import { PostCard } from "@/components/post-card";
-import { normalizeSearchText } from "@/lib/search";
-import { useResource } from "@/lib/use-resource";
+import { useDebounced } from "@/lib/use-debounced";
+import { useFeed } from "@/lib/use-feed";
 import { LoadError } from "@/components/load-error";
+import { LoadMore } from "@/components/load-more";
 import { PostCardSkeletons } from "@/components/skeleton";
 
 export function NewsArchive() {
-  const { data: posts, status, refresh } = useResource(getPublishedPosts);
   const [search, setSearch] = useState("");
+  const query = useDebounced(search.trim());
+  const load = useCallback((cursor: string | null) => getNewsPage(query, cursor), [query]);
+  const feed = useFeed(load);
+  const posts = feed.items;
 
-  if (!posts) {
-    return status === "error" ? (
-      <LoadError
-        message="Noutățile nu sunt disponibile momentan. Te rugăm să încerci din nou."
-        onRetry={refresh}
-      />
-    ) : (
-      <PostCardSkeletons
-        label="Se încarcă noutățile..."
-        count={3}
-        className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-      />
-    );
-  }
+  const unavailable = (
+    <LoadError
+      message="Noutățile nu sunt disponibile momentan. Te rugăm să încerci din nou."
+      onRetry={feed.refresh}
+    />
+  );
+  const skeletons = (
+    <PostCardSkeletons
+      label="Se încarcă noutățile..."
+      count={3}
+      className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+    />
+  );
 
-  if (posts.length === 0) {
+  // The search box appears with the first answer and then stays.
+  if (!posts && !query) return feed.status === "error" ? unavailable : skeletons;
+
+  if (posts?.length === 0 && !query && !search && !feed.stale) {
     return (
       <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-center text-text-secondary">
         Momentan nu sunt noutăți publicate. Revino în curând!
       </p>
     );
   }
-
-  const query = normalizeSearchText(search.trim());
-  const visiblePosts = posts.filter((post) =>
-    normalizeSearchText(
-      [post.title, post.excerpt, post.content].filter(Boolean).join(" "),
-    ).includes(query),
-  );
 
   return (
     <div className="motion-fade">
@@ -50,30 +49,35 @@ export function NewsArchive() {
         <input
           type="search"
           value={search}
+          maxLength={100}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Cuvânt din titlu sau articol"
           className="w-full border border-border-subtle bg-bg-surface px-4 py-3 font-normal outline-none transition placeholder:text-text-secondary focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15 sm:max-w-xl"
         />
       </label>
-      {visiblePosts.length === 0 ? (
+      {feed.status === "error" ? (
+        unavailable
+      ) : !posts ? (
+        skeletons
+      ) : posts.length === 0 ? (
         <p
           role="status"
           className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-center text-text-secondary"
         >
-          Nu am găsit noutăți care să corespundă căutării.
+          {feed.stale ? "Se caută..." : "Nu am găsit noutăți care să corespundă căutării."}
         </p>
       ) : (
-        <>
+        <div aria-busy={feed.stale}>
           <p className="sr-only" role="status" aria-live="polite">
-            {visiblePosts.length}{" "}
-            {visiblePosts.length === 1 ? "rezultat" : "rezultate"}
+            {posts.length} {posts.length === 1 ? "rezultat afișat" : "rezultate afișate"}
           </p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visiblePosts.map((post) => (
+            {posts.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}
           </div>
-        </>
+          <LoadMore feed={feed} label="Încarcă mai multe noutăți" />
+        </div>
       )}
     </div>
   );

@@ -37,3 +37,17 @@ class EventResponse(EventCreate):
     id: int
     created_at: datetime
     updated_at: datetime
+
+
+class EventSummary(BaseModel):
+    """What a card or the calendar needs; the full description is on the event."""
+
+    id: int
+    title: str
+    slug: str
+    summary: str
+    location: str | None
+    starts_at: datetime
+    ends_at: datetime | None
+    cover_image_url: str | None
+    updated_at: datetime

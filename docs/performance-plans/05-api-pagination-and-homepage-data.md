@@ -26,7 +26,7 @@ Reduce unnecessary API transfer and frontend processing as the number of announc
 
 ## Frontend behaviour
 - "Încarcă mai multe" button with loading, error and retry states; no duplicate concurrent requests; a failed next page keeps the results already shown.
-- Pages already loaded are kept when the visitor returns to the page.
+- As before, leaving an archive and returning starts again from its first page.
 - Search is debounced and keeps the previous results while the new ones load.
 
 ## Tests

@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { EventsCalendar } from "@/components/events-calendar";
-import { getPublishedEvents, type Event } from "@/lib/api";
+import { getEventsPage, type EventSummary } from "@/lib/api";
+import { useFeed, type Feed } from "@/lib/use-feed";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
+import { LoadMore } from "@/components/load-more";
 import { EventCardSkeletons } from "@/components/skeleton";
 
 type EventFilter = "all" | "upcoming" | "past";
@@ -20,7 +22,7 @@ function formatDate(value: string): string {
   }).format(new Date(value));
 }
 
-function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }) {
+function EventCard({ event, isPast = false }: { event: EventSummary; isPast?: boolean }) {
   const startsAt = new Date(event.starts_at);
   const endsAt = event.ends_at ? new Date(event.ends_at) : null;
 
@@ -59,7 +61,7 @@ function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }
           </Link>
         </h3>
         <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-text-secondary">
-          {event.description}
+          {event.summary}
         </p>
         {isPast && (
           <span className="mt-4 inline-block border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary">
@@ -77,74 +79,77 @@ function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }
   );
 }
 
-// "Upcoming" is judged from the moment the events arrived.
-async function loadEvents() {
-  const events = await getPublishedEvents();
-  return events && { events, now: Date.now() };
+const loadUpcoming = (cursor: string | null) => getEventsPage({ when: "upcoming", cursor });
+const loadPast = (cursor: string | null) => getEventsPage({ when: "past", cursor });
+
+/** Every event of a month: the calendar cannot show a part of one. */
+async function loadMonth(month: string) {
+  const events: EventSummary[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: Awaited<ReturnType<typeof getEventsPage>> = await getEventsPage({
+      month,
+      cursor,
+      limit: 100,
+    });
+    if (!page) return null;
+    events.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  // "Upcoming" is judged from the moment the events arrived.
+  return { events, now: Date.now() };
 }
 
-export function EventsList() {
-  const { data, status, refresh } = useResource(loadEvents);
-  const [filter, setFilter] = useState<EventFilter>("all");
-  const [view, setView] = useState<EventView>("list");
-  const [chosenMonth, setCalendarMonth] = useState<Date | null>(null);
+function isOver(event: EventSummary, now: number): boolean {
+  return new Date(event.ends_at ?? event.starts_at).getTime() < now;
+}
 
-  if (!data) {
-    return status === "error" ? (
-      <LoadError
-        message="Nu am putut încărca evenimentele acum. Te rugăm să revii puțin mai târziu."
-        onRetry={refresh}
+function MonthCalendar({
+  filter,
+  month,
+  onMonthChange,
+}: {
+  filter: EventFilter;
+  month: Date;
+  onMonthChange: (month: Date) => void;
+}) {
+  const key = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+  const load = useCallback(() => loadMonth(key), [key]);
+  const { data, status, refresh } = useResource(load);
+  const events =
+    data?.events.filter(
+      (event) => filter === "all" || isOver(event, data.now) === (filter === "past"),
+    ) ?? [];
+
+  return (
+    <div className="grid gap-4">
+      <EventsCalendar
+        events={events}
+        month={month}
+        onMonthChange={onMonthChange}
+        loading={!data}
       />
-    ) : (
-      <EventCardSkeletons label="Se încarcă evenimentele..." />
-    );
-  }
+      {status === "error" && !data && (
+        <LoadError
+          message="Nu am putut încărca evenimentele lunii. Te rugăm să încerci din nou."
+          onRetry={refresh}
+        />
+      )}
+    </div>
+  );
+}
 
-  const today = new Date(data.now);
-  const calendarMonth =
-    chosenMonth ?? new Date(today.getFullYear(), today.getMonth(), 1);
-
-  const upcoming = data.events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() >= data.now;
-    })
-    .sort(
-      (first, second) =>
-        new Date(first.starts_at).getTime() -
-        new Date(second.starts_at).getTime(),
-    );
-  const past = data.events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() < data.now;
-    })
-    .sort(
-      (first, second) =>
-        new Date(second.starts_at).getTime() -
-        new Date(first.starts_at).getTime(),
-    );
-
-  if (upcoming.length === 0 && past.length === 0) {
-    return (
-      <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-8 text-center text-text-secondary">
-        Momentan nu există evenimente publicate. Revino în curând!
-      </p>
-    );
-  }
-
-  const selectedEvents =
-    filter === "upcoming"
-      ? upcoming
-      : filter === "past"
-        ? past
-        : data.events;
-
-  const renderSection = (
-    title: string,
-    events: Event[],
-    isPast: boolean,
-  ) => (
+function EventSection({
+  title,
+  feed,
+  isPast,
+}: {
+  title: string;
+  feed: Feed<EventSummary, unknown>;
+  isPast: boolean;
+}) {
+  const events = feed.items ?? [];
+  return (
     <section aria-label={title}>
       <div className="mb-6 flex items-center gap-3">
         <span
@@ -172,8 +177,47 @@ export function EventsList() {
           ))}
         </div>
       )}
+      <LoadMore
+        feed={feed}
+        label={isPast ? "Încarcă mai multe evenimente anterioare" : "Încarcă mai multe evenimente viitoare"}
+      />
     </section>
   );
+}
+
+export function EventsList() {
+  const upcoming = useFeed(loadUpcoming);
+  const past = useFeed(loadPast);
+  const [filter, setFilter] = useState<EventFilter>("all");
+  const [view, setView] = useState<EventView>("list");
+  const [chosenMonth, setCalendarMonth] = useState<Date | null>(null);
+
+  if (!upcoming.items || !past.items) {
+    return upcoming.status === "error" || past.status === "error" ? (
+      <LoadError
+        message="Nu am putut încărca evenimentele acum. Te rugăm să revii puțin mai târziu."
+        onRetry={() => {
+          void upcoming.refresh();
+          void past.refresh();
+        }}
+      />
+    ) : (
+      <EventCardSkeletons label="Se încarcă evenimentele..." />
+    );
+  }
+
+  if (upcoming.items.length === 0 && past.items.length === 0) {
+    return (
+      <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-8 text-center text-text-secondary">
+        Momentan nu există evenimente publicate. Revino în curând!
+      </p>
+    );
+  }
+
+  // Read only once the events are here, so never while prerendering.
+  const today = new Date();
+  const calendarMonth =
+    chosenMonth ?? new Date(today.getFullYear(), today.getMonth(), 1);
 
   return (
     <div className="motion-fade space-y-8">
@@ -234,22 +278,20 @@ export function EventsList() {
       </div>
 
       {view === "calendar" ? (
-        <EventsCalendar
-            events={selectedEvents}
-            month={calendarMonth}
-            onMonthChange={setCalendarMonth}
-          />
-      ) : filter === "all" ? (
-        <div className="space-y-14">
-          {renderSection("Evenimente viitoare", upcoming, false)}
-          {past.length > 0 && renderSection("Evenimente anterioare", past, true)}
-        </div>
+        <MonthCalendar
+          filter={filter}
+          month={calendarMonth}
+          onMonthChange={setCalendarMonth}
+        />
       ) : (
-        renderSection(
-          filter === "upcoming" ? "Evenimente viitoare" : "Evenimente anterioare",
-          selectedEvents,
-          filter === "past",
-        )
+        <div className="space-y-14">
+          {filter !== "past" && (
+            <EventSection title="Evenimente viitoare" feed={upcoming} isPast={false} />
+          )}
+          {(filter === "past" || (filter === "all" && past.items.length > 0)) && (
+            <EventSection title="Evenimente anterioare" feed={past} isPast />
+          )}
+        </div>
       )}
     </div>
   );

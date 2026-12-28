@@ -1,13 +1,15 @@
 "use client";
 
 import { PostCard } from "@/components/post-card";
-import { getPublishedImpactPosts } from "@/lib/api";
-import { useResource } from "@/lib/use-resource";
+import { getImpactPage } from "@/lib/api";
+import { useFeed } from "@/lib/use-feed";
 import { LoadError } from "@/components/load-error";
+import { LoadMore } from "@/components/load-more";
 import { PostCardSkeletons } from "@/components/skeleton";
 
 export function ResultsArchive() {
-  const { data: posts, status, refresh } = useResource(getPublishedImpactPosts);
+  const feed = useFeed(getImpactPage);
+  const { items: posts, status, refresh } = feed;
 
   if (!posts) {
     return status === "error" ? (
@@ -33,10 +35,13 @@ export function ResultsArchive() {
   }
 
   return (
-    <div className="motion-fade grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {posts.map((post) => (
-        <PostCard key={post.id} post={post} />
-      ))}
+    <div className="motion-fade">
+      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {posts.map((post) => (
+          <PostCard key={post.id} post={post} />
+        ))}
+      </div>
+      <LoadMore feed={feed} label="Încarcă mai multe rezultate" />
     </div>
   );
 }
