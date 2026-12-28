@@ -50,3 +50,6 @@ class FeedbackResponse(BaseModel):
     message: str
     status: str
     created_at: datetime
+    closed_at: datetime | None
+    # When the app will delete the message; null while it is open.
+    delete_after: datetime | None
