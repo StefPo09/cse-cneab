@@ -57,7 +57,7 @@ npm run lint
 npm run build
 npm run start                   # production, 0.0.0.0:3005; a firewall must admit only the proxy
 npx playwright install chromium
-npm run test:e2e                # serves the existing build on :3010, so run `npm run build` first
+npm run test:e2e                # serves the existing build on :3010 (or E2E_PORT), so run `npm run build` first
 npx playwright test -g "mobile menu"
 ```
 
