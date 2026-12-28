@@ -46,7 +46,7 @@ Add a dedicated credential model/table and Alembic migration. Store only the inf
 
 Never store a passkey private key, biometric data, device PIN or authenticator secret. Do not log credential IDs, public-key blobs, challenges or full authentication payloads unnecessarily. Use opaque, stable, non-guessable WebAuthn user handles rather than exposing sequential database IDs.
 
-Support more than one passkey per account so a staff member can register a phone and a computer/security key. Enforce uniqueness and ownership at the database layer where possible.
+Support more than one passkey per account so a staff member can register a phone, computer and external hardware security key. Support standards-compliant FIDO2 security keys, including USB-C and NFC transports where supported by the browser and authenticator. Treat a hardware security key as a WebAuthn authenticator, not as a separate custom authentication protocol. Enforce uniqueness and ownership at the database layer where possible.
 
 ## 4. Registration and management flow
 
@@ -63,12 +63,13 @@ Implement the standard WebAuthn registration ceremony:
 
 Provide account settings for:
 
-- Adding a passkey with a descriptive device label.
-- Listing registered passkeys with created and last-used dates.
-- Renaming a label and removing a passkey.
+- Adding multiple passkeys, including platform passkeys and external FIDO2 hardware security keys where supported, with a descriptive device label.
+- Listing registered passkeys with created and last-used dates, supported transport/authenticator information where reliably available, and backup eligibility/state where exposed by WebAuthn.
+- Renaming a label and removing an individual passkey.
 - Seeing which passkey was last used, where the library provides reliable data.
 - Removing a passkey only after recent re-authentication.
 - Preventing accidental lockout: do not allow removal of the final usable sign-in method unless the user has first established another valid method or completed a secure recovery process.
+- Showing a confirmation and notifying the account owner after a passkey is added or removed.
 
 Show clear guidance that synced passkeys may be available on multiple devices depending on the user's passkey provider; do not claim a credential is tied to one physical device unless that is verified.
 
@@ -110,7 +111,10 @@ If a passkey assertion is cancelled, unsupported or fails, explain that the user
 - Ensure disabled/deactivated accounts cannot authenticate with passkeys.
 - Password reset, account deactivation, role changes, session revocation and administrator account recovery must have deliberate passkey behavior. A password reset should not silently delete a user's passkeys unless the security policy explicitly requires it.
 - Provide an administrator recovery procedure for a staff member who loses every passkey and cannot use the password fallback. Recovery must verify identity through the existing authorized administrative process, be audited and revoke sessions where appropriate. Do not add a hidden bypass or a public endpoint that resets credentials.
-- Consider notification to the account owner when a new passkey is enrolled or an existing passkey is removed.
+- Send security notifications to the account owner's verified/configured contact address when a passkey is registered, removed, or when all passkeys are removed. Include the event, timestamp and a safe route to review account security; never include credential secrets or authentication payloads. Avoid sending duplicate notifications for a single event.
+- Record passkey registration, removal, successful authentication and relevant failures in a centralized security audit log. Store only the minimum useful metadata (user, event type, timestamp, outcome, and privacy-conscious device/browser context); never log challenges, assertion payloads, private material or unnecessary credential data. Restrict audit-log access and define retention.
+- Provide active-session management through the shared account security area: list the user's active sessions with creation/last-activity time and privacy-conscious device/browser information, allow revoking one session, and allow revoking all other sessions. Reuse the existing server-side revocable-session mechanism; do not expose session tokens or raw identifiers.
+- Require fresh authentication before removing a passkey, changing security settings or revoking all sessions. Apply the same recent-authentication policy across passkey and 2FA settings.
 - Keep the existing browser-profile ban behavior consistent. Do not weaken the five-failure protection or accidentally let passkey attempts reset unrelated password counters.
 
 ## 8. Testing requirements
@@ -124,13 +128,30 @@ Add backend tests for:
 - Inactive account, deleted/revoked credential and invalid signature-counter behavior.
 - Multiple credentials per user and duplicate credential-ID rejection.
 - Registration/removal requiring authenticated recent re-authentication.
+- Hardware security key registration and authentication where supported, including supported USB-C/NFC transport cases.
+- Notifications and audit events for passkey registration, removal and use, without leaking sensitive payloads.
+- Active-session listing, single-session revocation and revoke-all behavior using the existing session model.
+- Preventing removal of the final usable sign-in method.
 - Password login remaining available.
 - Existing browser bans, throttling, role authorization and server-side session revocation still applying.
 - Password reset, account deactivation and account recovery interactions.
 
 Add frontend tests for supported/unsupported browsers, cancellation, errors, successful redirect, accessible controls and password fallback. Use deterministic WebAuthn test fixtures or a library-supported test verifier; do not depend on physical hardware in CI. Add at least one end-to-end flow using a virtual authenticator if the existing browser test stack supports it.
 
-## 9. Documentation and acceptance criteria
+## 9. Shared account security experience
+
+Coordinate with the separate 2FA plan so both features use one coherent account-security area and shared backend infrastructure rather than implementing competing versions.
+
+- Provide a **Security** overview showing registered passkeys, enabled 2FA methods, remaining recovery-code count and active-session count. Present factual statuses, not a simplistic numeric security score; do not imply that merely enabling more methods always makes an account safer.
+- Provide a passkey management view with individual labels, registration/last-used dates and safe removal controls.
+- Provide a security activity history covering successful and failed sign-ins, authentication method, passkey registration/removal, 2FA changes, recovery-code use, administrator recovery actions and session revocation. Show date/time and privacy-conscious browser/device context where available.
+- Provide active-session management: inspect the user's own sessions, revoke one session, or revoke all other sessions. Never expose session cookies, tokens or raw session identifiers.
+- Use one shared audit-event schema/service and notification mechanism across passkey and 2FA features. Keep event access restricted, define retention, and avoid logging secrets or full authentication payloads.
+- Notify users about security-sensitive changes, with clear guidance to contact an administrator if they did not initiate the change.
+- Require recent re-authentication for sensitive changes, including adding/removing passkeys, changing 2FA methods and revoking all sessions.
+- Keep all controls accessible, keyboard navigable and consistent with the existing Romanian UI and design system.
+
+## 10. Documentation and acceptance criteria
 
 Update the relevant admin/user documentation and deployment example with the required WebAuthn configuration, enrollment steps, supported-browser caveats and recovery procedure. Never include production secrets.
 
@@ -141,7 +162,10 @@ The feature is complete only when:
 - Existing username/password and forgotten-password flows continue to work.
 - WebAuthn verification is performed server-side using a maintained library.
 - Existing session, browser-ban, rate-limit and role protections remain effective.
-- Users can inspect and remove their own passkeys safely.
+- Users can inspect, label, register and remove their own passkeys safely, including compatible external FIDO2 security keys.
+- Security-sensitive passkey events are audited and users are notified.
+- Users can inspect and revoke their own active sessions.
+- The shared security overview and activity history integrate with the 2FA plan without duplicate infrastructure.
 - Recovery and account deactivation behavior is documented and tested.
 - All relevant backend, frontend, migration, lint, build and CI tests pass.
 
