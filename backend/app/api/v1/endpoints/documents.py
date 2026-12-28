@@ -6,11 +6,13 @@ from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
 from app.core.notifications import add_staff_notifications, describe
 from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
-from app.core.search import MAX_QUERY_LENGTH, contains_text
+from app.core.search_text import contains_text
 from app.models.document import Document
 from app.schemas.document import DocumentCreate, DocumentPage, DocumentResponse, DocumentUpdate
 
 router = APIRouter()
+
+MAX_QUERY_LENGTH = 100
 
 
 # Declared before "/{document_id}", which would otherwise take "feed" for an ID.

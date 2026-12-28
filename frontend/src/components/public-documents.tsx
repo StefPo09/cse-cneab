@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { getDocumentsPage, type AdminDocument } from "@/lib/api";
 import { useDebounced } from "@/lib/use-debounced";
@@ -52,6 +52,22 @@ export function PublicDocuments() {
   const { items: documents, status, refresh } = feed;
   const categories = [null, ...(feed.first?.categories ?? [])];
   const filtered = Boolean(query || search || category);
+  const { hasMore, loadingMore, moreFailed, loadMore } = feed;
+  const linkedCardShown = useRef(false);
+
+  // Search results link to one card, which may be on a later page.
+  useEffect(() => {
+    if (linkedCardShown.current || !documents || filtered) return;
+    if (!window.location.hash.startsWith("#document-")) return;
+    const card = document.getElementById(window.location.hash.slice(1));
+    if (card) {
+      linkedCardShown.current = true;
+      card.scrollIntoView({ block: "center" });
+      card.focus({ preventScroll: true });
+    } else if (hasMore && !loadingMore && !moreFailed) {
+      void loadMore();
+    }
+  }, [documents, filtered, hasMore, loadingMore, moreFailed, loadMore]);
 
   return (
     <div>
@@ -120,6 +136,8 @@ export function PublicDocuments() {
               {documents.map((document) => (
                 <article
                   key={document.id}
+                  id={`document-${document.id}`}
+                  tabIndex={-1}
                   className="brand-card brand-card-gold flex flex-col bg-bg-surface p-5"
                 >
                   <p className="w-fit rounded-full bg-brand-gold-soft px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-brand-navy">

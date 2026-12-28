@@ -84,9 +84,13 @@ Other public pages are thin `page.tsx` files that render client components from 
 
 ### Loading data
 
-- Public news, results, events and documents, the homepage and the sitemap read the `/feed` endpoints (`{items, next_cursor}`), never the full lists, which are for the admin panel. Feeds are public-only for everyone, send summaries instead of article and event bodies, and paginate by cursor (`app/core/pagination.py`). Archives load them with `useFeed` (`src/lib/use-feed.ts`) and `components/load-more.tsx`. Search runs on the server (`app/core/search.py`, which must normalise like `src/lib/search.ts`).
+- Public news, results, events and documents, the homepage and the sitemap read the `/feed` endpoints (`{items, next_cursor}`), never the full lists, which are for the admin panel. Feeds are public-only for everyone, send summaries instead of article and event bodies, and paginate by cursor (`app/core/pagination.py`). Archives load them with `useFeed` (`src/lib/use-feed.ts`) and `components/load-more.tsx`. Search runs on the server (`app/core/search_text.py`, which must normalise like `src/lib/search.ts`).
 - Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
+
+### Public search
+
+`/cautare?q=` calls `GET /api/v1/search` (`endpoints/search.py`), which returns only what an anonymous visitor may read, whoever asks. A new public content type is added there as one more source, with its visibility rule, and to `SearchType` on both sides. Matching and ranking are the SQL function `search_rank` (`core/search_text.py`, registered in `core/db.py`), which ignores diacritics like `normalizeSearchText` and reads at most the 500 newest public rows of a source; there is no FTS index. Queries are not stored, and `main.py` drops them from the access log. Each public page header has a `SearchLink`.
 
 ### Accounts and permissions
 

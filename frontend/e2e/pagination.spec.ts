@@ -175,6 +175,20 @@ test("pagination: documents are filtered and searched by the server", async ({ p
   expect([last.get("q"), last.get("category"), last.get("cursor")]).toEqual(["ședințe", "Rapoarte", null]);
 });
 
+test("pagination: a link to a later document loads pages until it is shown", async ({ page }) => {
+  const requested = await stubFeeds(page, (url) =>
+    url.searchParams.get("cursor")
+      ? { body: feedPage([sharedDocument(9, "Document vechi", "Rapoarte")], "pagina-3") }
+      : { body: feedPage([sharedDocument(1, "Regulament", "Regulamente")], "pagina-2") },
+  );
+  await page.goto("/documente#document-9");
+
+  await expect(page.locator("#document-9")).toBeFocused();
+  await expect(page.locator("#document-9")).toBeInViewport();
+  // Nothing is loaded beyond the linked document.
+  expect(requested.map((url) => url.searchParams.get("cursor"))).toEqual([null, "pagina-2"]);
+});
+
 test("pagination: upcoming and past events load separately", async ({ page }) => {
   const requested = await stubFeeds(page, (url) => {
     const when = url.searchParams.get("when");

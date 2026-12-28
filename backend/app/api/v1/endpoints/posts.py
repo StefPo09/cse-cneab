@@ -8,12 +8,14 @@ from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
 from app.core.notifications import add_staff_notifications, describe
 from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
-from app.core.search import MAX_QUERY_LENGTH, contains_text
+from app.core.search_text import contains_text
 from app.models.post import Post
 from app.schemas.page import Page, shorten
 from app.schemas.post import PostCreate, PostResponse, PostSummary, PostUpdate
 
 router = APIRouter()
+
+MAX_QUERY_LENGTH = 100
 
 SUMMARY_LENGTH = 180
 

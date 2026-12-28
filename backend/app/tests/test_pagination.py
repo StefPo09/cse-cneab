@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.core.config import settings
-from app.core.search import normalize_search_text
+from app.core.search_text import fold
 from app.core.timezones import romanian_now, to_romanian_time
 from app.main import app
 from app.schemas.page import shorten
@@ -283,8 +283,7 @@ def test_romanian_time_follows_summer_time() -> None:
 
 
 def test_search_normalization_matches_the_frontend() -> None:
-    assert normalize_search_text("ĂÂÎȘȚ ăâîșț ŞŢ") == "aaist aaist st"
-    assert normalize_search_text(None) == ""
+    assert fold("ĂÂÎȘȚ ăâîșț ŞŢ") == "aaist aaist st"
 
 
 def test_existing_lists_keep_their_shape_and_break_ties_by_id() -> None:
