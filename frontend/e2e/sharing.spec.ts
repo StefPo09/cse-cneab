@@ -10,6 +10,8 @@ const json = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
+const transparentGif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
+
 const pages = [
   { path: "/noutati/noutate-de-distribuit", title: "Noutate de distribuit & aflată" },
   { path: "/rezultate/rezultat-de-distribuit", title: "Rezultat de distribuit" },
@@ -26,7 +28,10 @@ async function siteOrigin(request: APIRequestContext) {
 
 async function stubBrowser(page: Page) {
   await page.route("**/api/v1/**", (route) => route.fulfill(json([])));
-  await page.route("**/_next/image**", (route) => route.abort());
+  // A broken image would show its alt text and change the layout being measured.
+  await page.route("**/_next/image**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/gif", body: transparentGif }),
+  );
   await page.route("https://cneab.ro/**", (route) => route.abort());
 }
 
