@@ -6,10 +6,11 @@ import json
 import secrets
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import Depends, HTTPException, Request, status
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -21,6 +22,8 @@ from app.models.user import User
 SESSION_COOKIE = "cse_admin_session"
 BROWSER_COOKIE = "cse_browser_id"
 BROWSER_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+# How precise "last activity" is; a finer one would write on every request.
+LAST_SEEN_STEP = timedelta(minutes=5)
 
 
 def issue_browser_id() -> str:
@@ -141,6 +144,17 @@ async def get_authenticated_user(
         member = await db.get(TeamMember, user.member_id)
         if member is None or not member.is_active:
             raise HTTPException(status_code=401, detail="Contul BEx nu mai este activ.")
+    now = datetime.now(timezone.utc)
+    last_seen = session.last_seen_at
+    if last_seen is not None and last_seen.tzinfo is None:
+        last_seen = last_seen.replace(tzinfo=timezone.utc)
+    if last_seen is None or now - last_seen >= LAST_SEEN_STEP:
+        await db.execute(
+            update(AuthSession)
+            .where(AuthSession.session_id == session.session_id)
+            .values(last_seen_at=now)
+        )
+        await db.commit()
     return CurrentUser(
         id=user.id,
         username=user.username,
