@@ -33,6 +33,7 @@ export async function generateMetadata({
       title,
       description,
       publishedTime: post.published_at ?? post.created_at,
+      ...(post.content_updated_at ? { modifiedTime: post.content_updated_at } : {}),
       ...(post.cover_image_url ? { images: [post.cover_image_url] } : {}),
     },
   };

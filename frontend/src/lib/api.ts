@@ -115,6 +115,21 @@ export type Post = {
   content: string;
   status: "draft" | "published" | "archived";
   updated_at: string;
+  category: "general" | "important" | "opportunity" | "event_update";
+  tags: (
+    | "burse"
+    | "concursuri"
+    | "examene"
+    | "program"
+    | "voluntariat"
+    | "proiecte"
+    | "sport"
+    | "cultura"
+  )[];
+  is_pinned: boolean;
+  expires_at: string | null;
+  is_expired: boolean;
+  content_updated_at: string | null;
 };
 
 export type Event = {
@@ -170,6 +185,10 @@ export type PostInput = {
   status: "draft" | "published" | "archived";
   cover_image_url?: string | null;
   published_at?: string | null;
+  category: Post["category"];
+  tags: Post["tags"];
+  is_pinned: boolean;
+  expires_at: string | null;
 };
 
 export type EventInput = {
@@ -605,7 +624,7 @@ async function getPublicItems<T>(
 
 export function getLatestPosts(): Promise<Post[] | null> {
   return getPublicItems<Post>(
-    "/api/v1/posts?status=published&type=news&limit=3",
+    "/api/v1/posts?status=published&type=news&active=true&limit=3",
   );
 }
 

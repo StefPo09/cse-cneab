@@ -2,14 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { Post } from "@/lib/api";
-
-function publicationDate(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
-}
+import { formatPostDate, updatedDate } from "@/lib/posts";
+import { PostLabels, PostTags } from "@/components/post-labels";
 
 export function PostArticle({
   post,
@@ -17,24 +11,30 @@ export function PostArticle({
   backLabel,
   sectionLabel,
   footerLabel,
+  preview = false,
 }: {
   post: Post;
   backHref: string;
   backLabel: string;
   sectionLabel: string;
   footerLabel: string;
+  /** Inside the admin editor: only the article, without navigation. */
+  preview?: boolean;
 }) {
   const publishedAt = post.published_at ?? post.created_at;
+  const updated = updatedDate(post);
 
   return (
     <>
       <article className="mx-auto max-w-4xl px-5 py-10 md:py-16">
-        <Link
-          href={backHref}
-          className="text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
-        >
-          ← {backLabel}
-        </Link>
+        {!preview && (
+          <Link
+            href={backHref}
+            className="text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
+          >
+            ← {backLabel}
+          </Link>
+        )}
         <header className="mt-8 border-b border-border-subtle pb-7">
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
             {sectionLabel} · CȘE CNEAB
@@ -42,12 +42,17 @@ export function PostArticle({
           <h1 className="mt-3 font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl md:text-5xl">
             {post.title}
           </h1>
-          <time
-            dateTime={publishedAt}
-            className="mt-5 block text-sm text-text-secondary"
-          >
-            Publicat la {publicationDate(publishedAt)}
-          </time>
+          <PostLabels post={post} className="mt-4" />
+          <p className="mt-5 text-sm text-text-secondary">
+            <time dateTime={publishedAt}>Publicat la {formatPostDate(publishedAt)}</time>
+            {updated && (
+              <>
+                {" "}
+                · <time dateTime={updated}>Actualizat la {formatPostDate(updated)}</time>
+              </>
+            )}
+          </p>
+          <PostTags post={post} className="mt-3" />
           {post.excerpt && (
             <p className="mt-5 max-w-3xl text-lg leading-8 text-text-secondary">
               {post.excerpt}
@@ -70,21 +75,25 @@ export function PostArticle({
         <div className="mt-8 whitespace-pre-line text-[15px] leading-8 text-text-primary">
           {post.content}
         </div>
-        <Link
-          href={backHref}
-          className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
-        >
-          ← {backLabel}
-        </Link>
-      </article>
-      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · {footerLabel}</p>
-          <Link className="text-white/75 transition hover:text-white" href="/">
-            Pagina principală
+        {!preview && (
+          <Link
+            href={backHref}
+            className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
+          >
+            ← {backLabel}
           </Link>
-        </div>
-      </footer>
+        )}
+      </article>
+      {!preview && (
+        <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-semibold">CȘE CNEAB · {footerLabel}</p>
+            <Link className="text-white/75 transition hover:text-white" href="/">
+              Pagina principală
+            </Link>
+          </div>
+        </footer>
+      )}
     </>
   );
 }
