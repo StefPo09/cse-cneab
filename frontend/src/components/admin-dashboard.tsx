@@ -96,7 +96,7 @@ function subscribeToHash(onChange: () => void) {
 const readHash = () => window.location.hash.slice(1);
 const noHash = () => "";
 
-export function AdminDashboard() {
+export function AdminDashboard({ siteUrl }: { siteUrl: string }) {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState("");
@@ -221,15 +221,23 @@ export function AdminDashboard() {
   }
 
   return (
-    <StaffPanel key={user.username} user={user} error={error} onLogout={handleLogout} />
+    <StaffPanel
+      key={user.username}
+      siteUrl={siteUrl}
+      user={user}
+      error={error}
+      onLogout={handleLogout}
+    />
   );
 }
 
 function StaffPanel({
+  siteUrl,
   user,
   error,
   onLogout: handleLogout,
 }: {
+  siteUrl: string;
   user: User;
   error: string;
   onLogout: () => void;
@@ -271,7 +279,7 @@ function StaffPanel({
       id: "evenimente",
       label: "Evenimente",
       preload: loaders.events,
-      render: () => <AdminEvents isAdmin={isAdmin} />,
+      render: () => <AdminEvents isAdmin={isAdmin} siteUrl={siteUrl} />,
     });
   }
   const memberId = user.member_id;

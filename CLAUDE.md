@@ -61,7 +61,7 @@ npm run test:e2e                # serves the existing build on :3010, so run `np
 npx playwright test -g "mobile menu"
 ```
 
-`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
+`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. Server-side fetches of detail pages go to `frontend/e2e/stub-backend.mjs` on :3011 instead. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
 
 ## When a check fails
 
@@ -82,10 +82,18 @@ Other public pages are thin `page.tsx` files that render client components from 
 
 `frontend/AGENTS.md` applies: this Next.js version differs from older ones, so read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code.
 
+### Sharing and link previews
+
+Detail pages build their Open Graph tags with `lib/share-metadata.ts` (HTTPS cover, otherwise the official logo) and pass the canonical address to `ShareActions`. `SITE_URL` exists only on the server, so client components receive public addresses as props. Event QR codes are generated in the browser (`lib/qr-card.ts`) and hold only that address.
+
 ### Loading data
 
 - Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
+
+### Public search
+
+`/cautare?q=` calls `GET /api/v1/search` (`endpoints/search.py`), which returns only what an anonymous visitor may read, whoever asks. A new public content type is added there as one more source, with its visibility rule, and to `SearchType` on both sides. Matching and ranking are the SQL function `search_rank` (`core/search_text.py`, registered in `core/db.py`), which ignores diacritics like `normalizeSearchText` and reads at most the 500 newest public rows of a source; there is no FTS index. Queries are not stored, and `main.py` drops them from the access log. Each public page header has a `SearchLink`.
 
 ### Accounts and permissions
 

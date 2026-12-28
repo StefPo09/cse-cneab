@@ -10,6 +10,7 @@ from app.api.v1.endpoints.feedback import router as feedback_router
 from app.api.v1.endpoints.notifications import router as notifications_router
 from app.api.v1.endpoints.polls import router as polls_router
 from app.api.v1.endpoints.posts import router as posts_router
+from app.api.v1.endpoints.search import router as search_router
 from app.api.v1.endpoints.team_members import router as team_members_router
 from app.api.v1.endpoints.team_presentation import router as team_presentation_router
 from app.api.v1.endpoints.users import bans_router, users_router
@@ -29,3 +30,4 @@ api_router.include_router(documents_router, prefix="/documents", tags=["document
 api_router.include_router(faq_router, prefix="/faq", tags=["faq"])
 api_router.include_router(feedback_router, prefix="/feedback", tags=["feedback"])
 api_router.include_router(polls_router, prefix="/polls", tags=["polls"])
+api_router.include_router(search_router, prefix="/search", tags=["search"])

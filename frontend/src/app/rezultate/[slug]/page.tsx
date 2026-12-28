@@ -4,14 +4,12 @@ import { notFound } from "next/navigation";
 import { NewsHeader } from "@/components/news-header";
 import { PostArticle } from "@/components/post-article";
 import { getPublishedPostBySlug } from "@/lib/server/posts";
+import { shareMetadata } from "@/lib/share-metadata";
+import { absoluteSiteUrl } from "@/lib/site";
 
 type ImpactArticlePageProps = {
   params: Promise<{ slug: string }>;
 };
-
-function articleDescription(content: string, excerpt: string | null): string {
-  return (excerpt ?? content).replace(/\s+/g, " ").trim().slice(0, 180);
-}
 
 export async function generateMetadata({
   params,
@@ -22,26 +20,14 @@ export async function generateMetadata({
     return { title: "Rezultat indisponibil | Consiliul Elevilor CNEAB" };
   }
 
-  const description = articleDescription(post.content, post.excerpt);
-  const title = `${post.title} | Rezultate Consiliul Elevilor CNEAB`;
-  return {
-    title,
-    description,
-    alternates: { canonical: `/rezultate/${slug}` },
-    openGraph: {
-      type: "article",
-      title,
-      description,
-      publishedTime: post.published_at ?? post.created_at,
-      ...(post.cover_image_url
-        ? {
-            images: [
-              { url: post.cover_image_url, alt: post.cover_image_alt || post.title },
-            ],
-          }
-        : {}),
-    },
-  };
+  return shareMetadata({
+    title: `${post.title} | Rezultate Consiliul Elevilor CNEAB`,
+    content: post.excerpt ?? post.content,
+    path: `/rezultate/${slug}`,
+    cover: post.cover_image_url,
+    coverAlt: post.cover_image_alt || post.title,
+    publishedTime: post.published_at ?? post.created_at,
+  });
 }
 
 export default async function ImpactArticlePage({
@@ -58,6 +44,7 @@ export default async function ImpactArticlePage({
       <NewsHeader backToHome />
       <PostArticle
         post={post}
+        shareUrl={absoluteSiteUrl(`/rezultate/${slug}`)}
         backHref="/rezultate"
         backLabel="Înapoi la rezultate"
         sectionLabel="Rezultate"
