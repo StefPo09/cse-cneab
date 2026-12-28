@@ -129,6 +129,7 @@ test("search: every public header leads to the search page", async ({ page }) =>
     "/rezultate",
     "/evenimente",
     "/echipa",
+    "/echipa/1",
     "/sondaje",
     "/documente",
     "/cautare",
