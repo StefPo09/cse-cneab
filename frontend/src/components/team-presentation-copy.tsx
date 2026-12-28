@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { getTeamPresentation } from "@/lib/api";
+import { getPublicTeamPresentation } from "@/lib/api";
 
 const defaultPresentation = {
   title: "Reprezentare, coordonare și inițiativă.",
@@ -16,13 +16,11 @@ export function TeamPresentationCopy() {
 
   useEffect(() => {
     let active = true;
-    getTeamPresentation()
-      .then((nextPresentation) => {
-        if (active) setPresentation(nextPresentation);
-      })
-      .catch(() => {
-        if (active) setUnavailable(true);
-      });
+    void getPublicTeamPresentation().then((nextPresentation) => {
+      if (!active) return;
+      if (nextPresentation) setPresentation(nextPresentation);
+      else setUnavailable(true);
+    });
     return () => {
       active = false;
     };

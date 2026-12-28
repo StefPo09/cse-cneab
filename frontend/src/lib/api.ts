@@ -1,3 +1,5 @@
+import type { CacheTag } from "@/lib/cache-tags";
+
 export const ROLE_LABELS = {
   admin: "Administrator",
   president: "Președinte",
@@ -242,6 +244,24 @@ async function adminRequest<T>(
   return response.json() as Promise<T>;
 }
 
+/**
+ * Runs a change to public content and, only once the API has confirmed it,
+ * drops the server's cached copies. If that step fails the change still stands
+ * and the cache expires on its own.
+ */
+async function publicChange<T>(tag: CacheTag, change: Promise<T>): Promise<T> {
+  const result = await change;
+  try {
+    await fetch("/revalidare", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tag }),
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {}
+  return result;
+}
+
 export function adminLogin(username: string, password: string): Promise<User> {
   return adminRequest<User>("/auth/login", {
     method: "POST",
@@ -383,10 +403,13 @@ export function deleteFeedback(id: number): Promise<void> {
 }
 
 export function createEvent(event: EventInput): Promise<Event> {
-  return adminRequest<Event>("/events", {
-    method: "POST",
-    body: JSON.stringify(event),
-  });
+  return publicChange(
+    "events",
+    adminRequest<Event>("/events", {
+      method: "POST",
+      body: JSON.stringify(event),
+    }),
+  );
 }
 
 export function getAdminEvents(): Promise<Event[]> {
@@ -397,14 +420,20 @@ export function updateAdminEvent(
   id: number,
   event: Partial<EventInput>,
 ): Promise<Event> {
-  return adminRequest<Event>(`/events/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify(event),
-  });
+  return publicChange(
+    "events",
+    adminRequest<Event>(`/events/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(event),
+    }),
+  );
 }
 
 export function deleteAdminEvent(id: number): Promise<void> {
-  return adminRequest<void>(`/events/${id}`, { method: "DELETE" });
+  return publicChange(
+    "events",
+    adminRequest<void>(`/events/${id}`, { method: "DELETE" }),
+  );
 }
 
 export function getTeamPresentation(): Promise<TeamPresentation> {
@@ -443,17 +472,23 @@ export function updateTeamMember(
     >
   >,
 ): Promise<TeamMember> {
-  return adminRequest<TeamMember>(`/team-members/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify(updates),
-  });
+  return publicChange(
+    "team-members",
+    adminRequest<TeamMember>(`/team-members/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(updates),
+    }),
+  );
 }
 
 export function createPost(post: PostInput): Promise<Post> {
-  return adminRequest<Post>("/posts", {
-    method: "POST",
-    body: JSON.stringify(post),
-  });
+  return publicChange(
+    "posts",
+    adminRequest<Post>("/posts", {
+      method: "POST",
+      body: JSON.stringify(post),
+    }),
+  );
 }
 
 export function getAdminPosts(): Promise<Post[]> {
@@ -461,17 +496,23 @@ export function getAdminPosts(): Promise<Post[]> {
 }
 
 export function deleteAdminPost(id: number): Promise<void> {
-  return adminRequest<void>(`/posts/${id}`, { method: "DELETE" });
+  return publicChange(
+    "posts",
+    adminRequest<void>(`/posts/${id}`, { method: "DELETE" }),
+  );
 }
 
 export function updateAdminPost(
   id: number,
   post: Partial<PostInput>,
 ): Promise<Post> {
-  return adminRequest<Post>(`/posts/${id}`, {
-    method: "PATCH",
-    body: JSON.stringify(post),
-  });
+  return publicChange(
+    "posts",
+    adminRequest<Post>(`/posts/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(post),
+    }),
+  );
 }
 
 export function createDocument(document: DocumentInput): Promise<AdminDocument> {
@@ -538,7 +579,8 @@ export function deleteAdminPoll(id: number): Promise<void> {
 }
 
 export function getOpenPolls(): Promise<AdminPoll[] | null> {
-  return getPublicItems<AdminPoll>("/api/v1/polls?limit=100");
+  // Vote state belongs to one visitor and must always be fresh.
+  return getPublicItems<AdminPoll>("/api/v1/polls?limit=100", { cache: "no-store" });
 }
 
 export function voteOnPoll(
@@ -585,15 +627,14 @@ export async function getHealth(): Promise<HealthResponse | null> {
   }
 }
 
+// Public reads follow the API's Cache-Control: a visitor's browser may keep them
+// for a minute, signed-in staff always get a fresh answer.
 async function getPublicItems<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T[] | null> {
   try {
-    const response = await fetch(path, {
-      cache: "no-store",
-      ...init,
-    });
+    const response = await fetch(path, init);
     if (!response.ok) {
       return null;
     }
@@ -635,7 +676,7 @@ export function getTeamMember(memberId: number): Promise<TeamMember | null> {
 
 async function getPublicItem<T>(path: string): Promise<T | null> {
   try {
-    const response = await fetch(path, { cache: "no-store" });
+    const response = await fetch(path);
     if (!response.ok) {
       return null;
     }
@@ -643,6 +684,10 @@ async function getPublicItem<T>(path: string): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+export function getPublicTeamPresentation(): Promise<TeamPresentation | null> {
+  return getPublicItem<TeamPresentation>("/api/v1/team-presentation");
 }
 
 export async function submitFeedback(feedback: FeedbackInput): Promise<void> {

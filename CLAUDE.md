@@ -57,7 +57,7 @@ npm run lint
 npm run build
 npm run start                   # production, 0.0.0.0:3005; a firewall must admit only the proxy
 npx playwright install chromium
-npm run test:e2e                # serves the existing build on :3010, so run `npm run build` first
+npm run test:e2e                # serves the existing build on :3010 with a stub API on :3011, so run `npm run build` first
 npx playwright test -g "mobile menu"
 ```
 
@@ -86,6 +86,10 @@ Other public pages are thin `page.tsx` files that render client components from 
 
 - Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
+
+### Public caching
+
+`docs/public-caching.md` holds the policy. The API sends `no-store` except for the public GETs listed in `app/core/cache_policy.py`, asked without a session (`private, max-age=60`). Server fetches for detail pages and the sitemap use `use cache` with the tags in `lib/cache-tags.ts`; wrap a new admin change to tagged content in `publicChange` (`lib/api.ts`), which calls the staff-only `/revalidare` after success. Browser tests reach the server's own fetches through `e2e/stub-backend.mjs` (port 3011).
 
 ### Accounts and permissions
 

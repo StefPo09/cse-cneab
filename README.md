@@ -302,7 +302,7 @@ python scripts/check.py --list     # numele grupurilor
   `ci.yml` nu rulează toate grupurile.
 
 Sunt necesare Python 3.11 (sau mai nou), `uv`, Node 24 și Git Bash pe Windows.
-Portul 3010 trebuie să fie liber. Testele ignoră `backend/.env`.
+Porturile 3010 și 3011 (un API fals pentru cererile serverului) trebuie să fie libere. Testele ignoră `backend/.env`.
 
 ## Deployment
 

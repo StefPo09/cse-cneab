@@ -1,6 +1,10 @@
 import type { MetadataRoute } from "next";
+import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 
 import type { Event, Post, TeamMember } from "@/lib/api";
+import type { CacheTag } from "@/lib/cache-tags";
+import { PUBLIC_CACHE_LIFE } from "@/lib/server/cache-life";
 import { absoluteSiteUrl } from "@/lib/site";
 
 const backendUrl = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(
@@ -8,10 +12,12 @@ const backendUrl = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(
   "",
 );
 
-async function getPublicItems<T>(path: string): Promise<T[]> {
-  const response = await fetch(`${backendUrl}/api/v1${path}`, {
-    cache: "no-store",
-  });
+async function getPublicItems<T>(path: string, tag: CacheTag): Promise<T[]> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+  cacheTag(tag);
+
+  const response = await fetch(`${backendUrl}/api/v1${path}`);
   if (!response.ok) {
     throw new Error(`Nu am putut încărca sitemap-ul (${response.status}).`);
   }
@@ -19,10 +25,12 @@ async function getPublicItems<T>(path: string): Promise<T[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Built on request: the production build must not need the API.
+  await connection();
   const [posts, events, members] = await Promise.all([
-    getPublicItems<Post>("/posts?status=published&limit=100"),
-    getPublicItems<Event>("/events?status=published&limit=100"),
-    getPublicItems<TeamMember>("/team-members?active_only=true&limit=100"),
+    getPublicItems<Post>("/posts?status=published&limit=100", "posts"),
+    getPublicItems<Event>("/events?status=published&limit=100", "events"),
+    getPublicItems<TeamMember>("/team-members?active_only=true&limit=100", "team-members"),
   ]);
 
   const publicPages: MetadataRoute.Sitemap = [
