@@ -3,7 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { EventBadges } from "@/components/event-badges";
 import { EventsCalendar } from "@/components/events-calendar";
+import {
+  CATEGORY_LABELS,
+  eventHasEnded,
+  eventState,
+  formatWallClock,
+  wallClock,
+  type EventCategory,
+  type EventState,
+} from "@/lib/events";
 import { getPublishedEvents, type Event } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
@@ -12,22 +22,24 @@ import { EventCardSkeletons } from "@/components/skeleton";
 type EventFilter = "all" | "upcoming" | "past";
 type EventView = "list" | "calendar";
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
+const DATE = { day: "numeric", month: "long", year: "numeric" } as const;
+const TIME = { hour: "2-digit", minute: "2-digit" } as const;
+
+function formatWhen(event: Event): string {
+  const start = `${formatWallClock(event.starts_at, DATE)}, ${formatWallClock(event.starts_at, TIME)}`;
+  if (!event.ends_at) return start;
+  return event.ends_at.slice(0, 10) === event.starts_at.slice(0, 10)
+    ? `${start}–${formatWallClock(event.ends_at, TIME)}`
+    : `${formatWallClock(event.starts_at, DATE)} – ${formatWallClock(event.ends_at, DATE)}`;
 }
 
-function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }) {
-  const startsAt = new Date(event.starts_at);
-  const endsAt = event.ends_at ? new Date(event.ends_at) : null;
+function EventCard({ event, state }: { event: Event; state: EventState }) {
+  const startsAt = wallClock(event.starts_at);
 
   return (
     <article
       className={`brand-card grid gap-5 bg-bg-surface p-5 sm:grid-cols-[88px_1fr] sm:items-start ${
-        isPast ? "opacity-85" : ""
+        state === "completed" ? "opacity-85" : ""
       }`}
     >
       <time
@@ -35,37 +47,33 @@ function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }
         className="flex min-h-20 flex-row items-center gap-3 bg-brand-navy px-4 py-3 text-white sm:flex-col sm:justify-center sm:gap-0 sm:px-3"
       >
         <span className="font-serif text-3xl font-bold leading-none">
-          {startsAt.getDate()}
+          {startsAt.getUTCDate()}
         </span>
         <span className="text-sm font-semibold uppercase text-brand-gold">
-          {new Intl.DateTimeFormat("ro-RO", { month: "short" }).format(startsAt)}
+          {formatWallClock(event.starts_at, { month: "short" })}
         </span>
-        <span className="text-xs text-white/75">{startsAt.getFullYear()}</span>
+        <span className="text-xs text-white/75">{startsAt.getUTCFullYear()}</span>
       </time>
 
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-brand-emerald">
-          {endsAt && endsAt.toDateString() !== startsAt.toDateString()
-            ? `${formatDate(event.starts_at)} – ${formatDate(endsAt.toISOString())}`
-            : formatDate(event.starts_at)}
+        <EventBadges event={event} state={state} />
+        <p className="mt-3 text-sm font-semibold text-brand-emerald">
+          {formatWhen(event)}
           {event.location ? ` · ${event.location}` : ""}
         </p>
         <h3 className="mt-2 font-serif text-2xl font-semibold leading-snug text-brand-navy">
           <Link
             href={`/evenimente/${event.slug}`}
-            className="transition hover:text-brand-emerald"
+            className={`transition hover:text-brand-emerald ${
+              state === "cancelled" ? "line-through" : ""
+            }`}
           >
             {event.title}
           </Link>
         </h3>
-        <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-text-secondary">
+        <p className="mt-3 line-clamp-3 whitespace-pre-line text-[15px] leading-7 text-text-secondary">
           {event.description}
         </p>
-        {isPast && (
-          <span className="mt-4 inline-block border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary">
-            Eveniment încheiat
-          </span>
-        )}
         <Link
           href={`/evenimente/${event.slug}`}
           className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald hover:text-brand-navy"
@@ -86,6 +94,7 @@ async function loadEvents() {
 export function EventsList() {
   const { data, status, refresh } = useResource(loadEvents);
   const [filter, setFilter] = useState<EventFilter>("all");
+  const [category, setCategory] = useState<EventCategory | "">("");
   const [view, setView] = useState<EventView>("list");
   const [chosenMonth, setCalendarMonth] = useState<Date | null>(null);
 
@@ -104,28 +113,20 @@ export function EventsList() {
   const calendarMonth =
     chosenMonth ?? new Date(today.getFullYear(), today.getMonth(), 1);
 
-  const upcoming = data.events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() >= data.now;
-    })
-    .sort(
-      (first, second) =>
-        new Date(first.starts_at).getTime() -
-        new Date(second.starts_at).getTime(),
-    );
-  const past = data.events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() < data.now;
-    })
-    .sort(
-      (first, second) =>
-        new Date(second.starts_at).getTime() -
-        new Date(first.starts_at).getTime(),
-    );
+  const inCategory = data.events.filter(
+    (event) => !category || event.category === category,
+  );
+  const upcoming = inCategory
+    .filter((event) => !eventHasEnded(event, data.now))
+    .sort((first, second) => first.starts_at.localeCompare(second.starts_at));
+  const past = inCategory
+    .filter((event) => eventHasEnded(event, data.now))
+    .sort((first, second) => second.starts_at.localeCompare(first.starts_at));
+  const usedCategories = Object.entries(CATEGORY_LABELS).filter(([value]) =>
+    data.events.some((event) => event.category === value),
+  );
 
-  if (upcoming.length === 0 && past.length === 0) {
+  if (data.events.length === 0) {
     return (
       <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-8 text-center text-text-secondary">
         Momentan nu există evenimente publicate. Revino în curând!
@@ -138,7 +139,7 @@ export function EventsList() {
       ? upcoming
       : filter === "past"
         ? past
-        : data.events;
+        : inCategory;
 
   const renderSection = (
     title: string,
@@ -168,7 +169,11 @@ export function EventsList() {
       ) : (
         <div className="grid gap-5">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} isPast={isPast} />
+            <EventCard
+              key={event.id}
+              event={event}
+              state={eventState(event, data.now)}
+            />
           ))}
         </div>
       )}
@@ -205,6 +210,25 @@ export function EventsList() {
             </button>
           ))}
         </div>
+        {usedCategories.length > 0 && (
+          <label className="flex items-center gap-2 text-sm font-semibold text-brand-navy">
+            Categorie
+            <select
+              value={category}
+              onChange={(event) =>
+                setCategory(event.target.value as EventCategory | "")
+              }
+              className="border border-border-subtle bg-bg-surface px-3 py-2 text-sm font-medium"
+            >
+              <option value="">Toate categoriile</option>
+              {usedCategories.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div
           role="group"
           aria-label="Afișare evenimente"

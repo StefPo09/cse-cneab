@@ -8,30 +8,20 @@ import {
   type Event,
 } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
+import { eventHasEnded, formatWallClock, wallClock } from "@/lib/events";
 import { LoadError } from "@/components/load-error";
 import { CompactEventSkeletons, PostCardSkeletons } from "@/components/skeleton";
 import { PostCard } from "@/components/post-card";
 
 function formatDate(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(value));
+  return formatWallClock(value, { day: "numeric", month: "long", year: "numeric" });
 }
 
 function getUpcoming(events: Event[]): Event[] {
   const now = Date.now();
   return events
-    .filter((event) => {
-      const relevantDate = event.ends_at ?? event.starts_at;
-      return new Date(relevantDate).getTime() >= now;
-    })
-    .sort(
-      (first, second) =>
-        new Date(first.starts_at).getTime() -
-        new Date(second.starts_at).getTime(),
-    )
+    .filter((event) => !eventHasEnded(event, now))
+    .sort((first, second) => first.starts_at.localeCompare(second.starts_at))
     .slice(0, 3);
 }
 
@@ -132,12 +122,10 @@ export function CommunityFeed() {
                     className="flex min-w-16 flex-col items-center justify-center bg-brand-navy px-3 py-2 text-center text-xs font-semibold text-white"
                   >
                     <span className="font-serif text-lg leading-6">
-                      {new Date(event.starts_at).getDate()}
+                      {wallClock(event.starts_at).getUTCDate()}
                     </span>
                     <span className="text-brand-gold uppercase">
-                      {new Intl.DateTimeFormat("ro-RO", {
-                        month: "short",
-                      }).format(new Date(event.starts_at))}
+                      {formatWallClock(event.starts_at, { month: "short" })}
                     </span>
                   </time>
                   <div className="min-w-0">
@@ -145,6 +133,11 @@ export function CommunityFeed() {
                       {formatDate(event.starts_at)}
                       {event.location ? ` · ${event.location}` : ""}
                     </p>
+                    {event.status === "cancelled" && (
+                      <p className="mt-1 text-xs font-bold uppercase text-alert-red">
+                        Anulat
+                      </p>
+                    )}
                     <h4 className="mt-1 font-serif text-xl font-semibold leading-snug text-brand-navy">
                       <Link
                         href={`/evenimente/${event.slug}`}

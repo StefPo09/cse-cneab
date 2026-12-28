@@ -21,7 +21,7 @@ async function getPublicItems<T>(path: string): Promise<T[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [posts, events, members] = await Promise.all([
     getPublicItems<Post>("/posts?status=published&limit=100"),
-    getPublicItems<Event>("/events?status=published&limit=100"),
+    getPublicItems<Event>("/events?limit=100"),
     getPublicItems<TeamMember>("/team-members?active_only=true&limit=100"),
   ]);
 

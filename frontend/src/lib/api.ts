@@ -1,3 +1,5 @@
+import type { EventCategory } from "@/lib/events";
+
 export const ROLE_LABELS = {
   admin: "Administrator",
   president: "Președinte",
@@ -128,6 +130,16 @@ export type Event = {
   cover_image_url: string | null;
   updated_at: string;
   status?: string;
+  category: EventCategory | null;
+  audience: string | null;
+  registration: "unknown" | "required" | "not_required";
+  registration_url: string | null;
+  registration_deadline: string | null;
+  registration_note: string | null;
+  info_url: string | null;
+  organiser_contact: string | null;
+  rescheduled: boolean;
+  change_note: string | null;
 };
 
 export type FeedbackInput = {
@@ -180,7 +192,21 @@ export type EventInput = {
   starts_at: string;
   ends_at?: string | null;
   status: "draft" | "published" | "cancelled" | "archived";
-};
+} & Partial<
+  Pick<
+    Event,
+    | "category"
+    | "audience"
+    | "registration"
+    | "registration_url"
+    | "registration_deadline"
+    | "registration_note"
+    | "info_url"
+    | "organiser_contact"
+    | "rescheduled"
+    | "change_note"
+  >
+>;
 
 export type DocumentInput = {
   title: string;
@@ -622,7 +648,8 @@ export function getPublishedImpactPosts(): Promise<Post[] | null> {
 }
 
 export function getPublishedEvents(): Promise<Event[] | null> {
-  return getPublicItems<Event>("/api/v1/events?status=published&limit=100");
+  // Without the session cookie, so staff see the same events as everyone else.
+  return getPublicItems<Event>("/api/v1/events?limit=100", { credentials: "omit" });
 }
 
 export function getActiveTeamMembers(): Promise<TeamMember[] | null> {
