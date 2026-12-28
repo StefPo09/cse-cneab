@@ -1,7 +1,7 @@
 """Two-factor authentication.
 
 Revision ID: a9c3f5e1b7d2
-Revises: eaec696ad6ff
+Revises: a9e3c5d1b7f4
 Create Date: 2026-12-28
 """
 from typing import Sequence, Union
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 
 revision: str = "a9c3f5e1b7d2"
-down_revision: Union[str, Sequence[str], None] = "eaec696ad6ff"
+down_revision: Union[str, Sequence[str], None] = "a9e3c5d1b7f4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

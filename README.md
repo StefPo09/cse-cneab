@@ -270,10 +270,12 @@ Formularele trimit către pagina `/confidentialitate`. Setează
 `PRIVACY_CONTACT_EMAIL` în mediul frontend-ului înainte de build ca pagina să
 afișeze adresa pentru cererile de ștergere.
 
-Inventarul datelor din formularele de idei/sesizări și deciziile de retenție
-care așteaptă aprobare sunt documentate în
-[`docs/feedback-data-retention.md`](docs/feedback-data-retention.md). Nu este
-activată ștergerea automată a mesajelor.
+Ideile și sesizările închise (rezolvate, arhivate, respinse) sunt șterse automat
+după 12 luni de la închidere, împreună cu notificările și e-mailurile netrimise;
+cele active nu sunt șterse automat. Ștergerea rulează în backend, la pornire și
+apoi din oră în oră. Cererile de ștergere sunt procesate de administrator.
+Copiile de siguranță se păstrează 30 de zile: nu mări `BACKUP_RETENTION_DAYS` și
+șterge copiile externe după același termen.
 
 Din `backend/`, creează o copie verificată a bazei de date:
 
