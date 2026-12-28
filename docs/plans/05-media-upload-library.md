@@ -8,7 +8,7 @@ This is the most infrastructure-sensitive plan. Do not begin implementation unti
 
 ## Existing functionality and constraints
 
-The current editorial workflow uses external media/file URLs. News, events and team profiles have optional image URLs; public documents store a file URL and metadata. The repository's editorial guide explicitly says direct uploads are not currently implemented and no storage provider has been selected. Do not assume a cloud bucket, credentials or production storage exists.
+The current editorial workflow uses external media/file URLs. News, events and team profiles have optional image URLs; public documents store a file URL and metadata. Direct uploads are not currently implemented and no storage provider has been selected. Do not assume a cloud bucket, credentials or production storage exists.
 
 ## Goals
 

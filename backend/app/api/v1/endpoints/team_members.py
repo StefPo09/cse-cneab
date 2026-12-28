@@ -78,7 +78,7 @@ async def update_team_member(
     if user.role == "admin":
         pass
     elif user.role == "president":
-        allowed_fields = {"position", "photo_url", "display_order"}
+        allowed_fields = {"position", "photo_url", "photo_alt", "display_order"}
         if member_id == user.member_id:
             allowed_fields.update(
                 {

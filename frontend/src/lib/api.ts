@@ -110,6 +110,7 @@ export type Post = {
   slug: string;
   post_type: "news" | "impact";
   cover_image_url: string | null;
+  cover_image_alt?: string | null;
   published_at: string | null;
   created_at: string;
   content: string;
@@ -126,6 +127,7 @@ export type Event = {
   starts_at: string;
   ends_at: string | null;
   cover_image_url: string | null;
+  cover_image_alt?: string | null;
   updated_at: string;
   status?: string;
 };
@@ -156,6 +158,7 @@ export type TeamMember = {
   contact_email: string | null;
   contact_url: string | null;
   photo_url: string | null;
+  photo_alt?: string | null;
   display_order: number;
   is_active: boolean;
   updated_at: string;
@@ -169,6 +172,7 @@ export type PostInput = {
   post_type: Post["post_type"];
   status: "draft" | "published" | "archived";
   cover_image_url?: string | null;
+  cover_image_alt?: string | null;
   published_at?: string | null;
 };
 
@@ -179,6 +183,8 @@ export type EventInput = {
   location?: string | null;
   starts_at: string;
   ends_at?: string | null;
+  cover_image_url?: string | null;
+  cover_image_alt?: string | null;
   status: "draft" | "published" | "cancelled" | "archived";
 };
 
@@ -449,6 +455,7 @@ export function updateTeamMember(
       | "contact_url"
       | "position"
       | "photo_url"
+      | "photo_alt"
       | "display_order"
       | "is_active"
     >
