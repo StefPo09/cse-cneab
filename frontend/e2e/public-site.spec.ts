@@ -682,7 +682,7 @@ test("admin edits, resets and deactivates an account from the panel", async ({ p
   await card.getByLabel("Profil din echipă").selectOption("7");
   await expect(status).toContainText("Profilul asociat a fost actualizat");
 
-  await card.getByLabel("Utilizator").fill("secretar-ci-nou");
+  await card.getByRole("textbox", { name: "Utilizator", exact: true }).fill("secretar-ci-nou");
   await card.getByLabel("Prenume").fill("Prenume Schimbat");
   await card.getByLabel("Nume", { exact: true }).fill("Nume Schimbat");
   await card.getByLabel("E-mail").fill("membru@example.com");
