@@ -11,7 +11,7 @@ from app.core.auth import (
 )
 from app.core.db import get_db
 from app.models.team_member import TeamMember
-from app.models.user import User
+from app.models.user import STAFF_ROLES, User
 from app.schemas.team_member import TeamMemberCreate, TeamMemberResponse, TeamMemberUpdate
 
 router = APIRouter()
@@ -69,6 +69,8 @@ async def update_team_member(
     db: AsyncSession = Depends(get_db),
 ) -> TeamMember:
     validate_request_origin(request)
+    if user.role not in STAFF_ROLES:
+        raise HTTPException(status_code=403, detail="Nu ai permisiunea necesară.")
     member = await db.get(TeamMember, member_id)
     if member is None:
         raise HTTPException(status_code=404, detail="Team member not found")

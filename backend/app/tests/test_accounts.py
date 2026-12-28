@@ -72,7 +72,7 @@ def test_account_management_is_admin_only() -> None:
     president = signed_in(PRESIDENT)
     for method, path, body in (
         ("get", "/api/v1/users", None),
-        ("post", "/api/v1/users", {"username": "x", "display_name": "X", "role": "admin", "password": "p" * 12}),
+        ("post", "/api/v1/users", {"username": "x", "first_name": "X", "last_name": "Y", "role": "admin", "password": "p" * 12}),
         ("patch", "/api/v1/users/1", {"role": "admin"}),
         ("post", "/api/v1/users/1/password", {"password": "p" * 12}),
         ("get", "/api/v1/login-bans", None),
@@ -86,11 +86,11 @@ def test_account_management_is_admin_only() -> None:
 def test_new_account_must_change_its_password_first() -> None:
     admin = signed_in()
     created = admin.post("/api/v1/users", json={
-        "username": "Nou", "display_name": "Cont Nou", "role": "secretary", "password": "temporary-password",
+        "username": "Nou", "first_name": "Cont", "last_name": "Nou", "role": "secretary", "password": "temporary-password",
     })
     assert created.status_code == 201
     assert admin.post("/api/v1/users", json={
-        "username": "NOU", "display_name": "Dublură", "role": "secretary", "password": "temporary-password",
+        "username": "NOU", "first_name": "Altă", "last_name": "Dublură", "role": "secretary", "password": "temporary-password",
     }).status_code == 409
 
     browser = new_client()
@@ -134,7 +134,7 @@ def test_password_change_reset_and_deactivation_end_sessions() -> None:
     assert login(new_client(), PRESIDENT[0], "reset-password-123").status_code == 401
 
 
-def test_last_active_admin_cannot_be_removed() -> None:
+def test_first_account_stays_an_active_administrator() -> None:
     admin = signed_in()
     admin_id = account_id(admin, ADMIN[0])
     for change in ({"is_active": False}, {"role": "secretary"}):
@@ -143,14 +143,14 @@ def test_last_active_admin_cannot_be_removed() -> None:
     assert admin.post(f"/api/v1/users/{admin_id}/password", json={"password": "p" * 12}).status_code == 409
 
 
-def test_renaming_a_member_keeps_their_access_and_linked_members_cannot_be_deleted() -> None:
+def test_renaming_a_member_keeps_their_account_name_and_access_and_linked_members_cannot_be_deleted() -> None:
     president = signed_in(PRESIDENT)
     admin = signed_in()
     member_id = president.get("/api/v1/auth/me").json()["member_id"]
     original = admin.get(f"/api/v1/team-members/{member_id}").json()["name"]
     try:
         assert admin.patch(f"/api/v1/team-members/{member_id}", json={"name": "Nume Nou"}).status_code == 200
-        assert president.get("/api/v1/auth/me").json()["display_name"] == "Nume Nou"
+        assert president.get("/api/v1/auth/me").json()["display_name"] == "Iustinian Munteanu"
         assert admin.delete(f"/api/v1/team-members/{member_id}").status_code == 409
     finally:
         admin.patch(f"/api/v1/team-members/{member_id}", json={"name": original})
@@ -248,7 +248,12 @@ def run_cli(coroutine):
 
 
 def env_file(tmp_path: Path, **overrides: str) -> Path:
-    values = {"ADMIN_USERNAME": "env-admin", "ADMIN_PASSWORD": "env-admin-password"}
+    values = {
+        "ADMIN_USERNAME": "env-admin",
+        "ADMIN_PASSWORD": "env-admin-password",
+        "ADMIN_FIRST_NAME": "Ana",
+        "ADMIN_LAST_NAME": "Exemplu",
+    }
     for index in range(1, 6):
         values[f"BEX_{index}_USERNAME"] = f"env-bex-{index}"
         values[f"BEX_{index}_PASSWORD"] = f"env-bex-password-{index}"
@@ -267,10 +272,10 @@ def test_env_import_creates_six_linked_accounts_once(tmp_path: Path, seed_accoun
 
     president = new_client()
     body = login(president, "env-bex-1", "env-bex-password-1").json()
-    assert (body["role"], body["display_name"], body["must_change_password"]) == ("president", "Munteanu Iustinian", False)
+    assert (body["role"], body["display_name"], body["must_change_password"]) == ("president", "Iustinian Munteanu", False)
 
 
-@pytest.mark.parametrize("override", [{"BEX_5_PASSWORD": "short"}, {"BEX_3_NAME": "Nu Există"}, {"BEX_2_USERNAME": ""}])
+@pytest.mark.parametrize("override", [{"BEX_5_PASSWORD": "short"}, {"BEX_3_LAST_NAME": "Inexistent"}, {"BEX_2_USERNAME": ""}, {"ADMIN_LAST_NAME": ""}, {"ADMIN_PASSWORD": "short"}])
 def test_env_import_is_all_or_nothing(tmp_path: Path, seed_accounts, override) -> None:
     seed_accounts(())
     with pytest.raises(users_cli.AccountError):

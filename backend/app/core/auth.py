@@ -62,7 +62,7 @@ class CurrentUser:
     id: int
     username: str
     display_name: str
-    role: Literal["admin", "president", "vice_president", "secretary"]
+    role: Literal["admin", "president", "vice_president", "secretary", "user"]
     member_id: int | None = None
     must_change_password: bool = False
     session_id: str = ""
@@ -137,16 +137,14 @@ async def get_authenticated_user(
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Sesiune invalidă.")
 
-    display_name = user.display_name
     if user.member_id is not None:
         member = await db.get(TeamMember, user.member_id)
         if member is None or not member.is_active:
             raise HTTPException(status_code=401, detail="Contul BEx nu mai este activ.")
-        display_name = member.name
     return CurrentUser(
         id=user.id,
         username=user.username,
-        display_name=display_name,
+        display_name=user.display_name,
         role=user.role,
         member_id=user.member_id,
         must_change_password=user.must_change_password,

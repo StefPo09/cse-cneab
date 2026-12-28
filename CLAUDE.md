@@ -54,7 +54,9 @@ Other public pages are thin `page.tsx` files that render client components from 
 
 ### Accounts and permissions
 
-Accounts are rows in `users` (roles: admin, president, vice_president, secretary), hashed with Argon2id (`app/core/passwords.py`). The admin manages them in the panel (`endpoints/users.py`) or with `python -m app.core.users`; shared rules are in `app/core/accounts.py`. Accounts are deactivated, never deleted, and the last active admin is protected.
+Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Each has one role from the `roles` table: admin, president, vice_president, secretary or user. `user` is not staff (`STAFF_ROLES` in `app/models/user.py`): it can only sign in and change its password. `roles.max_active` limits active holders (1 president, 3 vice-presidents, 1 secretary). The admin manages them in the panel (`endpoints/users.py`) or with `python -m app.core.users`; shared rules are in `app/core/accounts.py`. Accounts are deactivated, never deleted. ID 1 is always an active admin (API and database check).
+
+`users.code` (`user_1`, `user_2`, …) is generated from the ID; the username and first/last name are separate. The `user_roles` view lists users with their roles. A migration that rebuilds `users` must drop and recreate that view and keep the generated column and the check on ID 1.
 
 - Sessions are HMAC-signed HTTP-only cookies carrying only a session id; the `auth_sessions` row and the user are checked on every request.
 - `get_current_user` rejects accounts with `must_change_password`. Only `/auth/me` and `/auth/password` use `get_authenticated_user`.
