@@ -59,3 +59,12 @@ Automatic social publishing, social media account management, follower analytics
 ## Implementation guidance for Claude
 
 Inspect current metadata generation and canonical URL handling first. Keep social sharing user-initiated and privacy-preserving. Verify generated QR codes with a decoder in tests. Do not merge or deploy.
+
+## Adjustments after inspecting the code (December 2026)
+
+- There is no FAQ or announcement page on `main`; sharing covers news, results (`/rezultate`, same article component) and events.
+- Event and article pages already had Open Graph tags; missing were the fallback image, HTTPS enforcement, `og:url` and the site name (a page's `openGraph` replaces the layout's).
+- The fallback preview image is the existing official logo, with a small (`summary`) Twitter card.
+- Drafts are already refused by the API and covered by backend tests; no backend change is needed.
+- QR codes go in the admin Events list, only for published events, using `qrcode-generator` (MIT, no dependencies), with `jsqr` to decode them in tests.
+- Server-rendered metadata is tested against a stub backend, because `page.route` cannot intercept server-side fetches.
