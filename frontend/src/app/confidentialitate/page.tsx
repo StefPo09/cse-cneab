@@ -1,0 +1,101 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Confidențialitate | Consiliul Elevilor CNEAB",
+  description:
+    "Ce date colectează formularele CȘE CNEAB, cine le primește și cum ceri ștergerea lor.",
+  alternates: { canonical: "/confidentialitate" },
+};
+
+// Read when the site is built.
+const contactEmail = process.env.PRIVACY_CONTACT_EMAIL?.trim();
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="font-serif text-2xl font-bold text-brand-navy">{title}</h2>
+      <div className="mt-3 grid gap-3 text-base leading-7 text-text-secondary">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+export default function PrivacyPage() {
+  return (
+    <main className="min-h-screen bg-bg-page px-5 py-12 text-text-primary">
+      <article className="brand-card brand-card-gold mx-auto w-full max-w-3xl bg-bg-surface p-7 sm:p-10">
+        <Link
+          href="/"
+          className="text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
+        >
+          ← Înapoi la site
+        </Link>
+        <h1 className="mt-6 font-serif text-3xl font-bold text-brand-navy sm:text-4xl">
+          Confidențialitate
+        </h1>
+        <p className="mt-4 leading-7 text-text-secondary">
+          Aici explicăm ce se întâmplă cu datele trimise prin formularele de idei
+          și sesizări ale Consiliului Elevilor CNEAB.
+        </p>
+
+        <Section title="Ce date colectăm">
+          <p>
+            Mesajul, categoria și data trimiterii. La sesizări cerem numele și un
+            e-mail sau un număr de telefon. La idei, numele și e-mailul sunt
+            opționale.
+          </p>
+          <p>
+            Pentru a limita trimiterile repetate păstrăm o amprentă criptografică
+            a adresei IP, nu adresa însăși. Site-ul folosește și un cookie tehnic,
+            care protejează autentificarea echipei.
+          </p>
+        </Section>
+
+        <Section title="De ce le folosim">
+          <p>Pentru a analiza ideea sau sesizarea și pentru a-ți răspunde.</p>
+        </Section>
+
+        <Section title="Cine le primește">
+          <p>
+            Administratorul platformei și membrii Biroului Executiv. Ei văd
+            mesajul în panoul securizat și îl primesc integral pe e-mail, cu
+            datele de contact pe care le-ai completat.
+          </p>
+          <p>
+            Copiile trimise pe e-mail rămân în căsuțele personale ale
+            destinatarilor și nu pot fi șterse de aplicație. Copiile de siguranță
+            ale bazei de date conțin de asemenea mesajele.
+          </p>
+        </Section>
+
+        <Section title="Cât timp le păstrăm">
+          <p>
+            Perioada de păstrare nu este încă stabilită. Mesajele rămân salvate
+            până când sunt șterse de administrator.
+          </p>
+        </Section>
+
+        <Section title="Cum ceri ștergerea">
+          {contactEmail ? (
+            <p>
+              Scrie Consiliului Elevilor la{" "}
+              <a
+                href={`mailto:${contactEmail}`}
+                className="font-semibold text-brand-emerald underline underline-offset-2"
+              >
+                {contactEmail}
+              </a>{" "}
+              și spune-ne ce mesaj vrei șters.
+            </p>
+          ) : (
+            <p>
+              Adresează-te Consiliului Elevilor și spune ce mesaj vrei șters.
+            </p>
+          )}
+        </Section>
+      </article>
+    </main>
+  );
+}

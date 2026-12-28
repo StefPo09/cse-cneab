@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { PrivacyNotice } from "@/components/privacy-notice";
 import { submitFeedback } from "@/lib/api";
 
 export function FeedbackForm() {
@@ -114,6 +115,8 @@ export function FeedbackForm() {
           className="resize-y border border-border-subtle bg-bg-surface px-3.5 py-3 font-normal outline-none transition placeholder:text-text-secondary focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
         />
       </label>
+
+      <PrivacyNotice />
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button
