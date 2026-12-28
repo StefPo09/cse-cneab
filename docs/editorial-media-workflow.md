@@ -20,6 +20,14 @@ textul alternativ propus în checklist-ul editorial și include informația
 esențială în textul sau descrierea alăturată imaginii. Nu presupune că URL-ul
 imaginii este și descrierea ei.
 
+### Optimizarea imaginilor
+
+Imaginile de la `https://cneab.ro/wp/wp-content/uploads/` (fără parametri în
+adresă, nu SVG) sunt redimensionate și convertite automat de site în AVIF sau
+WebP. Celelalte adrese se încarcă direct de la sursă, la dimensiunea
+originală, deci pregătește-le deja micșorate. Adresele care redirecționează nu
+sunt urmate de optimizator: folosește adresa finală a fișierului.
+
 ## Pașii de publicare
 
 1. **Pregătire:** stabilește tipul conținutului, publicul, data publicării,

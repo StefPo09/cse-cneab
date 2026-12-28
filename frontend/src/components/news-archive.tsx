@@ -69,8 +69,8 @@ export function NewsArchive() {
             {visiblePosts.length === 1 ? "rezultat" : "rezultate"}
           </p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visiblePosts.map((post) => (
-              <PostCard key={post.id} post={post} />
+            {visiblePosts.map((post, index) => (
+              <PostCard key={post.id} post={post} eager={index === 0} />
             ))}
           </div>
         </>

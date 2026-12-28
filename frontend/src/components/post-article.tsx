@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ContentImage } from "@/components/content-image";
 import type { Post } from "@/lib/api";
 
 function publicationDate(value: string): string {
@@ -56,13 +56,13 @@ export function PostArticle({
         </header>
         {post.cover_image_url && (
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
-            <Image
+            <ContentImage
               src={post.cover_image_url}
               alt={`Imagine pentru ${sectionLabel.toLocaleLowerCase("ro-RO")}: ${post.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
-              unoptimized
-              priority
+              loading="eager"
+              fetchPriority="high"
               className="object-cover"
             />
           </div>

@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ContentImage } from "@/components/content-image";
 import type { Post } from "@/lib/api";
 
 function publicationDate(post: Post): string {
@@ -14,9 +14,15 @@ function publicationDate(post: Post): string {
 export function PostCard({
   post,
   headingLevel = "h2",
+  // The defaults match the three-column archive grids.
+  sizes = "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 400px",
+  eager = false,
 }: {
   post: Post;
   headingLevel?: "h2" | "h4";
+  sizes?: string;
+  /** For a card that is visible without scrolling. */
+  eager?: boolean;
 }) {
   const Heading = headingLevel;
   const summary = post.excerpt ?? post.content.slice(0, 180);
@@ -36,12 +42,12 @@ export function PostCard({
       >
         {post.cover_image_url && (
           <div className="relative aspect-video bg-brand-navy-soft">
-            <Image
+            <ContentImage
               src={post.cover_image_url}
               alt={`Imagine pentru articolul ${post.title}`}
               fill
-              sizes="(max-width: 768px) 100vw, 50vw"
-              unoptimized
+              sizes={sizes}
+              loading={eager ? "eager" : "lazy"}
               className="object-cover"
             />
           </div>

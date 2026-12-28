@@ -98,6 +98,7 @@ export function CommunityFeed() {
                   key={post.id}
                   post={post}
                   headingLevel="h4"
+                  sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 300px"
                 />
               ))}
             </div>
