@@ -841,6 +841,7 @@ test("both forms say who receives the message and link to the privacy page", asy
   for (const button of ["Trimite ideea", "Trimite sesizarea"]) {
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: button }) });
     await expect(form).toContainText("în panoul securizat și pe e-mail");
+    await expect(form).toContainText("După închidere, este păstrat 12 luni");
     await expect(form.getByRole("link", { name: "Cum folosim datele tale" })).toHaveAttribute(
       "href",
       "/confidentialitate",
