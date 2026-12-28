@@ -28,9 +28,6 @@ def upgrade() -> None:
     op.create_index(
         "ix_password_reset_requests_user_id", "password_reset_requests", ["user_id"]
     )
-    op.create_index(
-        "ix_password_reset_requests_created_at", "password_reset_requests", ["created_at"]
-    )
     op.create_table(
         "password_change_attempts",
         sa.Column(
@@ -44,6 +41,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("password_change_attempts")
-    op.drop_index("ix_password_reset_requests_created_at", table_name="password_reset_requests")
     op.drop_index("ix_password_reset_requests_user_id", table_name="password_reset_requests")
     op.drop_table("password_reset_requests")
