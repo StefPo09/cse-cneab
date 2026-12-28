@@ -46,8 +46,8 @@ Add a dedicated model/table and Alembic migration for account 2FA state. Choose 
 
 - Whether 2FA is enabled.
 - The selected/enabled method or methods (email code and/or authenticator app).
-- An encrypted TOTP secret (not plaintext), when the authenticator method is enrolled.
-- The last accepted TOTP time-step/counter, to prevent replay.
+- One or more independently enrolled authenticator-app credentials per user, each with its own encrypted TOTP secret, user-assigned device label, enrollment timestamp, last-used timestamp and revocation state. Never assume that one TOTP secret represents a uniquely identifiable physical device.
+- The last accepted TOTP time-step/counter for each credential, to prevent replay.
 - Email-code request/verification state, including keyed code hash, expiry, attempt count, issue time and consumed state; preferably keep short-lived challenges in a dedicated table.
 - When each method's setup was started, confirmed, disabled and last used.
 - Created/updated timestamps and any needed recovery metadata.
@@ -69,11 +69,14 @@ Allow each user to manage 2FA only for their own account from authenticated acco
 
 ### B. Enable an authenticator app
 
-1. Server generates a TOTP secret and stores it in a pending, encrypted, not-yet-enabled state.
+1. Server generates a new TOTP secret and stores it in a pending, encrypted, not-yet-enabled state for this enrollment.
 2. Client displays a standards-compatible provisioning URI as a QR code and also offers the secret as manual entry.
-3. Explain that the QR code/secret is sensitive and must not be shared. Do not persist it in browser storage, analytics or logs.
-4. User enters a current authenticator-app code.
-5. Server verifies the code and only then marks the method as enabled.
+3. Ask the user to give this authenticator enrollment a recognizable label (for example, "Primary phone" or "Backup phone"). Do not infer or claim a precise device identity from TOTP.
+4. Explain that the QR code/secret is sensitive and must not be shared. Do not persist it in browser storage, analytics or logs.
+5. User enters a current authenticator-app code.
+6. Server verifies the code and only then marks this individual authenticator credential as enabled.
+
+Allow multiple independently enrolled authenticator credentials on one account, each with its own secret and label. This lets a user add a second device and later revoke one enrollment without disabling the others. Do not silently copy or expose an existing secret to add another device; use a fresh enrollment ceremony. Clearly explain that anyone who obtains a TOTP secret can generate codes, regardless of the label shown in the UI.
 
 After at least one method is successfully enabled, generate one-time recovery codes and show them once. Pending setup must expire, must not affect login until confirmed, and must be safely discardable. Do not allow a second setup to silently replace an already enabled method.
 
@@ -115,12 +118,20 @@ Do not provide a public endpoint that disables 2FA based only on username, email
 
 ## 7. Disable, reset and account-recovery flows
 
-A user may disable 2FA from their own account settings only after recent re-authentication and verification of a current TOTP code or unused recovery code. Revoke other active sessions after a security-sensitive change, following the existing session-revocation policy. Notify the account owner that 2FA was disabled.
+A user may manage individual 2FA methods from their own account settings after recent re-authentication and any required verification:
+
+- Add or remove an individual authenticator-app enrollment.
+- Enable or disable email verification.
+- Change the preferred method among methods that remain enabled.
+- Regenerate recovery codes.
+
+Do not allow removal of the final usable second-factor/recovery route while 2FA remains enabled. If the user intends to disable 2FA entirely, require the full disable flow and recent re-authentication. Revoke other active sessions after security-sensitive changes, following the existing session-revocation policy. Notify the account owner after a method is added, removed, changed or disabled.
 
 If the user loses access to both their authenticator and recovery codes, provide a controlled recovery process through the existing authorized administrator workflow:
 
 - Require an administrator to verify the staff member's identity through an established offline/organizational process.
-- Record who performed the reset, for which account, when and why.
+- For particularly sensitive accounts (especially the administrator account), support a two-person approval policy for recovery where operationally practical. The requester must not approve their own recovery; document an emergency exception procedure rather than creating an undocumented bypass.
+- Record who requested and approved the reset, for which account, when and why.
 - Notify the account owner through their configured contact address.
 - Revoke active sessions and invalidate pending challenges and recovery codes.
 - Require the user to enroll a new authenticator at the next appropriate sign-in, if that is the chosen policy.
@@ -138,6 +149,7 @@ Keep this plan independently implementable, but define behavior if passkeys are 
 - Do not let a user enroll a passkey or change 2FA settings using only a partial-authentication challenge.
 - Require recent re-authentication before changing either method.
 - Keep the two enrollment, removal, recovery and audit flows clearly distinguished in the UI.
+- Treat a passkey with verified user presence and required user verification as a possible phishing-resistant sign-in route according to the separate passkey plan; do not make a weaker email fallback automatic.
 
 If the passkey implementation is not present yet, do not add passkey code as part of this plan. Record any interface assumptions and coordinate them with the separate passkey plan.
 
@@ -155,16 +167,32 @@ Add an account security section with:
 - One-time recovery-code display with copy guidance, a **Download recovery codes (.txt)** action, and a clear warning that the codes will not be shown again.
 - Remaining recovery-code count.
 - Explain that the TXT file is created locally and is not stored by the server; if it is lost, the user must regenerate the codes.
+- A list of each enrolled authenticator credential with its user-assigned label, enrollment date, last-used date and an individual remove action.
+- Controls to add another authenticator app/device and independently manage email verification, authenticator credentials and recovery codes.
+- Prevent accidental lockout by explaining when a method cannot be removed because it is the last usable route.
 - Disable and regenerate flows requiring re-authentication.
 - Clear error, expiry, lockout and success messages.
 
 Update the login page to show a second-factor step only when the server indicates that it is required. Let users choose among their enabled methods: send a code to their verified email address, enter an authenticator-app code, or use a recovery code. Support resend cooldowns and clear delivery errors without revealing whether an account exists. Preserve password-only login for accounts without 2FA. Use Romanian copy, keyboard-accessible controls, screen-reader status announcements and the existing design system. Do not rely on color alone to convey state.
 
-## 10. Testing requirements
+## 10. Shared security dashboard, sessions and audit history
+
+Coordinate with the passkey plan and use shared account-security infrastructure. Do not create a separate 2FA-only audit log or session-management implementation.
+
+- Provide a **Security** overview showing registered passkeys, enabled email/TOTP methods, remaining recovery-code count and active-session count. Present factual statuses rather than a simplistic numeric security score.
+- Provide an account security activity history covering successful and failed sign-ins, authentication method, passkey registration/removal, 2FA enrollment/changes/disablement, recovery-code use, administrator recovery actions and session revocation.
+- Show event date/time, outcome and privacy-conscious browser/device context where available. Do not expose authentication secrets, recovery codes, email/TOTP codes, session cookies or raw session identifiers.
+- Provide active-session management using the existing revocable-session model: list the user's own sessions, revoke one session, or revoke all other sessions. Re-authenticate before revoking all sessions.
+- Use one shared audit-event schema/service and notification mechanism across passkey and 2FA features. Restrict access to audit history, define retention and avoid logging full authentication payloads.
+- Notify the account owner about security-sensitive events, including 2FA enablement/disablement, authenticator enrollment/removal, recovery-code regeneration/use and administrator recovery. Use verified/configured contact addresses and avoid leaking secrets.
+- Require recent re-authentication for sensitive changes and keep all controls accessible and consistent with the existing Romanian UI.
+
+## 11. Testing requirements
 
 Add backend tests for:
 
 - Enrollment secret generation, pending setup expiry and confirmation.
+- Multiple independently enrolled authenticator credentials per user, unique secrets, labels, individual removal and inability to remove the final required method.
 - Incorrect, expired, malformed and replayed TOTP codes.
 - Successful email-code login, TOTP login and one-time recovery-code login.
 - Email code expiry, incorrect code, resend cooldown, rate limits, single-use behavior, invalidation on resend and concurrent-use race protection.
@@ -175,14 +203,17 @@ Add backend tests for:
 - Invalid attempt rate limits and lockout behavior.
 - Encrypted secret storage and absence of plaintext secrets/recovery codes in database records and logs.
 - Disable/regenerate requiring recent re-authentication and second-factor verification.
+- Security notifications and audit events for method enrollment/removal, disablement, recovery-code use/regeneration and administrator recovery, without sensitive data leakage.
+- Active-session listing, single-session revocation and revoke-all behavior using the shared session implementation.
+- Two-person approval for sensitive administrator recovery where configured, including rejection of self-approval.
 - Password reset preserving 2FA, account deactivation and controlled administrator recovery.
 - Existing password-only login remaining unchanged for users without 2FA.
 - Existing browser bans, IP/browser throttles, origin validation, roles and session revocation remaining effective.
 - Passkey interaction if passkeys are implemented in the same codebase.
 
-Add frontend tests for setup, QR/manual entry, confirmation, cancellation, recovery-code display, login challenge, invalid code, recovery-code fallback and accessible feedback. Tests must use deterministic clocks/secrets and must not depend on a real authenticator app or external email service.
+Add frontend tests for setup, QR/manual entry, confirmation, cancellation, adding/removing multiple authenticator enrollments, method management, recovery-code display and TXT download, login challenge, invalid code, recovery-code fallback, security dashboard, activity history, session revocation and accessible feedback. Tests must use deterministic clocks/secrets and must not depend on a real authenticator app or external email service.
 
-## 11. Documentation and acceptance criteria
+## 12. Documentation and acceptance criteria
 
 Document authenticator-app setup, safe storage of recovery codes, device migration, lost-device recovery, administrator reset procedure and the encryption-key backup requirement. Update environment examples with placeholders only; never commit real keys or secrets.
 
@@ -191,10 +222,14 @@ The feature is complete only when:
 - Every active admin-panel account can independently enable or leave 2FA disabled.
 - Accounts with 2FA enabled cannot obtain a full session with only a correct password.
 - Both email verification and authenticator-app TOTP can be independently enabled and used.
+- Users can enroll and manage multiple independent authenticator-app credentials, with individual labels and revocation.
 - Email codes are short-lived, single-use, rate-limited and stored only as keyed hashes; TOTP secrets are encrypted at rest and recovery codes are stored only as hashes.
 - The UI accurately explains that authenticator apps generally provide stronger protection than email codes.
 - Challenges are short-lived, single-use and unusable as normal sessions.
 - Disable/reset/recovery actions are authenticated, rate-limited and audited.
+- Security-sensitive events generate appropriate notifications without exposing secrets.
+- Users can inspect and revoke their own active sessions.
+- The security dashboard and activity history share infrastructure with the passkey plan.
 - Existing password login, forgot-password, browser bans, roles and session protections continue to work.
 - All relevant backend, frontend, migration, lint, build and CI tests pass.
 
