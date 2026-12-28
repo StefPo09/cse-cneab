@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { localDateTimeToUtc, slugify, toLocalDateTime } from "@/components/admin-shared";
+import { ImageFields } from "@/components/admin-media";
+import { changedUrl, localDateTimeToUtc, slugify, toLocalDateTime } from "@/components/admin-shared";
 import { Field } from "@/components/admin-ui";
 import { PostArticle } from "@/components/post-article";
 import { PostCard } from "@/components/post-card";
@@ -27,6 +28,7 @@ function readForm(form: HTMLFormElement, post?: Post): Omit<PostInput, "slug"> {
     excerpt: text("excerpt") || null,
     content: text("content"),
     cover_image_url: text("cover_image_url") || null,
+    cover_image_alt: text("cover_image_alt") || null,
     post_type: text("post_type") as Post["post_type"],
     status,
     published_at:
@@ -130,15 +132,14 @@ function PostForm({
       <Field label="Rezumat (opțional)">
         <input name="excerpt" defaultValue={post?.excerpt ?? ""} maxLength={500} className="admin-input" />
       </Field>
-      <Field label="Link imagine (opțional)">
-        <input
-          name="cover_image_url"
-          type="url"
-          defaultValue={post?.cover_image_url ?? ""}
-          maxLength={500}
-          className="admin-input"
-        />
-      </Field>
+      <ImageFields
+        urlName="cover_image_url"
+        altName="cover_image_alt"
+        urlLabel="Link imagine (opțional)"
+        url={post?.cover_image_url}
+        alt={post?.cover_image_alt}
+        httpsOnly={!post}
+      />
       <Field label="Conținut">
         <textarea name="content" defaultValue={post?.content} required rows={4} className="admin-input resize-y" />
       </Field>
@@ -276,8 +277,15 @@ export function AdminPosts({
                 busy={busy}
                 submitLabel="Salvează modificările"
                 submitClass="admin-secondary-button"
-                onSubmit={(input) =>
-                  onAction(() => updateAdminPost(post.id, input), "Articolul a fost actualizat.")
+                onSubmit={({ cover_image_url, ...input }) =>
+                  onAction(
+                    () =>
+                      updateAdminPost(post.id, {
+                        ...input,
+                        ...changedUrl("cover_image_url", cover_image_url ?? null, post.cover_image_url),
+                      }),
+                    "Articolul a fost actualizat.",
+                  )
                 }
               />
             </details>

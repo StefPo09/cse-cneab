@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { ShareActions } from "@/components/share-actions";
 import type { Post } from "@/lib/api";
 import { formatPostDate, updatedDate } from "@/lib/posts";
 import { PostLabels, PostTags } from "@/components/post-labels";
@@ -11,6 +12,7 @@ export function PostArticle({
   backLabel,
   sectionLabel,
   footerLabel,
+  shareUrl = "",
   preview = false,
 }: {
   post: Post;
@@ -18,6 +20,8 @@ export function PostArticle({
   backLabel: string;
   sectionLabel: string;
   footerLabel: string;
+  /** Needed everywhere but in the preview, which has no share buttons. */
+  shareUrl?: string;
   /** Inside the admin editor: only the article, without navigation. */
   preview?: boolean;
 }) {
@@ -63,7 +67,10 @@ export function PostArticle({
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
             <Image
               src={post.cover_image_url}
-              alt={`Imagine pentru ${sectionLabel.toLocaleLowerCase("ro-RO")}: ${post.title}`}
+              alt={
+                post.cover_image_alt ||
+                `Imagine pentru ${sectionLabel.toLocaleLowerCase("ro-RO")}: ${post.title}`
+              }
               fill
               sizes="(max-width: 896px) 100vw, 896px"
               unoptimized
@@ -76,12 +83,15 @@ export function PostArticle({
           {post.content}
         </div>
         {!preview && (
-          <Link
-            href={backHref}
-            className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
-          >
-            ← {backLabel}
-          </Link>
+          <>
+            <ShareActions title={post.title} url={shareUrl} />
+            <Link
+              href={backHref}
+              className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
+            >
+              ← {backLabel}
+            </Link>
+          </>
         )}
       </article>
       {!preview && (

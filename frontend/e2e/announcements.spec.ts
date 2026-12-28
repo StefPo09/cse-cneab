@@ -198,3 +198,19 @@ test("announcements: editing shows the article states and keeps the address", as
     expires_at: "2026-03-01T10:00:00.000Z",
   });
 });
+
+test("announcements: the article page shows the states and dates of a notice", async ({ page }) => {
+  await page.goto("/noutati/anunt-expirat");
+
+  await expect(page.getByRole("heading", { name: "Anunț expirat de test" })).toBeVisible();
+  await expect(page.getByText("Important")).toBeVisible();
+  await expect(page.getByText("Expirat", { exact: true })).toBeVisible();
+  await expect(page.getByText("Fixat", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Etichete" })).toContainText("Burse");
+  await expect(page.getByText("Publicat la 1 ianuarie 2026")).toBeVisible();
+  await expect(page.getByText("Actualizat la 3 februarie 2026")).toBeVisible();
+  await expect(page.locator('meta[property="article:modified_time"]')).toHaveAttribute(
+    "content",
+    "2026-02-03T10:00:00Z",
+  );
+});

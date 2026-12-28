@@ -1,0 +1,66 @@
+// Answers the server-side fetches of the detail pages during browser tests;
+// requests made by the browser itself are stubbed with `page.route`.
+import { createServer } from "node:http";
+
+const base = {
+  published_at: "2026-01-01T10:00:00Z",
+  created_at: "2026-01-01T10:00:00Z",
+  updated_at: "2026-01-01T10:00:00Z",
+};
+
+const post = (slug, title, postType, cover) => ({
+  ...base,
+  id: 1,
+  slug,
+  title,
+  excerpt: `Rezumat: ${title}.`,
+  content: "Conținut de test.",
+  cover_image_url: cover,
+  post_type: postType,
+  status: "published",
+});
+
+const event = (slug, title, cover) => ({
+  ...base,
+  id: 1,
+  slug,
+  title,
+  description: "Descrierea evenimentului de test.",
+  location: "Aula",
+  starts_at: "2099-01-01T10:00:00Z",
+  ends_at: null,
+  cover_image_url: cover,
+  status: "published",
+});
+
+const cover = "https://cneab.ro/wp/wp-content/uploads/test.jpg";
+
+const items = {
+  "/api/v1/posts/by-slug/noutate-de-distribuit?type=news": {
+    ...post("noutate-de-distribuit", "Noutate de distribuit & aflată", "news", cover),
+    cover_image_alt: "Elevi în curtea colegiului",
+  },
+  "/api/v1/posts/by-slug/anunt-expirat?type=news": {
+    ...post("anunt-expirat", "Anunț expirat de test", "news", null),
+    category: "important",
+    tags: ["burse"],
+    is_pinned: true,
+    is_expired: true,
+    content_updated_at: "2026-02-03T10:00:00Z",
+  },
+  "/api/v1/posts/by-slug/rezultat-de-distribuit?type=impact": post(
+    "rezultat-de-distribuit", "Rezultat de distribuit", "impact", null),
+  "/api/v1/events/by-slug/eveniment-de-distribuit": event(
+    "eveniment-de-distribuit", "Eveniment de distribuit", null),
+  // Crawlers need HTTPS, so this cover must be replaced by the logo.
+  "/api/v1/events/by-slug/eveniment-cu-imagine-nesigura": event(
+    "eveniment-cu-imagine-nesigura", "Eveniment cu imagine nesigură", "http://example.com/a.jpg"),
+};
+
+createServer((request, response) => {
+  const item = items[request.url];
+  const isList = /^\/api\/v1\/(posts|events|team-members)\?/.test(request.url);
+  const found = item || isList || request.url === "/"; // "/" is the readiness check
+  response.writeHead(found ? 200 : 404, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(item ?? (isList ? [] : { detail: "Not found" })));
+}).listen(Number(process.env.E2E_STUB_PORT ?? 3011), "127.0.0.1");

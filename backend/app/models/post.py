@@ -22,6 +22,7 @@ class Post(Base):
     )
     status: Mapped[str] = mapped_column(String(20), default="draft", index=True, nullable=False)
     cover_image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cover_image_alt: Mapped[str | None] = mapped_column(String(300), nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     category: Mapped[str] = mapped_column(
         String(20), default="general", server_default="general", nullable=False

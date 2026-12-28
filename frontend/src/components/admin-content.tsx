@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { AdminPosts } from "@/components/admin-posts";
 import { LoadError } from "@/components/load-error";
+import { PublishingChecklist } from "@/components/admin-media";
 import { AdminFormSkeleton } from "@/components/skeleton";
 import {
   AdminNotice,
@@ -108,6 +109,7 @@ function AdminContentSection({
             : undefined
         }
       />
+      {isAdmin && <PublishingChecklist />}
       <div className="mt-6 grid gap-8">
         {isAdmin && (
           <>
@@ -144,7 +146,14 @@ function AdminContentSection({
               <input name="category" required maxLength={100} className="admin-input" />
             </Field>
             <Field label="Link fișier" full>
-              <input name="file_url" type="url" required className="admin-input" />
+              <input
+                name="file_url"
+                type="url"
+                required
+                pattern="https://.+"
+                title="Introdu un link HTTPS."
+                className="admin-input"
+              />
             </Field>
             <Field label="Descriere" full>
               <textarea name="description" rows={2} className="admin-input resize-y" />
@@ -177,8 +186,12 @@ function AdminContentSection({
                         updateAdminDocument(document.id, {
                           title: String(values.get("title") ?? ""),
                           category: String(values.get("category") ?? ""),
-                          file_url: fileUrl,
-                          file_name: fileUrl.split("/").pop() ?? null,
+                          ...(fileUrl !== document.file_url
+                            ? {
+                                file_url: fileUrl,
+                                file_name: fileUrl.split("/").pop() ?? null,
+                              }
+                            : {}),
                           description: String(values.get("description") ?? "") || null,
                           is_public: values.get("is_public") === "on",
                         }),
