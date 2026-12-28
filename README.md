@@ -215,6 +215,10 @@ serverului care rulează backendul.
 
 ## Backup și restaurare
 
+Formularele trimit către pagina `/confidentialitate`. Setează
+`PRIVACY_CONTACT_EMAIL` în mediul frontend-ului înainte de build ca pagina să
+afișeze adresa pentru cererile de ștergere.
+
 Inventarul datelor din formularele de idei/sesizări și deciziile de retenție
 care așteaptă aprobare sunt documentate în
 [`docs/feedback-data-retention.md`](docs/feedback-data-retention.md). Nu este

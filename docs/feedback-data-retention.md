@@ -22,6 +22,11 @@ deja trimise. Notificările din panou păstrează aceleași detalii; ștergerea
 mesajului le șterge împreună cu e-mailurile netrimise. Baza de date și
 backupurile ei conțin mesajele și datele de contact.
 
+Formularele afișează o informare scurtă, cu link către `/confidentialitate`.
+Adresa pentru cererile de ștergere se setează la build prin
+`PRIVACY_CONTACT_EMAIL`. Textul este o ciornă care trebuie aprobată de școală
+înainte de lansare.
+
 ## Acces și ștergere curente
 
 - Mesajele sunt private, nu sunt listate în API-ul public.

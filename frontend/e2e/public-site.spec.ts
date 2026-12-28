@@ -830,3 +830,22 @@ test("admin sees failed emails and resends them", async ({ page }) => {
   expect(sent).toEqual(["POST"]);
 });
 
+test("both forms say who receives the message and link to the privacy page", async ({ page }) => {
+  await page.route("**/api/v1/**", (route) => route.fulfill(json([])));
+  await page.goto("/");
+
+  for (const button of ["Trimite ideea", "Trimite sesizarea"]) {
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: button }) });
+    await expect(form).toContainText("în panoul securizat și pe e-mail");
+    await expect(form.getByRole("link", { name: "Cum folosim datele tale" })).toHaveAttribute(
+      "href",
+      "/confidentialitate",
+    );
+  }
+
+  await page.getByRole("link", { name: "Cum folosim datele tale" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Confidențialitate" })).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("Perioada de păstrare nu este încă stabilită");
+  await expect(page.getByRole("main")).toContainText("Adresează-te Consiliului Elevilor");
+});
+

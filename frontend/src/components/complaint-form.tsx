@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { PrivacyNotice } from "@/components/privacy-notice";
 import { submitComplaint } from "@/lib/api";
 
 export function ComplaintForm() {
@@ -128,6 +129,8 @@ export function ComplaintForm() {
           className="resize-y border border-border-subtle bg-bg-surface px-3.5 py-3 font-normal outline-none transition placeholder:text-text-secondary focus:border-alert-red focus:ring-2 focus:ring-alert-red/15"
         />
       </label>
+
+      <PrivacyNotice />
 
       <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button

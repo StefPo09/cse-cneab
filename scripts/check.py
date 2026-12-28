@@ -28,6 +28,8 @@ ENVIRONMENT = {
     "BACKEND_URL": "http://127.0.0.1:8000",
     "SITE_URL": "https://cse-cneab.adv.ro",
     "NEXT_TELEMETRY_DISABLED": "1",
+    # Empty on both sides, whatever a developer's .env.local says.
+    "PRIVACY_CONTACT_EMAIL": "",
 }
 
 _REGRESSION_FILES = ("auth", "security", "staff_permissions")
