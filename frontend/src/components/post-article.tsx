@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { ShareActions } from "@/components/share-actions";
 import type { Post } from "@/lib/api";
 
 function publicationDate(value: string): string {
@@ -17,12 +18,14 @@ export function PostArticle({
   backLabel,
   sectionLabel,
   footerLabel,
+  shareUrl,
 }: {
   post: Post;
   backHref: string;
   backLabel: string;
   sectionLabel: string;
   footerLabel: string;
+  shareUrl: string;
 }) {
   const publishedAt = post.published_at ?? post.created_at;
 
@@ -58,7 +61,10 @@ export function PostArticle({
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
             <Image
               src={post.cover_image_url}
-              alt={`Imagine pentru ${sectionLabel.toLocaleLowerCase("ro-RO")}: ${post.title}`}
+              alt={
+                post.cover_image_alt ||
+                `Imagine pentru ${sectionLabel.toLocaleLowerCase("ro-RO")}: ${post.title}`
+              }
               fill
               sizes="(max-width: 896px) 100vw, 896px"
               unoptimized
@@ -70,6 +76,7 @@ export function PostArticle({
         <div className="mt-8 whitespace-pre-line text-[15px] leading-8 text-text-primary">
           {post.content}
         </div>
+        <ShareActions title={post.title} url={shareUrl} />
         <Link
           href={backHref}
           className="mt-10 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"

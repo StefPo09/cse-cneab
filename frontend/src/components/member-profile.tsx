@@ -9,6 +9,7 @@ import { getTeamMember, type TeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { MemberProfileSkeleton } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
+import { SearchLink } from "@/components/search-link";
 
 export function MemberProfile({ initialMember }: { initialMember: TeamMember | null }) {
   const { id } = useParams<{ id: string }>();
@@ -53,12 +54,15 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
               </span>
             </span>
           </Link>
-          <Link
-            href="/echipa"
-            className="text-sm font-semibold text-brand-navy transition hover:text-brand-emerald"
-          >
-            ← Înapoi la echipă
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/echipa"
+              className="text-sm font-semibold text-brand-navy transition hover:text-brand-emerald"
+            >
+              ← Înapoi la echipă
+            </Link>
+            <SearchLink />
+          </div>
         </div>
       </header>
 
@@ -72,7 +76,7 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
                 {member.photo_url ? (
                   <Image
                     src={member.photo_url}
-                    alt={`Fotografie portret: ${member.name}`}
+                    alt={member.photo_alt || `Fotografie portret: ${member.name}`}
                     fill
                     sizes="(max-width: 768px) 80vw, 280px"
                     unoptimized

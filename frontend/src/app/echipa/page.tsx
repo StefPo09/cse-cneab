@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { ServerTeamGrid, ServerTeamPresentation } from "@/components/server/public-content";
+import { SearchLink } from "@/components/search-link";
 
 export const metadata: Metadata = {
   title: "Biroul executiv (BEx) | Consiliul Elevilor CNEAB",
@@ -59,6 +60,7 @@ export default function TeamPage() {
             <Link className="site-nav-link" href="/#trimite-idee">
               Feedback
             </Link>
+            <SearchLink />
           </nav>
         </div>
       </header>

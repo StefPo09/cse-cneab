@@ -1,13 +1,14 @@
 import { defineConfig } from "@playwright/test";
 
 import {
-  NO_BACKEND_URL,
+  DETAIL_STUB_URL,
   SITE_PORT,
   SSR_PORT,
   STUB_PORT,
   STUB_URL,
 } from "./e2e/support/servers";
 
+// Server-rendered pages fetch a stub, never a developer's backend.
 const nextServer = (port: number, backendUrl: string) => ({
   command: `npx next start --hostname 127.0.0.1 --port ${port}`,
   // A static file, so waiting for the server does not call the backend.
@@ -28,11 +29,16 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: [
-    // Without a backend: the browser loads the data, and tests stub it there.
-    nextServer(SITE_PORT, NO_BACKEND_URL),
-    // With a stub backend: for what the server renders.
+    // Lists are loaded by the browser, where tests stub them with `page.route`.
     {
-      command: `node e2e/support/stub-backend.mjs ${STUB_PORT}`,
+      command: "node e2e/stub-backend.mjs",
+      url: DETAIL_STUB_URL,
+      reuseExistingServer: false,
+    },
+    nextServer(SITE_PORT, DETAIL_STUB_URL),
+    // With data for the lists too: for what the server renders.
+    {
+      command: `node e2e/support/stub-public-data.mjs ${STUB_PORT}`,
       url: `${STUB_URL}/__requests`,
       reuseExistingServer: false,
     },

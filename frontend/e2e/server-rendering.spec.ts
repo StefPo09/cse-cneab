@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { NO_BACKEND_URL, SSR_URL, STUB_URL } from "./support/servers";
+import { DETAIL_STUB_URL, SSR_URL, STUB_URL } from "./support/servers";
 
 // Far from Romania, so a date that depends on the zone would break hydration.
 test.use({ timezoneId: "Pacific/Auckland" });
@@ -122,7 +122,7 @@ test("server rendering: polls are left to the browser, which knows who voted", a
   expect(log.filter((entry) => entry.path.startsWith("/api/v1/polls"))).toEqual([]);
 });
 
-test("server rendering: without a backend the browser loads the data", async ({ page, request }) => {
+test("server rendering: without data from the backend the browser loads it", async ({ page, request }) => {
   const response = await request.get("/noutati");
   expect(response.status()).toBe(200);
   expect(await response.text()).toContain("Se încarcă noutățile...");
@@ -153,7 +153,7 @@ test("server rendering: the backend address stays out of the browser bundles", (
   expect(scripts.length).toBeGreaterThan(0);
   const bundles = scripts.map((file) => readFileSync(path.join(root, file), "utf8")).join("\n");
 
-  for (const secret of ["BACKEND_URL", "127.0.0.1:8000", STUB_URL, NO_BACKEND_URL]) {
+  for (const secret of ["BACKEND_URL", "127.0.0.1:8000", STUB_URL, DETAIL_STUB_URL]) {
     expect(bundles).not.toContain(secret);
   }
 });

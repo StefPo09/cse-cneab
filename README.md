@@ -302,7 +302,9 @@ python scripts/check.py --list     # numele grupurilor
   `ci.yml` nu rulează toate grupurile.
 
 Sunt necesare Python 3.11 (sau mai nou), `uv`, Node 24 și Git Bash pe Windows.
-Porturile 3010, 3013, 3014 și 3019 trebuie să fie libere (dacă sunt ocupate, variabila `E2E_PORT` mută tot grupul). Testele ignoră `backend/.env`.
+Porturile 3010, 3011, 3013 și 3014 trebuie să fie libere (se pot schimba cu
+`E2E_PORT`, care mută și 3013 și 3014, și `E2E_STUB_PORT`). Testele ignoră
+`backend/.env`.
 
 ## Deployment
 
@@ -378,6 +380,12 @@ Smoke check-ul folosește `curl` și `python3`; rulează-l după deploy sau din
 monitorizarea existentă. Repository-ul nu definește un proces de deploy sau
 un process manager, deci verificarea nu este legată de un anumit host.
 
-Fluxul de pregătire, verificare, publicare și arhivare a conținutului, împreună
-cu limitele actuale ale câmpurilor media, este descris în
-[`docs/editorial-media-workflow.md`](docs/editorial-media-workflow.md).
+## Conținut și media
+
+Pașii de pregătire, verificare, publicare și arhivare apar în panoul de
+administrare, sub „Verificări înainte de publicare”. Imaginile și documentele
+sunt linkuri HTTPS; aplicația nu încarcă fișiere. Imaginile de copertă și
+fotografiile membrilor au un câmp pentru text alternativ, iar fără el se
+folosește o descriere generică. Nu se adaugă portrete fără acordul și fișierele
+primite, iar infrastructura de upload se adaugă numai după o decizie despre
+furnizor, buget, drepturi și backup.

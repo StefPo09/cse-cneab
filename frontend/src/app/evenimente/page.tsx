@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { ServerEventsList } from "@/components/server/public-content";
+import { SearchLink } from "@/components/search-link";
 
 export const metadata: Metadata = {
   title: "Evenimente | Consiliul Elevilor CNEAB",
@@ -56,6 +57,7 @@ export default function EventsPage() {
             <Link className="site-nav-link" href="/#trimite-idee">
               Feedback
             </Link>
+            <SearchLink />
           </nav>
         </div>
       </header>
