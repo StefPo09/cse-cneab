@@ -73,7 +73,7 @@ export function MemberProfile() {
                 {member.photo_url ? (
                   <ContentImage
                     src={member.photo_url}
-                    alt={`Fotografie portret: ${member.name}`}
+                    alt={member.photo_alt || `Fotografie portret: ${member.name}`}
                     fill
                     sizes="(max-width: 768px) 80vw, 280px"
                     className="object-cover"

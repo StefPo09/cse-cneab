@@ -44,7 +44,7 @@ export function PostCard({
           <div className="relative aspect-video bg-brand-navy-soft">
             <ContentImage
               src={post.cover_image_url}
-              alt={`Imagine pentru articolul ${post.title}`}
+              alt={post.cover_image_alt || `Imagine pentru articolul ${post.title}`}
               fill
               sizes={sizes}
               loading={eager ? "eager" : "lazy"}

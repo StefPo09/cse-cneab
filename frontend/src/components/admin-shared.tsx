@@ -34,6 +34,20 @@ export function toLocalDateTime(value: string) {
   return localDate.toISOString().slice(0, 16);
 }
 
+/**
+ * A link for an edit request, left out when unchanged: the API accepts only
+ * HTTPS, and an older link must not block the rest of the edit.
+ */
+export function changedUrl<K extends string>(
+  field: K,
+  value: FormDataEntryValue | null,
+  current: string | null,
+): Partial<Record<K, string | null>> {
+  const next = String(value ?? "").trim();
+  if (next === (current ?? "")) return {};
+  return { [field]: next || null } as Record<K, string | null>;
+}
+
 export function localDateTimeToUtc(value: string) {
   return value ? new Date(value).toISOString() : null;
 }
