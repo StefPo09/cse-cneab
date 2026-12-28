@@ -200,3 +200,45 @@ test("faq: other staff roles have no FAQ administration", async ({ page }) => {
   await expect(page.locator("aside nav").getByRole("link", { name: "Întrebări frecvente" })).toHaveCount(0);
   await expect(page.locator("#intrebari")).toHaveCount(0);
 });
+
+test("faq: a search result opens its answer", async ({ page }) => {
+  const many = Array.from({ length: 12 }, (_, index) => ({
+    ...faqs[1],
+    id: index + 1,
+    display_order: index,
+    question: `Întrebarea numărul ${index + 1}?`,
+  }));
+  const found = {
+    query: "numarul",
+    groups: [
+      {
+        type: "faq",
+        total: 1,
+        items: [
+          {
+            id: 12,
+            title: "Întrebarea numărul 12?",
+            excerpt: "",
+            href: "/intrebari-frecvente#faq-12",
+            category: null,
+            date: null,
+          },
+        ],
+      },
+    ],
+  };
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    return route.fulfill(json(path.endsWith("/search") ? found : path.endsWith("/faq") ? many : []));
+  });
+  await page.goto("/cautare?q=numarul");
+  await expect(page.getByRole("heading", { level: 2, name: "Întrebări frecvente" })).toBeVisible();
+
+  await page.getByRole("link", { name: /Întrebarea numărul 12/ }).click();
+
+  await expect(page).toHaveURL(/\/intrebari-frecvente#faq-12$/);
+  const question = page.getByRole("button", { name: "Întrebarea numărul 12?" });
+  await expect(question).toHaveAttribute("aria-expanded", "true");
+  await expect(question).toBeFocused();
+  await expect(question).toBeInViewport();
+});

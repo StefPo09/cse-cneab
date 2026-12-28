@@ -620,7 +620,7 @@ export function voteOnPoll(
   });
 }
 
-export type SearchType = "news" | "impact" | "event" | "document" | "member";
+export type SearchType = "news" | "impact" | "event" | "document" | "member" | "faq";
 
 export type SearchItem = {
   id: number;

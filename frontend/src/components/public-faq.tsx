@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { LoadError } from "@/components/load-error";
 import { FaqSkeletons } from "@/components/skeleton";
@@ -139,10 +139,21 @@ export function PublicFaq() {
 function FaqEntry({ faq }: { faq: Faq }) {
   const [open, setOpen] = useState(false);
   const panel = `faq-answer-${faq.id}`;
+  const button = useRef<HTMLButtonElement>(null);
+
+  // Search results link to one question, which only exists once the list arrived.
+  useEffect(() => {
+    if (window.location.hash !== `#faq-${faq.id}`) return;
+    queueMicrotask(() => setOpen(true));
+    button.current?.scrollIntoView({ block: "center" });
+    button.current?.focus({ preventScroll: true });
+  }, [faq.id]);
+
   return (
-    <div className="border border-border-subtle bg-bg-surface">
+    <div id={`faq-${faq.id}`} className="border border-border-subtle bg-bg-surface">
       <h3>
         <button
+          ref={button}
           type="button"
           id={`${panel}-button`}
           aria-expanded={open}

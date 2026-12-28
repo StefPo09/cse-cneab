@@ -12,6 +12,7 @@ from app.core.db import get_db
 from app.core.search_text import excerpt, fold, normalize_query
 from app.models.document import Document
 from app.models.event import Event
+from app.models.faq import Faq
 from app.models.post import Post
 from app.models.team_member import TeamMember
 from app.schemas.search import SearchGroup, SearchItem, SearchResponse, SearchType
@@ -173,6 +174,30 @@ async def _members(db: AsyncSession, query: str, limit: int):
     return items, total
 
 
+async def _faqs(db: AsyncSession, query: str, limit: int):
+    faqs, total = await _matches(
+        db,
+        query,
+        limit,
+        model=Faq,
+        visible=Faq.status == "published",
+        title=Faq.question,
+        body=Faq.answer,
+        order=(Faq.updated_at.desc(), Faq.id.desc()),
+    )
+    items = [
+        SearchItem(
+            id=faq.id,
+            title=faq.question,
+            excerpt=excerpt(query, faq.answer),
+            # Questions have no page of their own.
+            href=f"/intrebari-frecvente#faq-{faq.id}",
+        )
+        for faq in faqs
+    ]
+    return items, total
+
+
 @router.get("", response_model=SearchResponse)
 async def search(
     q: str = Query(max_length=200),
@@ -192,6 +217,7 @@ async def search(
         ("event", await _events(db, query, limit)),
         ("document", await _documents(db, query, limit)),
         ("member", await _members(db, query, limit)),
+        ("faq", await _faqs(db, query, limit)),
     ]
     return SearchResponse(
         query=text,
