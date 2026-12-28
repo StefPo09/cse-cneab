@@ -94,6 +94,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 `users.code` (`user_1`, `user_2`, …) is generated from the ID; the username and first/last name are separate. The `user_roles` view lists users with their roles. A migration that rebuilds `users` must drop and recreate that view and keep the generated column and the check on ID 1.
 
 - Sessions are HMAC-signed HTTP-only cookies carrying only a session id; the `auth_sessions` row and the user are checked on every request.
+- Passkeys (`core/passkeys.py`, library `webauthn`) are an optional second way in; every account keeps its password. Both ways start sessions through `core/sessions.py`. Changing passkeys or revoking all other sessions needs a confirmation from the last 10 minutes (`endpoints/security.py`). Failed passkeys have their own IP delay and never count towards the browser ban. `core/security.py` holds the shared security events (kept 180 days), owner alerts and password check, meant for 2FA too.
 - Forgot password (`core/password_reset.py`): single-use links valid 30 minutes, stored only as HMACs, sent at once and never queued. `cancel_reset_links` runs on every password, address or access change. A reset does not lift a browser ban.
 - `get_current_user` rejects accounts with `must_change_password`. Only `/auth/me` and `/auth/password` use `get_authenticated_user`.
 - A BEx account links to its profile by `users.member_id`; a linked profile cannot be deleted, and deactivating it blocks the account.

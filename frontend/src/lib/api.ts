@@ -1,3 +1,5 @@
+import { createPasskey, getPasskey } from "@/lib/webauthn";
+
 export const ROLE_LABELS = {
   admin: "Administrator",
   president: "Președinte",
@@ -191,6 +193,47 @@ export type DocumentInput = {
   is_public: boolean;
 };
 
+export type Passkey = {
+  id: number;
+  label: string;
+  transports: string[];
+  backup_eligible: boolean;
+  backed_up: boolean;
+  created_at: string;
+  last_used_at: string | null;
+};
+
+export type ActiveSession = {
+  /** Identifies the session without being its cookie. */
+  ref: string;
+  current: boolean;
+  method: "password" | "passkey" | null;
+  browser: string | null;
+  created_at: string;
+  last_seen_at: string | null;
+};
+
+export type SecurityOverview = {
+  passkeys: Passkey[];
+  sessions: ActiveSession[];
+  /** Until when sensitive changes are allowed. */
+  confirmed_until: string | null;
+};
+
+export type SecurityEvent = {
+  id: number;
+  event: string;
+  method: string | null;
+  success: boolean;
+  browser: string | null;
+  created_at: string;
+};
+
+type CeremonyOptions = {
+  ceremony_id: string;
+  public_key: Record<string, unknown>;
+};
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -247,6 +290,80 @@ export function adminLogin(username: string, password: string): Promise<User> {
     method: "POST",
     body: JSON.stringify({ username, password }),
   });
+}
+
+const post = <T>(path: string, body?: unknown) =>
+  adminRequest<T>(path, {
+    method: "POST",
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+/** Asks the server for a challenge and lets the authenticator answer it. */
+async function answerChallenge(
+  path: string,
+  answer: (options: Record<string, unknown>) => Promise<unknown>,
+) {
+  const options = await post<CeremonyOptions>(path);
+  return {
+    ceremony_id: options.ceremony_id,
+    credential: await answer(options.public_key),
+  };
+}
+
+export async function passkeyLogin(): Promise<User> {
+  return post<User>(
+    "/auth/passkey/verify",
+    await answerChallenge("/auth/passkey/options", getPasskey),
+  );
+}
+
+export function getSecurityOverview(): Promise<SecurityOverview> {
+  return adminRequest<SecurityOverview>("/security");
+}
+
+export function getSecurityActivity(): Promise<SecurityEvent[]> {
+  return adminRequest<SecurityEvent[]>("/security/activity");
+}
+
+export function confirmWithPassword(password: string): Promise<void> {
+  return post<void>("/security/confirm", { password });
+}
+
+export async function confirmWithPasskey(): Promise<void> {
+  return post<void>(
+    "/security/confirm/passkey",
+    await answerChallenge("/security/confirm/passkey/options", getPasskey),
+  );
+}
+
+export async function addPasskey(label: string): Promise<Passkey> {
+  const answer = await answerChallenge("/security/passkeys/options", createPasskey);
+  return post<Passkey>("/security/passkeys", { ...answer, label });
+}
+
+export function renamePasskey(id: number, label: string): Promise<Passkey> {
+  return adminRequest<Passkey>(`/security/passkeys/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ label }),
+  });
+}
+
+export function removePasskey(id: number): Promise<void> {
+  return adminRequest<void>(`/security/passkeys/${id}`, { method: "DELETE" });
+}
+
+export function revokeSession(ref: string): Promise<void> {
+  return adminRequest<void>(`/security/sessions/${encodeURIComponent(ref)}`, {
+    method: "DELETE",
+  });
+}
+
+export function revokeOtherSessions(): Promise<void> {
+  return post<void>("/security/sessions/revoke-others");
+}
+
+export function removeAccountPasskeys(id: number): Promise<void> {
+  return adminRequest<void>(`/users/${id}/passkeys`, { method: "DELETE" });
 }
 
 export function requestPasswordReset(identifier: string): Promise<{ detail: string }> {

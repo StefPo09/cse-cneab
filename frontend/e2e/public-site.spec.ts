@@ -289,6 +289,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     await expect(navigation.getByRole("link", { name: "Notificări" })).toBeVisible();
     await expect(navigation.getByRole("link", { name: "Sesizări" })).toBeVisible();
     await expect(navigation.getByRole("link", { name: "Cutia cu idei" })).toBeVisible();
+    await expect(navigation.getByRole("link", { name: "Securitate" })).toBeVisible();
 
     await expect(navigation.getByRole("link", { name: "Evenimente" })).toHaveCount(
       roleCase.events ? 1 : 0,
