@@ -25,6 +25,8 @@ jobs:
             group: permissions
           - name: "Polls: one vote per IP"
             group: polls
+          - name: "Passkeys: WebAuthn, recovery and sessions"
+            group: passkeys
           - name: "Backend core regression tests"
             group: backend-core
     steps:
@@ -58,6 +60,8 @@ jobs:
             group: two-factor
           - name: "Browser bans: blocked visitor routes"
             group: ban-routes
+          - name: "Passkeys: sign-in and security section"
+            group: passkey-login
           - name: "Public site: pages, PWA and accessibility"
             group: public-site
     steps:

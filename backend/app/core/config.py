@@ -1,5 +1,7 @@
+import ipaddress
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet
 from pydantic import EmailStr, Field, field_validator, model_validator
@@ -7,6 +9,42 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 PUBLIC_SITE_ORIGIN = "https://cse-cneab.adv.ro"
+
+
+def _check_rp_id(rp_id: str, production: bool) -> None:
+    try:
+        ipaddress.ip_address(rp_id)
+        is_ip = True
+    except ValueError:
+        is_ip = False
+    if (
+        is_ip
+        or rp_id != rp_id.lower()
+        or any(character in rp_id for character in ":/@*? ")
+        or rp_id.startswith(".")
+        or rp_id.endswith(".")
+        or (production and "." not in rp_id)
+    ):
+        raise ValueError("WEBAUTHN_RP_ID must be a domain name, without scheme, port or path.")
+
+
+def _check_webauthn_origin(origin: str, rp_id: str, production: bool) -> None:
+    parts = urlsplit(origin)
+    host = parts.hostname or ""
+    local = host == "localhost" or host.endswith(".localhost")
+    if (
+        parts.scheme not in {"http", "https"}
+        # Browsers send the bare origin, so anything more would never match.
+        or origin != f"{parts.scheme}://{parts.netloc}"
+        or origin != origin.lower()
+        or "@" in parts.netloc
+        or "*" in origin
+        or (parts.scheme == "http" and (production or not local))
+        or not (host == rp_id or host.endswith(f".{rp_id}"))
+    ):
+        raise ValueError(
+            "WEBAUTHN_ORIGINS must hold exact origins on WEBAUTHN_RP_ID (HTTPS in production)."
+        )
 
 
 class Settings(BaseSettings):
@@ -42,6 +80,11 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     smtp_timeout_seconds: float = Field(default=10, ge=1, le=60)
     frontend_url: str = "http://localhost:3000"
+    # Passkeys. Set the ID and the origins together, or neither.
+    webauthn_rp_id: str | None = None
+    webauthn_rp_name: str = "CȘE CNEAB"
+    webauthn_origins: list[str] | None = None
+    webauthn_challenge_ttl_seconds: int = Field(default=300, ge=30, le=600)
 
     @model_validator(mode="after")
     def require_production_settings(self):
@@ -55,6 +98,25 @@ class Settings(BaseSettings):
                 for origin in self.cors_origins
             ):
                 raise ValueError("Production CORS_ORIGINS must contain only explicit HTTPS origins.")
+        return self
+
+    @model_validator(mode="after")
+    def configure_webauthn(self):
+        production = self.environment == "production"
+        rp_id = (self.webauthn_rp_id or "").strip() or None
+        origins = self.webauthn_origins
+        if (rp_id is None) != (origins is None):
+            raise ValueError("Set both WEBAUTHN_RP_ID and WEBAUTHN_ORIGINS, or neither.")
+        if rp_id is None:
+            # Production never falls back to localhost: it uses the public site.
+            default = PUBLIC_SITE_ORIGIN if production else "http://localhost:3000"
+            rp_id, origins = urlsplit(default).hostname, [default]
+        _check_rp_id(rp_id, production)
+        if not origins:
+            raise ValueError("WEBAUTHN_ORIGINS must list at least one origin.")
+        for origin in origins:
+            _check_webauthn_origin(origin, rp_id, production)
+        self.webauthn_rp_id, self.webauthn_origins = rp_id, origins
         return self
 
     @field_validator("two_factor_encryption_key")

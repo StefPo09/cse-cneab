@@ -23,8 +23,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import email
 from app.core.config import settings
-from app.core.sessions import aware
-from app.models.security import (
+from app.core.security import utc as aware
+from app.models.two_factor import (
     RecoveryCode,
     TotpCredential,
     TwoFactorChallenge,

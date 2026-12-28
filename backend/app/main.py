@@ -23,7 +23,7 @@ from app.core.auth import (
 from app.core.db import SessionLocal
 from app.core.email_queue import run_worker
 from app.models.login_attempt import LoginAttempt
-from app.models.security import TwoFactorSettings
+from app.models.two_factor import TwoFactorSettings
 
 logger = logging.getLogger("app.requests")
 

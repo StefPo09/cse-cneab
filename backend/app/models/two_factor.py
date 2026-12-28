@@ -1,8 +1,8 @@
-"""Two-factor sign-in and the account security log."""
+"""Two-factor sign-in."""
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -80,22 +80,6 @@ class TwoFactorEmailSend(Base):
     browser_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     ip_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
-
-
-class SecurityEvent(Base):
-    """What happened to an account. Shared by every way of signing in."""
-
-    __tablename__ = "security_events"
-    __table_args__ = (Index("ix_security_events_user_time", "user_id", "created_at"),)
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = _user_column()
-    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
-    event: Mapped[str] = mapped_column(String(40), nullable=False)
-    outcome: Mapped[str] = mapped_column(String(10), nullable=False)
-    method: Mapped[str | None] = mapped_column(String(20), nullable=True)
-    browser_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
 
 
 class AccountRecoveryRequest(Base):

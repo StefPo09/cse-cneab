@@ -3,27 +3,57 @@
 import { useState, type FormEvent } from "react";
 
 import {
-  ApiError,
-  getSecurity,
-  security,
-  type AuthenticatorSetup,
+  addPasskey,
+  confirmWithPasskey,
+  confirmWithPassword,
+  getSecurityActivity,
+  getSecurityOverview,
+  getTwoFactorStatus,
+  removePasskey,
+  renamePasskey,
+  revokeOtherSessions,
+  revokeSession,
+  twoFactor,
+  type Passkey,
   type SecondFactor,
   type SecurityEvent,
-  type SecurityOverview,
 } from "@/lib/api";
+import { AdminNotice, formatDate, useAdminAction } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
-import { formatDate, useAdminAction } from "@/components/admin-shared";
+import { AdminTwoFactor } from "@/components/admin-two-factor";
 import { LoadError } from "@/components/load-error";
 import { METHOD_LABELS } from "@/components/second-factor-form";
 import { AdminListSkeleton } from "@/components/skeleton";
 import { useResource } from "@/lib/use-resource";
+import { passkeyErrorMessage, usePasskeySupport } from "@/lib/webauthn";
 
-const EVENT_LABELS: Record<string, string> = {
-  login: "Autentificare",
-  reauth: "Confirmarea identității",
-  setup: "Cod de configurare",
+const TRANSPORTS: Record<string, string> = {
+  internal: "pe dispozitiv",
+  hybrid: "telefon (QR)",
+  usb: "USB",
+  nfc: "NFC",
+  ble: "Bluetooth",
+  "smart-card": "smart card",
+};
+
+const METHODS: Record<string, string> = {
+  password: "parolă",
+  passkey: "passkey",
+  totp: "aplicație de autentificare",
+  email: "cod pe e-mail",
+  recovery: "cod de recuperare",
+};
+
+const EVENTS: Record<string, string> = {
+  passkey_added: "Passkey adăugat",
+  passkey_renamed: "Passkey redenumit",
+  passkey_removed: "Passkey eliminat",
+  passkeys_reset: "Passkey-uri eliminate de administrator",
+  session_revoked: "Sesiune închisă",
+  sessions_revoked: "Celelalte sesiuni închise",
   password_changed: "Parolă schimbată",
   password_reset: "Parolă resetată prin e-mail",
+  password_reset_by_admin: "Parolă resetată de administrator",
   email_changed: "Adresa de e-mail schimbată",
   email_2fa_enabled: "Verificare pe e-mail activată",
   email_2fa_disabled: "Verificare pe e-mail dezactivată",
@@ -33,561 +63,386 @@ const EVENT_LABELS: Record<string, string> = {
   recovery_codes_regenerated: "Coduri de recuperare regenerate",
   recovery_code_used: "Cod de recuperare folosit",
   two_factor_disabled: "Autentificare în doi pași dezactivată",
-  session_revoked: "Sesiune închisă",
-  other_sessions_revoked: "Celelalte sesiuni închise",
   admin_recovery_requested: "Recuperare cerută de administrator",
-  admin_recovery: "Resetare de către administrator",
+  admin_recovery: "Doi pași resetat de administrator",
   admin_role_removed: "Rolul de administrator retras",
 };
 
-const METHOD_NAMES: Record<string, string> = {
-  password: "parolă",
-  totp: "aplicație de autentificare",
-  email: "cod pe e-mail",
-  recovery: "cod de recuperare",
-};
-
-const hintClass = "text-sm leading-6 text-text-secondary";
-const headingClass = "font-serif text-lg font-bold text-brand-navy";
-
-function eventText(event: SecurityEvent) {
-  return [
-    EVENT_LABELS[event.event] ?? event.event,
-    event.outcome === "failure" ? "eșuată" : "reușită",
-    event.method ? METHOD_NAMES[event.method] : null,
-    event.browser,
-    event.by_admin ? "de către un administrator" : null,
-    formatDate(event.created_at),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-function downloadCodes(codes: string[]) {
-  const text = [
-    "Coduri de recuperare — CȘE CNEAB",
-    "",
-    "Fiecare cod poate fi folosit o singură dată.",
-    "Păstrează acest fișier într-un loc privat și sigur; oricine îl are poate trece de verificare.",
-    "",
-    ...codes,
-    "",
-  ].join("\r\n");
-  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "coduri-recuperare-cse.txt";
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function RecoveryCodes({ codes, onClose }: { codes: string[]; onClose: () => void }) {
-  const [message, setMessage] = useState("");
-
-  return (
-    <div role="region" aria-label="Coduri de recuperare noi" className="grid gap-3 border border-brand-gold bg-bg-page p-4">
-      <h3 className={headingClass}>Salvează codurile de recuperare</h3>
-      <p className="text-sm leading-6">
-        Nu vor mai fi afișate. Fiecare funcționează o singură dată, dacă nu ai acces la celelalte metode.
-        Copiază-le într-un loc sigur sau descarcă fișierul; acesta este creat în browser și nu este
-        păstrat de server. Dacă îl pierzi, generează coduri noi.
-      </p>
-      <ul className="grid gap-1 font-mono text-sm sm:grid-cols-2">
-        {codes.map((code) => (
-          <li key={code}>{code}</li>
-        ))}
-      </ul>
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          className="admin-primary-button"
-          onClick={() => {
-            try {
-              downloadCodes(codes);
-              setMessage("Descărcarea a început. Verifică dosarul de descărcări.");
-            } catch {
-              setMessage("Fișierul nu a putut fi descărcat. Copiază codurile manual.");
-            }
-          }}
-        >
-          Descarcă codurile (.txt)
-        </button>
-        <button type="button" className="admin-secondary-button" onClick={onClose}>
-          Am salvat codurile
-        </button>
-      </div>
-      {message && (
-        <p role="status" className="text-sm">
-          {message}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function Reauthentication({
-  overview,
-  onConfirmed,
-}: {
-  overview: SecurityOverview;
-  onConfirmed: () => Promise<void>;
-}) {
-  const methods: SecondFactor[] = [];
-  if (overview.authenticators.length > 0) methods.push("totp");
-  if (overview.email.enabled && !overview.email.needs_verification) methods.push("email");
-  if (overview.enabled && overview.recovery_codes_remaining > 0) methods.push("recovery");
-  const [method, setMethod] = useState<SecondFactor | undefined>(methods[0]);
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
-  const action = useAdminAction(async () => {});
-
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
-    const confirmed = await action.run(
-      () => security.reauthenticate(password, overview.enabled ? method : undefined, code || undefined),
-      "Identitatea a fost confirmată.",
-    );
-    if (confirmed) await onConfirmed();
+function eventLabel(item: SecurityEvent) {
+  if (item.event === "login") {
+    return item.success ? "Autentificare reușită" : "Autentificare nereușită";
   }
-
-  return (
-    <form onSubmit={handleSubmit} className="grid max-w-md gap-3">
-      <h3 className={headingClass}>Confirmă identitatea</h3>
-      <p className={hintClass}>Modificările de mai jos cer o confirmare, valabilă 10 minute.</p>
-      <Field label="Parola actuală">
-        <input
-          type="password"
-          autoComplete="current-password"
-          required
-          maxLength={256}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          className="admin-input"
-        />
-      </Field>
-      {overview.enabled && (
-        <>
-          <Field label="Metoda de verificare">
-            <select
-              value={method}
-              onChange={(event) => setMethod(event.target.value as SecondFactor)}
-              className="admin-input"
-            >
-              {methods.map((item) => (
-                <option key={item} value={item}>
-                  {METHOD_LABELS[item]}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {method === "email" && (
-            <button
-              type="button"
-              disabled={action.busy || !password}
-              onClick={() =>
-                void action.run(() => security.sendReauthCode(password), "Am trimis codul pe e-mail.")
-              }
-              className="admin-secondary-button"
-            >
-              Trimite codul
-            </button>
-          )}
-          <Field label="Cod de verificare">
-            <input
-              required
-              maxLength={40}
-              autoComplete="one-time-code"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              className="admin-input"
-            />
-          </Field>
-        </>
-      )}
-      {(action.error || action.notice) && (
-        <p
-          role={action.error ? "alert" : "status"}
-          className={`text-sm ${action.error ? "text-alert-red" : "text-status-success"}`}
-        >
-          {action.error || action.notice}
-        </p>
-      )}
-      <button type="submit" disabled={action.busy} className="admin-primary-button">
-        Confirmă identitatea
-      </button>
-    </form>
-  );
+  if (item.event === "confirm") return "Confirmare a identității nereușită";
+  if (item.event === "setup") return "Cod de configurare greșit";
+  return EVENTS[item.event] ?? item.event;
 }
 
-function CodeForm({
-  label,
-  busy,
-  onConfirm,
-  onCancel,
-}: {
-  label: string;
-  busy: boolean;
-  onConfirm: (code: string) => void;
-  onCancel: () => void;
-}) {
-  return (
-    <form
-      className="flex flex-wrap items-end gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onConfirm(String(new FormData(event.currentTarget).get("code") ?? "").trim());
-      }}
-    >
-      <Field label={label}>
-        <input
-          name="code"
-          required
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={10}
-          className="admin-input"
-        />
-      </Field>
-      <button type="submit" disabled={busy} className="admin-primary-button">
-        Confirmă
-      </button>
-      <button type="button" onClick={onCancel} className="admin-secondary-button">
-        Renunță
-      </button>
-    </form>
-  );
+/** WebAuthn errors need translating; API errors already are. */
+async function readable<T>(action: () => Promise<T>): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    throw new Error(passkeyErrorMessage(error));
+  }
 }
 
 export function AdminSecurity() {
-  const resource = useResource(getSecurity);
-  const [setup, setSetup] = useState<AuthenticatorSetup | null>(null);
-  const [emailPending, setEmailPending] = useState(false);
-  const [codes, setCodes] = useState<string[] | null>(null);
-  const action = useAdminAction(resource.refresh);
+  const overview = useResource(getSecurityOverview);
+  const activity = useResource(getSecurityActivity);
+  const second = useResource(getTwoFactorStatus);
+  const supported = usePasskeySupport();
+  const { busy, error, notice, run } = useAdminAction(() =>
+    Promise.all([overview.refresh(), activity.refresh(), second.refresh()]),
+  );
+  const [chosen, setChosen] = useState<SecondFactor | null>(null);
+  const [removing, setRemoving] = useState<number | null>(null);
 
-  if (!resource.data) {
+  if (!overview.data) {
     return (
       <section id="securitate" className="admin-panel scroll-mt-6 p-5 sm:p-7">
         <SectionTitle title="Securitate" />
-        {resource.status === "error" ? (
-          <LoadError message={resource.error?.message ?? ""} onRetry={resource.refresh} />
+        {overview.status === "error" ? (
+          <LoadError message={overview.error?.message ?? ""} onRetry={overview.refresh} />
         ) : (
-          <AdminListSkeleton label="Se încarcă setările de securitate..." />
+          <AdminListSkeleton label="Se încarcă securitatea contului..." />
         )}
       </section>
     );
   }
 
-  const { overview, sessions, events } = resource.data;
-  const confirmed = overview.reauthenticated_until !== null;
-  const locked = action.busy || !confirmed;
-  const emailWorks = overview.email.enabled && !overview.email.needs_verification;
-  // Removing the last usable method is only possible by turning everything off.
-  const usable = overview.authenticators.length + (emailWorks ? 1 : 0);
-
-  /** Runs a change; when the confirmation has expired, asks for it again. */
-  const run = (change: () => Promise<unknown>, success: string) =>
-    action.run(async () => {
-      try {
-        await change();
-      } catch (changeError) {
-        if (changeError instanceof ApiError && changeError.status === 428) await resource.refresh();
-        throw changeError;
-      }
-    }, success);
-
-  const showCodes = (result: { recovery_codes: string[] | null }) => {
-    if (result.recovery_codes) setCodes(result.recovery_codes);
+  const { passkeys, sessions, confirmed_until: confirmedUntil } = overview.data;
+  // The server decides; this only says what it last answered.
+  const confirmed = confirmedUntil !== null;
+  const change = async (action: () => Promise<unknown>, success: string) => {
+    const done = await run(() => readable(action), success);
+    // A failure may mean that the confirmation has just expired.
+    if (!done) await overview.refresh();
+    return done;
   };
 
-  return (
-    <section id="securitate" className="admin-panel grid scroll-mt-6 gap-7 p-5 sm:p-7">
-      <div>
-        <SectionTitle title="Securitate" />
-        <p className="mt-4 text-sm font-semibold">
-          Autentificare în doi pași: {overview.enabled ? "activată" : "dezactivată"}
-        </p>
-        <p className={hintClass}>
-          Este opțională. O aplicație de autentificare protejează mai bine decât codurile pe e-mail:
-          cine îți sparge căsuța de e-mail poate citi codurile primite acolo.
-        </p>
-        <p className={hintClass}>
-          Coduri de recuperare rămase: {overview.recovery_codes_remaining} · Sesiuni active:{" "}
-          {overview.active_sessions}
-        </p>
-        {!overview.available && (
-          <p role="alert" className="mt-2 text-sm text-alert-red">
-            Autentificarea în doi pași nu este configurată pe server.
-          </p>
-        )}
-      </div>
+  // What an account with two-factor sign-in can confirm with, besides the password.
+  const status = second.data;
+  const methods: SecondFactor[] = [];
+  if (status?.enabled) {
+    if (status.authenticators.length > 0) methods.push("totp");
+    if (status.email.enabled && !status.email.needs_verification) methods.push("email");
+    if (status.recovery_codes_remaining > 0) methods.push("recovery");
+  }
+  const method = chosen && methods.includes(chosen) ? chosen : methods[0];
 
-      {(action.error || action.notice) && (
-        <p
-          role={action.error ? "alert" : "status"}
-          className={`text-sm ${action.error ? "text-alert-red" : "text-status-success"}`}
+  async function handleConfirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const password = String(values.get("password") ?? "");
+    const code = String(values.get("code") ?? "").trim() || undefined;
+    if (await change(() => confirmWithPassword(password, method, code), "Identitate confirmată.")) {
+      form.reset();
+    }
+  }
+
+  async function handleAdd(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const label = String(new FormData(form).get("label") ?? "").trim();
+    if (await change(() => addPasskey(label), "Passkey-ul a fost adăugat.")) {
+      form.reset();
+    }
+  }
+
+  const passkeyItem = (passkey: Passkey) => (
+    <li
+      key={passkey.id}
+      aria-label={`Passkey ${passkey.label}`}
+      className="grid gap-2 border border-border-subtle bg-bg-page p-4 text-sm"
+    >
+      <p className="font-semibold text-brand-navy">{passkey.label}</p>
+      <p className="text-text-secondary">
+        Adăugat: {formatDate(passkey.created_at)} · Folosit ultima dată:{" "}
+        {passkey.last_used_at ? formatDate(passkey.last_used_at) : "niciodată"}
+      </p>
+      <p className="text-text-secondary">
+        {passkey.transports.length > 0 &&
+          `Conectare: ${passkey.transports.map((name) => TRANSPORTS[name] ?? name).join(", ")} · `}
+        {passkey.backed_up
+          ? "Sincronizat (poate fi disponibil pe mai multe dispozitive)"
+          : passkey.backup_eligible
+            ? "Poate fi sincronizat"
+            : "Nu este sincronizat"}
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const label = String(new FormData(event.currentTarget).get("label") ?? "");
+            void change(() => renamePasskey(passkey.id, label), "Numele a fost schimbat.");
+          }}
         >
-          {action.error || action.notice}
-        </p>
-      )}
-
-      {codes && <RecoveryCodes codes={codes} onClose={() => setCodes(null)} />}
-
-      {confirmed ? (
-        <p className="text-sm text-status-success">
-          Identitate confirmată până la {formatDate(overview.reauthenticated_until!)}.
-        </p>
-      ) : (
-        <Reauthentication key={String(overview.enabled)} overview={overview} onConfirmed={resource.refresh} />
-      )}
-
-      <div className="grid gap-3">
-        <h3 className={headingClass}>Aplicații de autentificare</h3>
-        {overview.authenticators.length === 0 ? (
-          <p className={hintClass}>Nicio aplicație adăugată.</p>
-        ) : (
-          <ul className="divide-y divide-border-subtle">
-            {overview.authenticators.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-                <div>
-                  <p className="font-semibold text-brand-navy">{item.label}</p>
-                  <p className="text-text-secondary">
-                    Adăugată {formatDate(item.enabled_at)} ·{" "}
-                    {item.last_used_at ? `folosită ${formatDate(item.last_used_at)}` : "nefolosită"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={locked || usable <= 1}
-                  aria-label={`Elimină ${item.label}`}
-                  onClick={() =>
-                    void run(() => security.removeAuthenticator(item.id), "Aplicația a fost eliminată.")
-                  }
-                  className="admin-secondary-button"
-                >
-                  Elimină
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {setup ? (
-          <div className="grid gap-3 border border-border-subtle bg-bg-page p-4">
-            <p className="text-sm leading-6">
-              Scanează codul QR sau introdu manual cheia. Sunt secrete: oricine le are poate genera
-              coduri în numele tău.
-            </p>
-            {/* A data URI made by our server; next/image would add nothing. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={setup.qr} alt="Cod QR pentru aplicația de autentificare" className="h-48 w-48" />
-            <p className="break-all text-sm">
-              Cheie manuală: <code>{setup.secret}</code>
-            </p>
-            <CodeForm
-              label="Codul din aplicație"
-              busy={action.busy}
-              onConfirm={(code) =>
-                void run(async () => {
-                  showCodes(await security.confirmAuthenticator(setup.id, code));
-                  setSetup(null);
-                }, "Aplicația a fost adăugată. Celelalte sesiuni au fost închise.")
-              }
-              onCancel={() =>
-                void run(async () => {
-                  await security.removeAuthenticator(setup.id);
-                  setSetup(null);
-                }, "Configurarea a fost anulată.")
-              }
+          <Field label="Nume">
+            <input
+              name="label"
+              defaultValue={passkey.label}
+              required
+              maxLength={60}
+              className="admin-input"
             />
-          </div>
-        ) : (
-          <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              const label = String(new FormData(form).get("label") ?? "").trim();
-              void run(async () => {
-                setSetup(await security.startAuthenticator(label));
-                form.reset();
-              }, "Scanează codul, apoi confirmă.");
-            }}
-          >
-            <Field label="Numele aplicației sau al dispozitivului">
-              <input name="label" required maxLength={60} placeholder="Telefonul principal" className="admin-input" />
-            </Field>
-            <button type="submit" disabled={locked || !overview.available} className="admin-secondary-button">
-              Adaugă aplicația
-            </button>
-          </form>
-        )}
-      </div>
-
-      <div className="grid gap-3">
-        <h3 className={headingClass}>Coduri pe e-mail</h3>
-        <p className={hintClass}>
-          Stare: {emailWorks ? "activate" : overview.email.enabled ? "suspendate" : "dezactivate"} ·{" "}
-          {overview.email.address ?? "contul nu are adresă de e-mail"}
-        </p>
-        {overview.email.needs_verification && (
-          <p className="text-sm text-status-warning">
-            Adresa contului s-a schimbat. Verific-o din nou pentru a primi coduri.
-          </p>
-        )}
-        {emailPending ? (
-          <CodeForm
-            label="Codul primit pe e-mail"
-            busy={action.busy}
-            onConfirm={(code) =>
-              void run(async () => {
-                showCodes(await security.confirmEmail(code));
-                setEmailPending(false);
-              }, "Codurile pe e-mail au fost activate.")
-            }
-            onCancel={() => setEmailPending(false)}
-          />
-        ) : (
-          <div className="flex flex-wrap gap-3">
-            {!emailWorks && (
-              <button
-                type="button"
-                disabled={locked || !overview.available || !overview.email_available || !overview.email.address}
-                onClick={() =>
-                  void run(async () => {
-                    await security.startEmail();
-                    setEmailPending(true);
-                  }, "Am trimis un cod pe adresa contului.")
-                }
-                className="admin-secondary-button"
-              >
-                Activează codurile pe e-mail
-              </button>
-            )}
-            {overview.email.enabled && (
-              <button
-                type="button"
-                disabled={locked || overview.authenticators.length === 0}
-                onClick={() => void run(security.removeEmail, "Codurile pe e-mail au fost dezactivate.")}
-                className="admin-secondary-button"
-              >
-                Dezactivează codurile pe e-mail
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {overview.enabled && (
-        <div className="grid gap-3">
-          <h3 className={headingClass}>Administrare</h3>
-          {overview.authenticators.length > 0 && emailWorks && (
-            <Field label="Metoda preferată">
-              <select
-                value={overview.preferred_method ?? "totp"}
-                disabled={locked}
-                onChange={(event) =>
-                  void run(
-                    () => security.setPreferred(event.target.value as "totp" | "email"),
-                    "Metoda preferată a fost salvată.",
-                  )
-                }
-                className="admin-input"
-              >
-                <option value="totp">{METHOD_LABELS.totp}</option>
-                <option value="email">{METHOD_LABELS.email}</option>
-              </select>
-            </Field>
-          )}
-          {usable <= 1 && (
-            <p className={hintClass}>
-              Ultima metodă nu poate fi eliminată singură; dezactivează autentificarea în doi pași.
-            </p>
-          )}
-          <div className="flex flex-wrap gap-3">
+          </Field>
+          <button type="submit" disabled={busy} className="admin-secondary-button">
+            Redenumește
+          </button>
+        </form>
+        {removing === passkey.id ? (
+          <>
             <button
               type="button"
-              disabled={locked}
-              onClick={() =>
-                void run(
-                  async () => showCodes(await security.regenerateCodes()),
-                  "Codurile vechi au fost anulate.",
-                )
-              }
-              className="admin-secondary-button"
-            >
-              Generează coduri noi
-            </button>
-            <button
-              type="button"
-              disabled={locked}
+              autoFocus
+              disabled={busy || !confirmed}
               onClick={() => {
-                if (!window.confirm("Dezactivezi autentificarea în doi pași?")) return;
-                void run(async () => {
-                  await security.disable();
-                  setCodes(null);
-                }, "Autentificarea în doi pași a fost dezactivată.");
+                setRemoving(null);
+                void change(() => removePasskey(passkey.id), "Passkey-ul a fost eliminat.");
               }}
               className="admin-secondary-button"
             >
-              Dezactivează autentificarea în doi pași
+              Confirmă eliminarea
             </button>
-          </div>
-        </div>
+            <button
+              type="button"
+              onClick={() => setRemoving(null)}
+              className="admin-secondary-button"
+            >
+              Renunță
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            disabled={busy || !confirmed}
+            onClick={() => setRemoving(passkey.id)}
+            className="admin-secondary-button"
+          >
+            Elimină
+          </button>
+        )}
+      </div>
+    </li>
+  );
+
+  return (
+    <div className="space-y-8">
+      <AdminNotice error={error} notice={notice} />
+      <section id="securitate" className="admin-panel scroll-mt-6 p-5 sm:p-7">
+        <SectionTitle title="Securitate" />
+        <p className="mt-4 text-sm text-text-secondary">
+          Passkey-uri: {passkeys.length} · Sesiuni active: {sessions.length}
+        </p>
+
+        <h3 className="mt-6 font-serif text-lg font-bold text-brand-navy">
+          Confirmă identitatea
+        </h3>
+        {confirmed ? (
+          <p className="mt-2 text-sm text-status-success">
+            Identitate confirmată până la {formatDate(confirmedUntil)}.
+          </p>
+        ) : (
+          <>
+            <p className="mt-2 text-sm text-text-secondary">
+              Este necesar înainte de a adăuga sau elimina un passkey, de a
+              schimba autentificarea în doi pași și de a închide toate celelalte
+              sesiuni.
+            </p>
+            <form onSubmit={handleConfirm} className="mt-3 flex flex-wrap items-end gap-3">
+              <Field label="Parola actuală">
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  maxLength={256}
+                  className="admin-input"
+                />
+              </Field>
+              {status?.enabled && (
+                <>
+                  <Field label="Metoda de verificare">
+                    <select
+                      value={method}
+                      onChange={(event) => setChosen(event.target.value as SecondFactor)}
+                      className="admin-input"
+                    >
+                      {methods.map((item) => (
+                        <option key={item} value={item}>
+                          {METHOD_LABELS[item]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  {method === "email" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={(event) => {
+                        const form = event.currentTarget.form!;
+                        const password = String(new FormData(form).get("password") ?? "");
+                        void change(
+                          () => twoFactor.sendConfirmationCode(password),
+                          "Am trimis codul pe e-mail.",
+                        );
+                      }}
+                      className="admin-secondary-button"
+                    >
+                      Trimite codul
+                    </button>
+                  )}
+                  <Field label="Cod de verificare">
+                    <input
+                      name="code"
+                      required
+                      maxLength={40}
+                      autoComplete="one-time-code"
+                      className="admin-input"
+                    />
+                  </Field>
+                </>
+              )}
+              <button type="submit" disabled={busy} className="admin-primary-button">
+                Confirmă cu parola
+              </button>
+              {supported && passkeys.length > 0 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void change(confirmWithPasskey, "Identitate confirmată.")}
+                  className="admin-secondary-button"
+                >
+                  Confirmă cu passkey
+                </button>
+              )}
+            </form>
+          </>
+        )}
+
+        <h3 className="mt-7 font-serif text-lg font-bold text-brand-navy">Passkey-uri</h3>
+        <p className="mt-2 text-sm text-text-secondary">
+          Te poți autentifica fără parolă folosind telefonul, calculatorul sau o
+          cheie de securitate. Un passkey sincronizat poate apărea pe mai multe
+          dispozitive, în funcție de furnizorul tău. Parola rămâne valabilă.
+        </p>
+        {passkeys.length === 0 ? (
+          <p className="mt-3 text-sm text-text-secondary">Nu ai niciun passkey.</p>
+        ) : (
+          <ul className="mt-4 grid gap-3">{passkeys.map(passkeyItem)}</ul>
+        )}
+        {supported === false ? (
+          <p className="mt-4 text-sm text-status-warning">
+            Browserul tău nu acceptă passkey-uri.
+          </p>
+        ) : (
+          <form onSubmit={handleAdd} className="mt-4 flex flex-wrap items-end gap-3">
+            <Field label="Numele noului passkey">
+              <input
+                name="label"
+                required
+                maxLength={60}
+                placeholder="Telefonul meu"
+                className="admin-input"
+              />
+            </Field>
+            <button
+              type="submit"
+              disabled={busy || !confirmed || !supported}
+              className="admin-primary-button"
+            >
+              Adaugă passkey
+            </button>
+          </form>
+        )}
+      </section>
+
+      {status ? (
+        <AdminTwoFactor status={status} confirmed={confirmed} busy={busy} change={change} />
+      ) : (
+        <section className="admin-panel p-5 sm:p-7">
+          <SectionTitle title="Autentificare în doi pași" />
+          {second.status === "error" ? (
+            <LoadError message={second.error?.message ?? ""} onRetry={second.refresh} />
+          ) : (
+            <AdminListSkeleton label="Se încarcă autentificarea în doi pași..." />
+          )}
+        </section>
       )}
 
-      <div className="grid gap-3">
-        <h3 className={headingClass}>Sesiuni active</h3>
-        <ul className="divide-y divide-border-subtle">
+      <section className="admin-panel p-5 sm:p-7">
+        <SectionTitle title="Sesiuni active" />
+        <ul className="mt-4 divide-y divide-border-subtle">
           {sessions.map((session) => (
-            <li key={session.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-              <p>
-                {session.browser ?? "Browser necunoscut"} · din {formatDate(session.created_at)}
-                {session.current && <strong> · sesiunea aceasta</strong>}
-              </p>
+            <li key={session.ref} className="flex flex-wrap items-center justify-between gap-4 py-3">
+              <div className="text-sm">
+                <p className="font-semibold text-brand-navy">
+                  {session.browser ?? "Browser necunoscut"}
+                  {session.current && " (sesiunea aceasta)"}
+                </p>
+                <p className="text-text-secondary">
+                  Începută: {formatDate(session.created_at)}
+                  {session.last_seen_at &&
+                    ` · Ultima activitate: ${formatDate(session.last_seen_at)}`}
+                  {session.method && ` · cu ${METHODS[session.method] ?? session.method}`}
+                </p>
+              </div>
               {!session.current && (
                 <button
                   type="button"
-                  disabled={action.busy}
+                  disabled={busy}
                   onClick={() =>
-                    void run(() => security.revokeSession(session.id), "Sesiunea a fost închisă.")
+                    void change(() => revokeSession(session.ref), "Sesiunea a fost închisă.")
                   }
                   className="admin-secondary-button"
                 >
-                  Închide
+                  Închide sesiunea
                 </button>
               )}
             </li>
           ))}
         </ul>
-        {sessions.length > 1 && (
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() =>
-              void run(security.revokeOtherSessions, "Celelalte sesiuni au fost închise.")
-            }
-            className="admin-secondary-button justify-self-start"
-          >
-            Închide toate celelalte sesiuni
-          </button>
-        )}
-      </div>
+        <button
+          type="button"
+          disabled={busy || !confirmed || sessions.length < 2}
+          onClick={() =>
+            void change(revokeOtherSessions, "Celelalte sesiuni au fost închise.")
+          }
+          className="admin-secondary-button mt-3"
+        >
+          Închide celelalte sesiuni
+        </button>
+      </section>
 
-      <div className="grid gap-3">
-        <h3 className={headingClass}>Activitate recentă</h3>
-        <p className={hintClass}>Păstrată 180 de zile.</p>
-        {events.length === 0 ? (
-          <p className={hintClass}>Nicio activitate înregistrată.</p>
+      <section className="admin-panel p-5 sm:p-7">
+        <SectionTitle title="Activitate recentă" />
+        {!activity.data ? (
+          activity.status === "error" ? (
+            <LoadError message={activity.error?.message ?? ""} onRetry={activity.refresh} />
+          ) : (
+            <AdminListSkeleton label="Se încarcă activitatea..." />
+          )
+        ) : activity.data.length === 0 ? (
+          <p className="mt-4 text-sm text-text-secondary">Nu există activitate.</p>
         ) : (
-          <ul aria-label="Activitate recentă" className="divide-y divide-border-subtle">
-            {events.map((event) => (
-              <li key={event.id} className="py-2 text-sm">
-                {eventText(event)}
+          <ul className="mt-4 divide-y divide-border-subtle">
+            {activity.data.map((item) => (
+              <li key={item.id} className="py-2 text-sm">
+                <span className={`font-semibold ${item.success ? "text-brand-navy" : "text-alert-red"}`}>
+                  {eventLabel(item)}
+                </span>
+                <span className="text-text-secondary">
+                  {item.method && ` · ${METHODS[item.method] ?? item.method}`}
+                  {` · ${formatDate(item.created_at)}`}
+                  {item.browser && ` · ${item.browser}`}
+                </span>
               </li>
             ))}
           </ul>
         )}
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

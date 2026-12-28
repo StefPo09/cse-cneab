@@ -1,3 +1,5 @@
+import { createPasskey, getPasskey } from "@/lib/webauthn";
+
 export const ROLE_LABELS = {
   admin: "Administrator",
   president: "Președinte",
@@ -197,6 +199,47 @@ export type DocumentInput = {
   is_public: boolean;
 };
 
+export type Passkey = {
+  id: number;
+  label: string;
+  transports: string[];
+  backup_eligible: boolean;
+  backed_up: boolean;
+  created_at: string;
+  last_used_at: string | null;
+};
+
+export type ActiveSession = {
+  /** Identifies the session without being its cookie. */
+  ref: string;
+  current: boolean;
+  method: "password" | "passkey" | SecondFactor | null;
+  browser: string | null;
+  created_at: string;
+  last_seen_at: string | null;
+};
+
+export type SecurityOverview = {
+  passkeys: Passkey[];
+  sessions: ActiveSession[];
+  /** Until when sensitive changes are allowed. */
+  confirmed_until: string | null;
+};
+
+export type SecurityEvent = {
+  id: number;
+  event: string;
+  method: string | null;
+  success: boolean;
+  browser: string | null;
+  created_at: string;
+};
+
+type CeremonyOptions = {
+  ceremony_id: string;
+  public_key: Record<string, unknown>;
+};
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -264,6 +307,85 @@ export function adminLogin(
     method: "POST",
     body: JSON.stringify({ username, password }),
   });
+}
+
+const post = <T>(path: string, body?: unknown) =>
+  adminRequest<T>(path, {
+    method: "POST",
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+/** Asks the server for a challenge and lets the authenticator answer it. */
+async function answerChallenge(
+  path: string,
+  answer: (options: Record<string, unknown>) => Promise<unknown>,
+) {
+  const options = await post<CeremonyOptions>(path);
+  return {
+    ceremony_id: options.ceremony_id,
+    credential: await answer(options.public_key),
+  };
+}
+
+export async function passkeyLogin(): Promise<User> {
+  return post<User>(
+    "/auth/passkey/verify",
+    await answerChallenge("/auth/passkey/options", getPasskey),
+  );
+}
+
+export function getSecurityOverview(): Promise<SecurityOverview> {
+  return adminRequest<SecurityOverview>("/security");
+}
+
+export function getSecurityActivity(): Promise<SecurityEvent[]> {
+  return adminRequest<SecurityEvent[]>("/security/activity");
+}
+
+/** `method` and `code` are needed when the account uses two-factor sign-in. */
+export function confirmWithPassword(
+  password: string,
+  method?: SecondFactor,
+  code?: string,
+): Promise<void> {
+  return post<void>("/security/confirm", { password, method, code });
+}
+
+export async function confirmWithPasskey(): Promise<void> {
+  return post<void>(
+    "/security/confirm/passkey",
+    await answerChallenge("/security/confirm/passkey/options", getPasskey),
+  );
+}
+
+export async function addPasskey(label: string): Promise<Passkey> {
+  const answer = await answerChallenge("/security/passkeys/options", createPasskey);
+  return post<Passkey>("/security/passkeys", { ...answer, label });
+}
+
+export function renamePasskey(id: number, label: string): Promise<Passkey> {
+  return adminRequest<Passkey>(`/security/passkeys/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ label }),
+  });
+}
+
+export function removePasskey(id: number): Promise<void> {
+  return adminRequest<void>(`/security/passkeys/${id}`, { method: "DELETE" });
+}
+
+export function revokeSession(ref: string): Promise<void> {
+  return adminRequest<void>(`/security/sessions/${encodeURIComponent(ref)}`, {
+    method: "DELETE",
+  });
+}
+
+export function revokeOtherSessions(): Promise<void> {
+  return post<void>("/security/sessions/revoke-others");
+}
+
+export function removeAccountPasskeys(id: number): Promise<void> {
+  return adminRequest<void>(`/users/${id}/passkeys`, { method: "DELETE" });
 }
 
 export function requestPasswordReset(identifier: string): Promise<{ detail: string }> {
@@ -716,7 +838,7 @@ export function verifySecondFactor(method: SecondFactor, code: string): Promise<
   return send("/auth/2fa/verify", "POST", { method, code });
 }
 
-export type SecurityOverview = {
+export type TwoFactorStatus = {
   available: boolean;
   email_available: boolean;
   enabled: boolean;
@@ -735,61 +857,50 @@ export type SecurityOverview = {
   }[];
   preferred_method: "totp" | "email" | null;
   recovery_codes_remaining: number;
-  active_sessions: number;
-  reauthenticated_until: string | null;
 };
 
 export type AuthenticatorSetup = { id: number; secret: string; uri: string; qr: string };
 
 export type NewRecoveryCodes = { recovery_codes: string[] | null };
 
-export type AccountSession = {
-  id: string;
-  browser: string | null;
-  method: string | null;
-  created_at: string;
-  current: boolean;
-};
-
-export type SecurityEvent = {
-  id: number;
-  event: string;
-  outcome: "success" | "failure";
-  method: string | null;
-  browser: string | null;
-  by_admin: boolean;
-  created_at: string;
-};
-
-export async function getSecurity() {
-  const [overview, sessions, events] = await Promise.all([
-    adminRequest<SecurityOverview>("/security"),
-    adminRequest<AccountSession[]>("/security/sessions"),
-    adminRequest<SecurityEvent[]>("/security/events"),
-  ]);
-  return { overview, sessions, events };
+export async function getTwoFactorStatus(): Promise<TwoFactorStatus> {
+  const data = await adminRequest<Partial<TwoFactorStatus>>("/security/two-factor");
+  // Missing fields must not take the whole security section down with them.
+  return {
+    available: data.available ?? true,
+    email_available: data.email_available ?? false,
+    enabled: data.enabled ?? false,
+    email: data.email ?? {
+      address: null,
+      enabled: false,
+      needs_verification: false,
+      enabled_at: null,
+      last_used_at: null,
+    },
+    authenticators: data.authenticators ?? [],
+    preferred_method: data.preferred_method ?? null,
+    recovery_codes_remaining: data.recovery_codes_remaining ?? 0,
+  };
 }
 
-export const security = {
-  sendReauthCode: (password: string) =>
-    send<void>("/security/reauth/email", "POST", { password }),
-  reauthenticate: (password: string, method?: SecondFactor, code?: string) =>
-    send<void>("/security/reauth", "POST", { password, method, code }),
-  startEmail: () => send<void>("/security/email/start", "POST"),
+const TWO_FACTOR = "/security/two-factor";
+
+export const twoFactor = {
+  sendConfirmationCode: (password: string) =>
+    send<void>(`${TWO_FACTOR}/confirm-code`, "POST", { password }),
+  startEmail: () => send<void>(`${TWO_FACTOR}/email/start`, "POST"),
   confirmEmail: (code: string) =>
-    send<NewRecoveryCodes>("/security/email/confirm", "POST", { code }),
-  removeEmail: () => send<void>("/security/email", "DELETE"),
+    send<NewRecoveryCodes>(`${TWO_FACTOR}/email/confirm`, "POST", { code }),
+  removeEmail: () => send<void>(`${TWO_FACTOR}/email`, "DELETE"),
   startAuthenticator: (label: string) =>
-    send<AuthenticatorSetup>("/security/totp/start", "POST", { label }),
+    send<AuthenticatorSetup>(`${TWO_FACTOR}/totp/start`, "POST", { label }),
   confirmAuthenticator: (id: number, code: string) =>
-    send<NewRecoveryCodes>(`/security/totp/${id}/confirm`, "POST", { code }),
-  removeAuthenticator: (id: number) => send<void>(`/security/totp/${id}`, "DELETE"),
+    send<NewRecoveryCodes>(`${TWO_FACTOR}/totp/${id}/confirm`, "POST", { code }),
+  removeAuthenticator: (id: number) => send<void>(`${TWO_FACTOR}/totp/${id}`, "DELETE"),
   setPreferred: (method: "totp" | "email") =>
-    send<void>("/security/preferred", "PUT", { method }),
-  regenerateCodes: () => send<NewRecoveryCodes>("/security/recovery-codes", "POST"),
-  disable: () => send<void>("/security/disable", "POST"),
-  revokeSession: (id: string) => send<void>(`/security/sessions/${id}`, "DELETE"),
-  revokeOtherSessions: () => send<void>("/security/sessions/revoke-others", "POST"),
+    send<void>(`${TWO_FACTOR}/preferred`, "PUT", { method }),
+  regenerateCodes: () => send<NewRecoveryCodes>(`${TWO_FACTOR}/recovery-codes`, "POST"),
+  disable: () => send<void>(`${TWO_FACTOR}/disable`, "POST"),
 };
 
 export type TwoFactorAccounts = {

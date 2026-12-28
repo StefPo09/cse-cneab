@@ -17,6 +17,7 @@ from app.core import email, two_factor
 from app.core.config import Settings, settings
 from app.core.users import AccountError, reset_two_factor_for
 from app.main import app
+from test_passkeys import Authenticator, finish_login, register, start_login
 
 ADMIN = ("admin-2fa", "admin-2fa-password", "admin")
 PRESIDENT = ("president-2fa", "president-2fa-password", "president")
@@ -81,7 +82,7 @@ def signed_in(account=PRESIDENT, address: str = "198.51.100.40") -> TestClient:
 
 
 def reauth(client: TestClient, account=PRESIDENT, **extra):
-    return client.post("/api/v1/security/reauth", json={"password": account[1], **extra})
+    return client.post("/api/v1/security/confirm", json={"password": account[1], **extra})
 
 
 def code_in(message: str) -> str:
@@ -97,11 +98,11 @@ def verify(client: TestClient, method: str, code: str):
 
 
 def add_authenticator(client: TestClient, clock, label: str = "Telefon") -> tuple[dict, dict]:
-    started = client.post("/api/v1/security/totp/start", json={"label": label})
+    started = client.post("/api/v1/security/two-factor/totp/start", json={"label": label})
     assert started.status_code == 200, started.text
     setup = started.json()
     confirmed = client.post(
-        f"/api/v1/security/totp/{setup['id']}/confirm", json={"code": totp(setup["secret"], clock)}
+        f"/api/v1/security/two-factor/totp/{setup['id']}/confirm", json={"code": totp(setup["secret"], clock)}
     )
     assert confirmed.status_code == 200, confirmed.text
     return setup, confirmed.json()
@@ -118,8 +119,8 @@ def enrolled(account=PRESIDENT, clock=None) -> tuple[TestClient, str, list[str]]
 
 def add_email(client: TestClient, outbox, clock) -> dict:
     clock.forward(seconds=61)
-    assert client.post("/api/v1/security/email/start").status_code == 202
-    response = client.post("/api/v1/security/email/confirm", json={"code": code_in(outbox[-1][1])})
+    assert client.post("/api/v1/security/two-factor/email/start").status_code == 202
+    response = client.post("/api/v1/security/two-factor/email/confirm", json={"code": code_in(outbox[-1][1])})
     assert response.status_code == 200, response.text
     clock.forward(seconds=61)
     return response.json()
@@ -137,9 +138,9 @@ def test_password_only_login_is_unchanged_without_two_factor() -> None:
 
 def test_setup_is_pending_encrypted_and_expires(clock) -> None:
     client = signed_in()
-    assert client.post("/api/v1/security/totp/start", json={"label": "Telefon"}).status_code == 428
+    assert client.post("/api/v1/security/two-factor/totp/start", json={"label": "Telefon"}).status_code == 403
     assert reauth(client).status_code == 204
-    setup = client.post("/api/v1/security/totp/start", json={"label": "Telefon"}).json()
+    setup = client.post("/api/v1/security/two-factor/totp/start", json={"label": "Telefon"}).json()
 
     assert setup["uri"].startswith("otpauth://totp/") and setup["secret"] in setup["uri"]
     assert setup["qr"].startswith("data:image/svg+xml;base64,")
@@ -149,21 +150,21 @@ def test_setup_is_pending_encrypted_and_expires(clock) -> None:
 
     clock.forward(minutes=11)
     late = client.post(
-        f"/api/v1/security/totp/{setup['id']}/confirm", json={"code": totp(setup["secret"], clock)}
+        f"/api/v1/security/two-factor/totp/{setup['id']}/confirm", json={"code": totp(setup["secret"], clock)}
     )
     assert late.status_code == 400
-    assert client.delete(f"/api/v1/security/totp/{setup['id']}").status_code == 204
+    assert client.delete(f"/api/v1/security/two-factor/totp/{setup['id']}").status_code == 204
     assert rows("SELECT * FROM totp_credentials") == []
 
 
 def test_wrong_setup_code_enables_nothing(clock) -> None:
     client = signed_in()
     reauth(client)
-    setup = client.post("/api/v1/security/totp/start", json={"label": "Telefon"}).json()
+    setup = client.post("/api/v1/security/two-factor/totp/start", json={"label": "Telefon"}).json()
 
     for code in ("000000" if totp(setup["secret"], clock) != "000000" else "111111", "abc", "12345"):
-        assert client.post(f"/api/v1/security/totp/{setup['id']}/confirm", json={"code": code}).status_code == 400
-    assert client.get("/api/v1/security").json()["enabled"] is False
+        assert client.post(f"/api/v1/security/two-factor/totp/{setup['id']}/confirm", json={"code": code}).status_code == 400
+    assert client.get("/api/v1/security/two-factor").json()["enabled"] is False
 
 
 def test_password_alone_gives_no_session(clock) -> None:
@@ -173,9 +174,9 @@ def test_password_alone_gives_no_session(clock) -> None:
 
     assert response.json() == {"two_factor_required": True, "methods": ["totp", "recovery"]}
     assert "cse_admin_session" not in response.headers.get("set-cookie", "")
-    for path in ("/api/v1/auth/me", "/api/v1/notifications", "/api/v1/security", "/api/v1/security/sessions"):
+    for path in ("/api/v1/auth/me", "/api/v1/notifications", "/api/v1/security", "/api/v1/security/two-factor", "/api/v1/security/activity"):
         assert client.get(path).status_code == 401
-    assert client.post("/api/v1/security/disable").status_code == 401
+    assert client.post("/api/v1/security/two-factor/disable").status_code == 401
 
     assert verify(client, "totp", totp(secret, clock)).status_code == 200
     assert client.get("/api/v1/auth/me").json()["username"] == PRESIDENT[0]
@@ -262,8 +263,8 @@ def test_recovery_codes_work_once_and_only_hashes_are_stored(clock) -> None:
     again = browser("198.51.100.43")
     login(client=again)
     assert verify(again, "recovery", codes[0]).status_code == 401
-    assert client.get("/api/v1/security").json()["recovery_codes_remaining"] == 9
-    events = [item["event"] for item in client.get("/api/v1/security/events").json()]
+    assert client.get("/api/v1/security/two-factor").json()["recovery_codes_remaining"] == 9
+    events = [item["event"] for item in client.get("/api/v1/security/activity").json()]
     assert "recovery_code_used" in events
     titles = str(rows("SELECT title, message, details FROM notifications"))
     assert "Cod de recuperare folosit" in titles and codes[0] not in titles
@@ -271,12 +272,13 @@ def test_recovery_codes_work_once_and_only_hashes_are_stored(clock) -> None:
 
 def test_regenerating_replaces_every_recovery_code(clock) -> None:
     client, secret, codes = enrolled(clock=clock)
-    clock.forward(minutes=11)
-    assert client.post("/api/v1/security/recovery-codes").status_code == 428
+    clock.forward(seconds=30)
+    rows("UPDATE auth_sessions SET reauthenticated_at = '2000-01-01 00:00:00'")
+    assert client.post("/api/v1/security/two-factor/recovery-codes").status_code == 403
     assert reauth(client).status_code == 400  # the password alone no longer proves enough
     assert reauth(client, method="totp", code=totp(secret, clock)).status_code == 204
 
-    fresh = client.post("/api/v1/security/recovery-codes").json()["recovery_codes"]
+    fresh = client.post("/api/v1/security/two-factor/recovery-codes").json()["recovery_codes"]
     assert set(fresh).isdisjoint(codes)
     other = browser()
     login(client=other)
@@ -289,7 +291,7 @@ def test_email_method_from_enrolment_to_login(outbox, clock) -> None:
     reauth(client)
     codes = add_email(client, outbox, clock)["recovery_codes"]
     assert len(codes) == 10
-    assert client.get("/api/v1/security").json()["email"]["enabled"] is True
+    assert client.get("/api/v1/security/two-factor").json()["email"]["enabled"] is True
 
     visitor = browser()
     assert login(client=visitor).json()["methods"] == ["email", "recovery"]
@@ -363,17 +365,17 @@ def test_several_authenticators_are_independent_and_the_last_one_stays(clock) ->
     second, result = add_authenticator(client, clock, "Telefon de rezervă")
     assert result["recovery_codes"] is None and second["secret"] != first_secret
 
-    listed = client.get("/api/v1/security").json()["authenticators"]
+    listed = client.get("/api/v1/security/two-factor").json()["authenticators"]
     assert [item["label"] for item in listed] == ["Telefon", "Telefon de rezervă"]
-    assert client.delete(f"/api/v1/security/totp/{listed[0]['id']}").status_code == 204
+    assert client.delete(f"/api/v1/security/two-factor/totp/{listed[0]['id']}").status_code == 204
     clock.forward(seconds=30)
     visitor = browser()
     login(client=visitor)
     assert verify(visitor, "totp", totp(first_secret, clock)).status_code == 401
     assert verify(visitor, "totp", totp(second["secret"], clock)).status_code == 200
 
-    assert client.delete(f"/api/v1/security/totp/{listed[1]['id']}").status_code == 409
-    assert client.post("/api/v1/security/disable").status_code == 204
+    assert client.delete(f"/api/v1/security/two-factor/totp/{listed[1]['id']}").status_code == 409
+    assert client.post("/api/v1/security/two-factor/disable").status_code == 204
     assert login().json()["username"] == PRESIDENT[0]
 
 
@@ -390,34 +392,44 @@ def test_changes_end_other_sessions_and_are_logged_without_secrets(clock, caplog
         assert value not in stored and value not in caplog.text
 
 
-def test_sessions_can_be_listed_and_revoked() -> None:
-    first, second, third = (signed_in(address=f"198.51.100.{n}") for n in (50, 51, 52))
-    listed = first.get("/api/v1/security/sessions").json()
-    assert len(listed) == 3 and sum(item["current"] for item in listed) == 1
-    assert not any(first.cookies.get("cse_admin_session").startswith(item["id"]) for item in listed)
-
-    current = next(item for item in listed if item["current"])
-    assert first.delete(f"/api/v1/security/sessions/{current['id']}").status_code == 409
-    target = next(item for item in second.get("/api/v1/security/sessions").json() if item["current"])
-    assert first.delete(f"/api/v1/security/sessions/{target['id']}").status_code == 204
-    assert second.get("/api/v1/auth/me").status_code == 401
-    assert first.post("/api/v1/security/sessions/revoke-others").status_code == 428
-    reauth(first)
-    assert first.post("/api/v1/security/sessions/revoke-others").status_code == 204
-    assert third.get("/api/v1/auth/me").status_code == 401
-    assert first.get("/api/v1/auth/me").status_code == 200
-
-
 def test_only_staff_can_enrol_and_origin_is_checked() -> None:
     member = signed_in(MEMBER)
-    assert reauth(member, MEMBER).status_code == 204
-    assert member.post("/api/v1/security/totp/start", json={"label": "Telefon"}).status_code == 403
+    assert reauth(member, MEMBER).status_code == 403
+    assert member.post("/api/v1/security/two-factor/totp/start", json={"label": "Telefon"}).status_code == 403
     refused = signed_in(address="198.51.100.53").post(
-        "/api/v1/security/reauth",
+        "/api/v1/security/confirm",
         json={"password": PRESIDENT[1]},
         headers={"Origin": "https://evil.example"},
     )
     assert refused.status_code == 403
+
+
+def test_a_passkey_sign_in_needs_no_second_step(clock) -> None:
+    client = signed_in()
+    reauth(client)
+    device = Authenticator()
+    assert register(client, device).status_code == 201
+    add_authenticator(client, clock)
+
+    visitor = browser("198.51.100.56")
+    response = finish_login(visitor, start_login(visitor), device)
+    assert response.status_code == 200, response.text
+    assert response.json()["username"] == PRESIDENT[0]
+    assert visitor.get("/api/v1/auth/me").status_code == 200
+    assert login().json()["two_factor_required"] is True
+
+
+def test_a_password_alone_cannot_confirm_an_account_that_uses_two_factor(clock) -> None:
+    client, secret, _ = enrolled(clock=clock)
+    clock.forward(minutes=11)
+    rows("UPDATE auth_sessions SET reauthenticated_at = NULL")
+
+    assert reauth(client).status_code == 400
+    assert reauth(client, method="totp", code="000000").status_code in (400, 429)
+    assert client.post("/api/v1/security/two-factor/disable").status_code == 403
+    assert client.post("/api/v1/security/passkeys/options").status_code == 403
+    assert reauth(client, method="totp", code=totp(secret, clock)).status_code == 204
+    assert client.post("/api/v1/security/two-factor/disable").status_code == 204
 
 
 def test_password_reset_and_deactivation_keep_two_factor(clock) -> None:
@@ -446,7 +458,7 @@ def test_admin_recovery_resets_a_staff_account(clock) -> None:
     body = {"reason": "Telefon pierdut, verificat personal", "identity_verified": True}
     path = f"/api/v1/users/{user_id}/two-factor-recovery"
     assert admin.get("/api/v1/users/two-factor").json()["enabled_user_ids"] == [user_id]
-    assert admin.post(path, json=body).status_code == 428
+    assert admin.post(path, json=body).status_code == 403
     reauth(admin, ADMIN)
 
     assert admin.post(path, json={**body, "identity_verified": False}).status_code == 422

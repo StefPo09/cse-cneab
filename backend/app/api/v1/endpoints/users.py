@@ -2,11 +2,14 @@
 
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.security import recently_confirmed
+from app.core import email as mailer
+from app.core import two_factor
 from app.core.accounts import (
     RoleLimitError,
     cancel_reset_links,
@@ -18,21 +21,15 @@ from app.core.accounts import (
     suggest_username,
     username_key,
 )
-from app.api.v1.endpoints.security import recent_auth
-from app.core import email as mailer
-from app.core import security_events, two_factor
 from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
+from app.core.passkeys import remove_all_passkeys
 from app.core.passwords import hash_password
 from app.core.recovery import FORMER_ADMIN_PERIOD, REQUEST_LIFETIME, reset_two_factor
-from app.core.sessions import aware
-from app.models.security import (
-    AccountRecoveryRequest,
-    SecurityEvent,
-    TotpCredential,
-    TwoFactorSettings,
-)
+from app.core.security import notify_owner, record_event, utc as aware
+from app.models.security_event import SecurityEvent
 from app.models.team_member import TeamMember
+from app.models.two_factor import AccountRecoveryRequest, TotpCredential, TwoFactorSettings
 from app.models.user import FIRST_ADMIN_ID, User
 from app.schemas.user import (
     AccountResponse,
@@ -41,7 +38,7 @@ from app.schemas.user import (
     UserCreate,
     UserUpdate,
 )
-from app.schemas.security import (
+from app.schemas.two_factor import (
     PendingRecovery,
     RecoveryRequestCreate,
     RecoveryRequestResult,
@@ -91,7 +88,7 @@ async def admin_reauthenticated(
     current: CurrentUser = Depends(admin_only),
     db: AsyncSession = Depends(get_db),
 ) -> CurrentUser:
-    return await recent_auth(current, db)
+    return await recently_confirmed(current, db)
 
 
 async def _pending(db: AsyncSession) -> list[AccountRecoveryRequest]:
@@ -150,7 +147,7 @@ async def request_two_factor_recovery(
         status="pending", created_at=now,
     )
     db.add(record)
-    await security_events.record(db, user.id, "admin_recovery_requested", now, actor_id=current.id)
+    await record_event(db, user.id, "admin_recovery_requested", actor_id=current.id)
     was_admin = await db.scalar(
         select(SecurityEvent.id).where(
             SecurityEvent.user_id == user.id,
@@ -166,9 +163,9 @@ async def request_two_factor_recovery(
         User.role == "admin", User.is_active.is_(True), User.id != current.id
     ))
     for admin in others.all():
-        security_events.notify_owner(
+        notify_owner(
             db, admin, "Recuperare de cont care așteaptă aprobare",
-            f"Resetarea verificării în doi pași pentru „{user.username}” are nevoie de aprobare.", now,
+            f"Resetarea verificării în doi pași pentru „{user.username}” are nevoie de aprobare.",
         )
     await db.commit()
     return RecoveryRequestResult(status="pending")
@@ -278,13 +275,11 @@ async def update_user(
         if row is not None and row.email_enabled_at is not None:
             # Codes stop until the new address is verified by the owner.
             old_email_to_warn = user.email
-            now = two_factor.utc_now()
-            await security_events.record(db, user.id, "email_changed", now, actor_id=current.id)
-            security_events.notify_owner(
+            await record_event(db, user.id, "email_changed", actor_id=current.id)
+            notify_owner(
                 db, user, "Adresa de e-mail a contului a fost schimbată",
                 "Codurile de autentificare pe e-mail sunt suspendate până verifici adresa nouă "
                 "din secțiunea „Securitate”.",
-                now,
             )
     for key, value in updates.items():
         setattr(user, key, value)
@@ -295,9 +290,7 @@ async def update_user(
         raise HTTPException(status_code=409, detail="Membrul are deja un cont.") from error
     if previous[0] == "admin" and user.role != "admin":
         # Remembered, so that demoting an administrator does not skip the second approval.
-        await security_events.record(
-            db, user.id, "admin_role_removed", two_factor.utc_now(), actor_id=current.id
-        )
+        await record_event(db, user.id, "admin_role_removed", actor_id=current.id)
     if user.is_active and (user.role, user.is_active) != previous:
         await _check_limit(db, user.role)
     if updates.get("is_active") is False:
@@ -334,6 +327,23 @@ async def reset_password(
     user.password_hash = await hash_password(payload.password)
     user.must_change_password = True
     await end_user_access(db, user.id)
+    await record_event(db, user.id, "password_reset_by_admin", actor_id=current.id)
+    await db.commit()
+
+
+@users_router.delete("/{user_id}/passkeys", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_passkeys(
+    user_id: int,
+    request: Request,
+    current: CurrentUser = Depends(admin_only),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Recovery for someone who lost their passkeys. Their password still works."""
+    if user_id == current.id:
+        raise HTTPException(status_code=409, detail="Pentru contul tău folosește secțiunea „Securitate”.")
+    user = await _get_user(db, user_id)
+    if not await remove_all_passkeys(db, user, actor_id=current.id, request=request):
+        raise HTTPException(status_code=404, detail="Contul nu are passkey-uri.")
     await db.commit()
 
 

@@ -20,7 +20,7 @@ from app.core.auth import (
     validate_request_origin,
     _decode_session_token,
 )
-from app.core import security_events, two_factor
+from app.core import two_factor
 from app.core.config import settings
 from app.core.email import configuration_problem
 from app.core.password_reset import create_reset_links, send_reset_emails, token_hash
@@ -30,16 +30,15 @@ from app.core.login_delay import (
     client_ip_key,
     is_known_browser,
     release_attempt,
-    remember_browser,
     reserve_attempt,
 )
 from app.core.passwords import hash_password, needs_rehash, verify_password
-from app.core.security_events import describe_browser
-from app.core.sessions import aware, check_current_password, set_session_cookie, start_session
+from app.core.security import check_current_password, describe_browser, notify_owner, record_event, utc
+from app.core.sessions import start_session
 from app.models.auth_session import AuthSession
-from app.models.security import TwoFactorChallenge
 from app.models.password_reset_token import PasswordResetToken
 from app.models.login_attempt import LoginAttempt
+from app.models.two_factor import TwoFactorChallenge
 from app.models.team_member import TeamMember
 from app.models.user import User
 from app.schemas.auth import (
@@ -168,8 +167,8 @@ async def _record_ban(
     await db.commit()
 
 
-def _browser(request: Request) -> str:
-    return security_events.describe_browser(request.headers.get("user-agent", ""))
+def _challenge_expired() -> HTTPException:
+    return HTTPException(status_code=401, detail=CHALLENGE_EXPIRED)
 
 
 async def _reject(
@@ -205,23 +204,6 @@ async def _check_member(db: AsyncSession, user: User) -> bool:
         return True
     member = await db.get(TeamMember, user.member_id)
     return member is not None and member.is_active
-
-
-async def _finish_login(
-    db: AsyncSession,
-    request: Request,
-    user: User,
-    browser_hash: str,
-    now: datetime,
-    method: str,
-) -> str:
-    """Everything a complete sign-in does; returns the new session's identifier."""
-    await db.execute(delete(LoginAttempt).where(LoginAttempt.browser_id_hash == browser_hash))
-    await remember_browser(db, browser_hash, user.id, now)
-    await security_events.record(
-        db, user.id, "login", now, method=method, browser=_browser(request)
-    )
-    return await start_session(db, request, user, now, method)
 
 
 def to_response(user: CurrentUser | User) -> UserResponse:
@@ -261,10 +243,7 @@ async def login(
 
     if not await verify_password(password_hash, payload.password):
         if user_id is not None:
-            await security_events.record(
-                db, user_id, "login", now, outcome="failure",
-                method="password", browser=_browser(request),
-            )
+            await record_event(db, user_id, "login", request=request, method="password", success=False)
             await db.commit()
         await _reject(
             db, request, browser_hash, now, user_id,
@@ -300,10 +279,11 @@ async def login(
         )
         return TwoFactorRequired(methods=methods)
 
-    session_id = await _finish_login(db, request, user, browser_hash, now, "password")
+    await db.execute(delete(LoginAttempt).where(LoginAttempt.browser_id_hash == browser_hash))
     result = to_response(user)
-    await db.commit()
-    set_session_cookie(response, session_id)
+    await start_session(
+        db, response, request, user, method="password", browser_hash=browser_hash, now=now
+    )
     return result
 
 
@@ -318,7 +298,7 @@ async def _login_challenge(
         challenge is None
         or challenge.purpose != "login"
         or challenge.bound_to != browser_hash
-        or aware(challenge.expires_at) <= now
+        or utc(challenge.expires_at) <= now
     ):
         raise HTTPException(status_code=401, detail=CHALLENGE_EXPIRED)
     user = await db.get(User, challenge.user_id)
@@ -368,9 +348,8 @@ async def verify_second_factor(
     user = await db.get(User, user_id, populate_existing=True)
     if not await two_factor.check_code(db, user, payload.method, payload.code, now, challenge):
         await two_factor.note_failure(db, user_id, now)
-        await security_events.record(
-            db, user_id, "login", now, outcome="failure",
-            method=payload.method, browser=_browser(request),
+        await record_event(
+            db, user_id, "login", request=request, method=payload.method, success=False
         )
         await db.commit()
         await _reject(db, request, browser_hash, now, user_id, WRONG_CODE)
@@ -380,19 +359,17 @@ async def verify_second_factor(
     await release_attempt(db, ip_key)
     await two_factor.clear_failures(db, user_id)
     if payload.method == "recovery":
-        await security_events.record(
-            db, user_id, "recovery_code_used", now, browser=_browser(request)
-        )
-        security_events.notify_owner(
+        await record_event(db, user_id, "recovery_code_used", request=request)
+        notify_owner(
             db, user, "Cod de recuperare folosit",
-            "Cineva s-a autentificat în contul tău cu un cod de recuperare. Dacă nu ai fost tu, "
-            "schimbă parola și generează coduri noi.",
-            now,
+            "Cineva s-a autentificat în contul tău cu un cod de recuperare.",
+            request=request,
         )
-    session_id = await _finish_login(db, request, user, browser_hash, now, payload.method)
+    await db.execute(delete(LoginAttempt).where(LoginAttempt.browser_id_hash == browser_hash))
     result = to_response(user)
-    await db.commit()
-    set_session_cookie(response, session_id)
+    await start_session(
+        db, response, request, user, method=payload.method, browser_hash=browser_hash, now=now
+    )
     response.delete_cookie(
         key=CHALLENGE_COOKIE, httponly=True, samesite="strict",
         secure=settings.environment == "production", path=CHALLENGE_COOKIE_PATH,
@@ -419,9 +396,7 @@ async def change_password(
         raise HTTPException(status_code=422, detail="Parola nouă trebuie să fie diferită.")
     user.password_hash = await hash_password(payload.new_password)
     user.must_change_password = False
-    await security_events.record(
-        db, user.id, "password_changed", _utc_now(), browser=_browser(request)
-    )
+    await record_event(db, user.id, "password_changed", request=request)
     await revoke_sessions(db, user.id, keep=current.session_id)
     await cancel_reset_links(db, user.id)
     await db.commit()
@@ -478,8 +453,8 @@ async def reset_password(
         raise HTTPException(status_code=400, detail=INVALID_LINK)
     user.password_hash = password_hash
     user.must_change_password = False
-    await security_events.record(db, user.id, "password_reset", _utc_now(), browser=_browser(request))
     await end_user_access(db, user.id)
+    await record_event(db, user.id, "password_reset", request=request)
     await db.commit()
 
 

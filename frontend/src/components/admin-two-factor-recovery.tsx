@@ -4,10 +4,10 @@ import { useState } from "react";
 
 import {
   ApiError,
+  confirmWithPassword,
   decideTwoFactorRecovery,
   getTwoFactorAccounts,
   requestTwoFactorRecovery,
-  security,
   type Account,
 } from "@/lib/api";
 import { Field } from "@/components/admin-ui";
@@ -44,9 +44,13 @@ export function AdminTwoFactorRecovery({
       try {
         await change();
       } catch (changeError) {
-        if (!(changeError instanceof ApiError && changeError.status === 428)) throw changeError;
+        const unconfirmed =
+          changeError instanceof ApiError &&
+          changeError.status === 403 &&
+          changeError.message.startsWith("Confirmă-ți identitatea");
+        if (!unconfirmed) throw changeError;
         if (!password) throw new Error("Completează parola ta pentru a confirma identitatea.");
-        await security.reauthenticate(password, code ? "totp" : undefined, code || undefined);
+        await confirmWithPassword(password, code ? "totp" : undefined, code || undefined);
         await change();
       }
     }, success);

@@ -38,8 +38,10 @@ BACKEND_GROUPS = {
     "bans": ["app/tests/test_security_regression.py"],
     "permissions": ["app/tests/test_staff_permissions_regression.py"],
     "polls": ["app/tests/test_health.py", "-k", "poll"],
+    "passkeys": ["app/tests/test_passkeys.py"],
     "backend-core": [
         *(f"--ignore=app/tests/test_{name}_regression.py" for name in _REGRESSION_FILES),
+        "--ignore=app/tests/test_passkeys.py",
         "-k",
         "not poll",
     ],
@@ -56,7 +58,7 @@ _TITLES = {
         "two-factor login sends an e-mail code only when chosen and allows a recovery code",
         "two-factor setup shows the QR code and downloads the recovery codes once",
         "two-factor settings need a confirmed identity and protect the last method",
-        "security section lists sessions and activity and closes a session",
+        "security section asks for the second factor and lists two-factor activity",
         "administrator resets the second step after confirming identity",
     ],
     "ban-routes": [
@@ -64,6 +66,14 @@ _TITLES = {
         "banned IP is redirected from the authentication page to the block notice",
         "banned IP is also redirected when opening the admin workspace directly",
         "login displays the one-attempt-remaining warning after the fourth failed attempt",
+    ],
+    "passkey-login": [
+        "a passkey added in the panel signs in with a virtual authenticator",
+        "a cancelled passkey prompt leaves password login usable",
+        "passkey login reports server rejection and network failure",
+        "a browser without passkeys is told to use the password",
+        "the security section manages passkeys and sessions after confirmation",
+        "the administrator removes another account's passkeys",
     ],
 }
 BROWSER_GROUPS = {name: ["--grep", "|".join(titles)] for name, titles in _TITLES.items()}

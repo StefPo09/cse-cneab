@@ -81,17 +81,13 @@ const codes = Array.from({ length: 10 }, (_, index) => `AAAA-BBBB-CCCC-DDD${inde
 /** The panel's security section, with a small in-memory account behind it. */
 async function stubSecurity(page: Page, labels: string[] = []) {
   const sent: Stub[] = [];
-  let reauthenticated: string | null = null;
+  let confirmedUntil: string | null = null;
   let authenticators = labels.map((label, index) => ({
     id: index + 1,
     label,
     enabled_at: "2026-01-01T10:00:00Z",
     last_used_at: null,
   }));
-  let sessions = [
-    { id: "aaaa", browser: "Chrome pe Windows", method: "totp", created_at: "2026-01-02T10:00:00Z", current: true },
-    { id: "bbbb", browser: "Safari pe iPhone", method: "password", created_at: "2026-01-01T10:00:00Z", current: false },
-  ];
   await page.route("**/api/v1/**", async (route) => {
     const request = route.request();
     const method = request.method();
@@ -99,6 +95,9 @@ async function stubSecurity(page: Page, labels: string[] = []) {
     if (method !== "GET") sent.push({ method, path, body: request.postDataJSON() });
     if (path === "/auth/me") return json(route, president);
     if (path === "/security") {
+      return json(route, { passkeys: [], sessions: [], confirmed_until: confirmedUntil });
+    }
+    if (path === "/security/two-factor") {
       return json(route, {
         available: true,
         email_available: true,
@@ -113,21 +112,19 @@ async function stubSecurity(page: Page, labels: string[] = []) {
         authenticators,
         preferred_method: authenticators.length ? "totp" : null,
         recovery_codes_remaining: authenticators.length ? 10 : 0,
-        active_sessions: sessions.length,
-        reauthenticated_until: reauthenticated,
       });
     }
-    if (path === "/security/sessions") return json(route, sessions);
-    if (path === "/security/events") {
+    if (path === "/security/activity") {
       return json(route, [
-        { id: 1, event: "login", outcome: "failure", method: "password", browser: "Firefox pe Linux", by_admin: false, created_at: "2026-01-02T09:00:00Z" },
+        { id: 2, event: "authenticator_added", method: "totp", success: true, browser: "Firefox pe Linux", created_at: "2026-01-02T10:00:00Z" },
+        { id: 1, event: "setup", method: "totp", success: false, browser: "Firefox pe Linux", created_at: "2026-01-02T09:00:00Z" },
       ]);
     }
-    if (path === "/security/reauth") {
-      reauthenticated = "2099-01-01T00:00:00Z";
+    if (path === "/security/confirm") {
+      confirmedUntil = "2099-01-01T00:00:00Z";
       return route.fulfill({ status: 204 });
     }
-    if (path === "/security/totp/start") {
+    if (path === "/security/two-factor/totp/start") {
       return json(route, {
         id: 9,
         secret: "JBSWY3DPEHPK3PXP",
@@ -135,30 +132,26 @@ async function stubSecurity(page: Page, labels: string[] = []) {
         qr: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=",
       });
     }
-    if (path === "/security/totp/9/confirm") {
+    if (path === "/security/two-factor/totp/9/confirm") {
       authenticators = [{ id: 9, label: "Telefon nou", enabled_at: "2026-01-02T10:00:00Z", last_used_at: null }];
       return json(route, { recovery_codes: codes });
     }
-    const removed = path.match(/^\/security\/totp\/(\d+)$/);
+    const removed = path.match(/^\/security\/two-factor\/totp\/(\d+)$/);
     if (removed && method === "DELETE") {
       authenticators = authenticators.filter((item) => item.id !== Number(removed[1]));
-      return route.fulfill({ status: 204 });
-    }
-    if (path.startsWith("/security/sessions/") && method === "DELETE") {
-      sessions = sessions.filter((item) => !path.endsWith(item.id));
       return route.fulfill({ status: 204 });
     }
     return json(route, []);
   });
   await page.goto("/admin#securitate");
-  await expect(page.getByRole("heading", { name: "Securitate", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Autentificare în doi pași" })).toBeVisible();
   return sent;
 }
 
 async function confirmIdentity(page: Page, withCode = false) {
   await page.getByLabel("Parola actuală").fill("parola-de-test");
   if (withCode) await page.getByLabel("Cod de verificare").fill("123456");
-  await page.getByRole("button", { name: "Confirmă identitatea" }).click();
+  await page.getByRole("button", { name: "Confirmă cu parola" }).click();
   await expect(page.getByText("Identitate confirmată până la")).toBeVisible();
 }
 
@@ -210,19 +203,19 @@ test("two-factor settings need a confirmed identity and protect the last method"
   await page.getByRole("button", { name: "Adaugă aplicația" }).click();
   await page.getByRole("button", { name: "Renunță" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Configurarea a fost anulată." })).toBeVisible();
-  expect(sent.at(-1)).toMatchObject({ method: "DELETE", path: "/security/totp/9" });
+  expect(sent.at(-1)).toMatchObject({ method: "DELETE", path: "/security/two-factor/totp/9" });
 });
 
-test("security section lists sessions and activity and closes a session", async ({ page }) => {
-  await stubSecurity(page, ["Telefon"]);
-  await expect(page.getByRole("list", { name: "Activitate recentă" })).toContainText(
-    "Autentificare · eșuată · parolă · Firefox pe Linux",
-  );
-  await expect(page.getByText("sesiunea aceasta")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Închide toate celelalte sesiuni" })).toBeDisabled();
-  await page.getByRole("button", { name: "Închide", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Sesiunea a fost închisă." })).toBeVisible();
-  await expect(page.getByText("Safari pe iPhone")).toHaveCount(0);
+test("security section asks for the second factor and lists two-factor activity", async ({ page }) => {
+  const sent = await stubSecurity(page, ["Telefon"]);
+  await expect(page.getByLabel("Metoda de verificare")).toHaveValue("totp");
+  await confirmIdentity(page, true);
+  expect(sent.at(-1)).toMatchObject({
+    path: "/security/confirm",
+    body: { password: "parola-de-test", method: "totp", code: "123456" },
+  });
+  await expect(page.getByText("Aplicație de autentificare adăugată")).toBeVisible();
+  await expect(page.getByText("Cod de configurare greșit")).toBeVisible();
 });
 
 test("administrator resets the second step after confirming identity", async ({ page }) => {
@@ -241,14 +234,14 @@ test("administrator resets the second step after confirming identity", async ({ 
     }
     if (path === "/users") return json(route, [account(1, "admin"), account(2, "presedinte")]);
     if (path === "/users/two-factor") return json(route, { enabled_user_ids: [2], pending: [] });
-    if (path === "/security/reauth") {
+    if (path === "/security/confirm") {
       confirmed = true;
       return route.fulfill({ status: 204 });
     }
     if (path === "/users/2/two-factor-recovery") {
       return confirmed
         ? json(route, { status: "completed" })
-        : json(route, { detail: "Confirmă din nou identitatea." }, 428);
+        : json(route, { detail: "Confirmă-ți identitatea înainte de această schimbare." }, 403);
     }
     return json(route, []);
   });
@@ -263,7 +256,7 @@ test("administrator resets the second step after confirming identity", async ({ 
   await expect(page.getByRole("status").filter({ hasText: "Cererea a fost înregistrată." })).toBeVisible();
   expect(sent.map((item) => item.path)).toEqual([
     "/users/2/two-factor-recovery",
-    "/security/reauth",
+    "/security/confirm",
     "/users/2/two-factor-recovery",
   ]);
 });

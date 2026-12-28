@@ -11,6 +11,8 @@ Opțională, pentru fiecare cont cu acces la panou. Se administrează din **Pano
 
 **Cheia se păstrează separat de copiile bazei de date.** Secretele sunt criptate cu ea și codurile sunt verificate cu ea. Fără cheie (sau cu alta), conturile care folosesc doi pași nu se pot autentifica; o bază restaurată are nevoie de aceeași cheie. Dacă este pierdută: setează o cheie nouă și rulează `reset-2fa` pentru fiecare cont afectat. O cheie scrisă greșit oprește pornirea; fără cheie, activarea este indisponibilă.
 
+Autentificarea cu passkey cere deja verificarea utilizatorului, deci nu mai cere pasul al doilea; intrarea cu parola îl cere. Pe un cont cu doi pași, confirmarea identității cu parola cere și codul (un passkey o confirmă singur).
+
 ## Metode
 
 - **Aplicație de autentificare** (recomandată): TOTP (RFC 6238), SHA-1, 6 cifre, pas de 30 s, toleranță ±1 pas; un cod acceptat nu poate fi refolosit. Orice persoană care are cheia sau codul QR poate genera coduri. Se pot adăuga până la 5 aplicații, fiecare cu propria cheie.
