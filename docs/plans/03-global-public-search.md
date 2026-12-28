@@ -8,6 +8,18 @@ Give students one obvious way to find public information across CȘE CNEAB, inst
 
 The project already has search/filter behavior in at least the news archive and public documents area. Inspect the current search utility, page components, API routes and database query patterns. Reuse and consolidate existing behavior where possible; do not replace working local filters unnecessarily.
 
+## Repository decisions (checked against `main`)
+
+- There is no public-documents utility beyond `frontend/src/lib/search.ts` (diacritic folding) and the local filters on `/noutati` and `/documente`. Both filters stay.
+- FAQ and a separate announcement model do not exist. Search covers `posts` (news and results), `events`, `documents` and `team_members`. When the FAQ ships, add it as one more source in the search service.
+- Events have no categories. Documents have no page of their own: results link to `/documente#document-<id>`.
+- Pattern: a results page at `/cautare?q=`, not an overlay, reached from a search link in every public header.
+- `GET /api/v1/search` returns only what an anonymous visitor may see, whoever asks. Contact e-mail and contact URL of profiles are never searched.
+- Strategy: a `search_rank` SQL function registered on the app's SQLite connections folds diacritics and ranks (exact title, phrase in title, words in title, words anywhere), then newest first. Only the 500 newest public rows of each source are scanned. No FTS5 and no migration: the data is small and FTS5 would need triggers that survive table rebuilds. Revisit if a source outgrows the cap.
+- Query length 2-80 characters; 10 results per group by default, 20 at most, with the total shown.
+- Queries are not stored; the query string of the search endpoint is removed from the server's access log. Reverse-proxy logs are configured on the host.
+- The frontend has no component test runner, so frontend behaviour is covered by Playwright.
+
 ## Searchable content
 
 Search only public, published information:
