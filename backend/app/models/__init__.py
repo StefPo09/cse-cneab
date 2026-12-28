@@ -17,6 +17,15 @@ from app.models.password_change_attempt import PasswordChangeAttempt
 from app.models.poll import Poll, PollOption, PollVote
 from app.models.post import Post
 from app.models.role import Role
+from app.models.security import (
+    AccountRecoveryRequest,
+    RecoveryCode,
+    SecurityEvent,
+    TotpCredential,
+    TwoFactorChallenge,
+    TwoFactorEmailSend,
+    TwoFactorSettings,
+)
 from app.models.team_member import TeamMember
 from app.models.team_presentation import TeamPresentation
 from app.models.user import User
@@ -43,4 +52,11 @@ __all__ = [
     "TeamMember",
     "TeamPresentation",
     "User",
+    "AccountRecoveryRequest",
+    "RecoveryCode",
+    "SecurityEvent",
+    "TotpCredential",
+    "TwoFactorChallenge",
+    "TwoFactorEmailSend",
+    "TwoFactorSettings",
 ]

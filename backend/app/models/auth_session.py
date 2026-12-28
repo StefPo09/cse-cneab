@@ -18,3 +18,7 @@ class AuthSession(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    browser_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    auth_method: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Set when the owner proves who they are again, to allow sensitive changes.
+    reauthenticated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

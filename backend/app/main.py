@@ -7,6 +7,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 from app.api.v1.router import api_router
 from app.core.config import settings
@@ -21,14 +23,29 @@ from app.core.auth import (
 from app.core.db import SessionLocal
 from app.core.email_queue import run_worker
 from app.models.login_attempt import LoginAttempt
+from app.models.security import TwoFactorSettings
 
 logger = logging.getLogger("app.requests")
 
 production = settings.environment == "production"
 
 
+async def _warn_if_two_factor_key_is_missing() -> None:
+    """Accounts that use two-factor sign-in cannot sign in without the key."""
+    if settings.two_factor_encryption_key:
+        return
+    async with SessionLocal() as db:
+        try:
+            enrolled = await db.scalar(select(TwoFactorSettings.user_id).limit(1))
+        except OperationalError:  # the tables are not migrated yet
+            return
+    if enrolled is not None:
+        logger.error("TWO_FACTOR_ENCRYPTION_KEY is missing, but accounts use two-factor sign-in.")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    await _warn_if_two_factor_key_is_missing()
     # Sends queued e-mails in the background, so requests never wait for SMTP.
     worker = asyncio.create_task(run_worker())
     try:

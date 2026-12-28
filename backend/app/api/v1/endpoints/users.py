@@ -1,6 +1,8 @@
 """Account management and login bans. Administrators only."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import logging
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,9 +18,19 @@ from app.core.accounts import (
     suggest_username,
     username_key,
 )
+from app.api.v1.endpoints.security import recent_auth
+from app.core import email as mailer
+from app.core import security_events, two_factor
 from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
 from app.core.passwords import hash_password
+from app.core.recovery import REQUEST_LIFETIME, reset_two_factor
+from app.core.sessions import aware
+from app.models.security import (
+    AccountRecoveryRequest,
+    TotpCredential,
+    TwoFactorSettings,
+)
 from app.models.team_member import TeamMember
 from app.models.user import FIRST_ADMIN_ID, User
 from app.schemas.user import (
@@ -28,7 +40,14 @@ from app.schemas.user import (
     UserCreate,
     UserUpdate,
 )
+from app.schemas.security import (
+    PendingRecovery,
+    RecoveryRequestCreate,
+    RecoveryRequestResult,
+    TwoFactorAccounts,
+)
 
+logger = logging.getLogger(__name__)
 users_router = APIRouter()
 bans_router = APIRouter()
 admin_only = require_roles("admin")
@@ -65,6 +84,118 @@ async def list_users(
     db: AsyncSession = Depends(get_db),
 ) -> list[User]:
     return list(await db.scalars(select(User).order_by(User.id)))
+
+
+async def admin_reauthenticated(
+    current: CurrentUser = Depends(admin_only),
+    db: AsyncSession = Depends(get_db),
+) -> CurrentUser:
+    return await recent_auth(current, db)
+
+
+async def _pending(db: AsyncSession) -> list[AccountRecoveryRequest]:
+    now = two_factor.utc_now()
+    return list(await db.scalars(
+        select(AccountRecoveryRequest)
+        .where(
+            AccountRecoveryRequest.status == "pending",
+            AccountRecoveryRequest.created_at > now - REQUEST_LIFETIME,
+        )
+        .order_by(AccountRecoveryRequest.id)
+    ))
+
+
+@users_router.get("/two-factor", response_model=TwoFactorAccounts)
+async def two_factor_accounts(
+    _: CurrentUser = Depends(admin_only),
+    db: AsyncSession = Depends(get_db),
+) -> TwoFactorAccounts:
+    enabled = set(await db.scalars(
+        select(TotpCredential.user_id).where(TotpCredential.confirmed_at.is_not(None))
+    ))
+    enabled |= set(await db.scalars(
+        select(TwoFactorSettings.user_id).where(TwoFactorSettings.email_enabled_at.is_not(None))
+    ))
+    return TwoFactorAccounts(
+        enabled_user_ids=sorted(enabled),
+        pending=[
+            PendingRecovery(
+                id=item.id, user_id=item.user_id, requested_by=item.requested_by,
+                reason=item.reason, created_at=aware(item.created_at),
+            )
+            for item in await _pending(db)
+        ],
+    )
+
+
+@users_router.post("/{user_id}/two-factor-recovery", response_model=RecoveryRequestResult)
+async def request_two_factor_recovery(
+    user_id: int,
+    payload: RecoveryRequestCreate,
+    current: CurrentUser = Depends(admin_reauthenticated),
+    db: AsyncSession = Depends(get_db),
+) -> RecoveryRequestResult:
+    """An administrator's account needs a second administrator to approve."""
+    if user_id == current.id:
+        raise HTTPException(status_code=409, detail="Nu îți poți recupera singur contul.")
+    user = await _get_user(db, user_id)
+    if not await two_factor.is_enabled(db, user.id):
+        raise HTTPException(status_code=409, detail="Contul nu folosește autentificarea în doi pași.")
+    if any(item.user_id == user.id for item in await _pending(db)):
+        raise HTTPException(status_code=409, detail="Există deja o cerere în așteptare pentru acest cont.")
+    now = two_factor.utc_now()
+    record = AccountRecoveryRequest(
+        user_id=user.id, requested_by=current.id, reason=payload.reason,
+        status="pending", created_at=now,
+    )
+    db.add(record)
+    await security_events.record(db, user.id, "admin_recovery_requested", now, actor_id=current.id)
+    if user.role != "admin":
+        await reset_two_factor(db, user, now, record)
+        await db.commit()
+        return RecoveryRequestResult(status="completed")
+    others = await db.scalars(select(User).where(
+        User.role == "admin", User.is_active.is_(True), User.id != current.id
+    ))
+    for admin in others.all():
+        security_events.notify_owner(
+            db, admin, "Recuperare de cont care așteaptă aprobare",
+            f"Resetarea verificării în doi pași pentru „{user.username}” are nevoie de aprobare.", now,
+        )
+    await db.commit()
+    return RecoveryRequestResult(status="pending")
+
+
+async def _get_pending(db: AsyncSession, request_id: int) -> AccountRecoveryRequest:
+    for item in await _pending(db):
+        if item.id == request_id:
+            return item
+    raise HTTPException(status_code=404, detail="Cererea nu există sau a expirat.")
+
+
+@users_router.post("/two-factor-recoveries/{request_id}/approve", status_code=status.HTTP_204_NO_CONTENT)
+async def approve_two_factor_recovery(
+    request_id: int,
+    current: CurrentUser = Depends(admin_reauthenticated),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    record = await _get_pending(db, request_id)
+    if current.id in (record.requested_by, record.user_id):
+        raise HTTPException(status_code=403, detail="Aprobarea trebuie dată de alt administrator.")
+    user = await _get_user(db, record.user_id)
+    await reset_two_factor(db, user, two_factor.utc_now(), record, approved_by=current.id)
+    await db.commit()
+
+
+@users_router.delete("/two-factor-recoveries/{request_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def reject_two_factor_recovery(
+    request_id: int,
+    _: CurrentUser = Depends(admin_only),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    record = await _get_pending(db, request_id)
+    record.status, record.resolved_at = "rejected", two_factor.utc_now()
+    await db.commit()
 
 
 @users_router.post("", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
@@ -106,7 +237,8 @@ async def create_user(
 async def update_user(
     user_id: int,
     payload: UserUpdate,
-    _: CurrentUser = Depends(admin_only),
+    background_tasks: BackgroundTasks,
+    current: CurrentUser = Depends(admin_only),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     user = await _get_user(db, user_id)
@@ -131,8 +263,21 @@ async def update_user(
             detail="Primul cont rămâne mereu administrator activ.",
         )
     previous = (user.role, user.is_active)
+    old_email_to_warn = None
     if "email" in updates and updates["email"] != user.email:
         await cancel_reset_links(db, user.id)
+        row = await db.get(TwoFactorSettings, user.id)
+        if row is not None and row.email_enabled_at is not None:
+            # Codes stop until the new address is verified by the owner.
+            old_email_to_warn = user.email
+            now = two_factor.utc_now()
+            await security_events.record(db, user.id, "email_changed", now, actor_id=current.id)
+            security_events.notify_owner(
+                db, user, "Adresa de e-mail a contului a fost schimbată",
+                "Codurile de autentificare pe e-mail sunt suspendate până verifici adresa nouă "
+                "din secțiunea „Securitate”.",
+                now,
+            )
     for key, value in updates.items():
         setattr(user, key, value)
     try:
@@ -146,7 +291,21 @@ async def update_user(
         await end_user_access(db, user.id)
     await db.commit()
     await db.refresh(user)
+    if old_email_to_warn and mailer.configuration_problem() is None:
+        background_tasks.add_task(_warn_old_address, old_email_to_warn)
     return user
+
+
+def _warn_old_address(address: str) -> None:
+    try:
+        mailer.send_email(
+            address,
+            subject="Adresa contului CȘE CNEAB a fost schimbată",
+            message="Această adresă nu mai este legată de contul tău. Dacă nu știai de schimbare, "
+            "anunță administratorul platformei.",
+        )
+    except (mailer.EmailFailed, mailer.EmailNotConfigured):
+        logger.error("The notice about a changed account address could not be sent.")
 
 
 @users_router.post("/{user_id}/password", status_code=status.HTTP_204_NO_CONTENT)

@@ -11,6 +11,7 @@ from dotenv import dotenv_values
 from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import select
 
+from app.core import two_factor
 from app.core.accounts import (
     RoleLimitError,
     cancel_reset_links,
@@ -24,6 +25,8 @@ from app.core.accounts import (
 from app.core.db import SessionLocal, engine
 from app.core.email import EmailFailed, EmailNotConfigured, send_email
 from app.core.passwords import check_new_password, hash_password_sync
+from app.core.recovery import reset_two_factor
+from app.models.security import AccountRecoveryRequest
 from app.models.team_member import TeamMember
 from app.models.user import User
 
@@ -178,6 +181,23 @@ async def reset_password(username: str, password: str) -> None:
         await db.commit()
 
 
+async def reset_two_factor_for(username: str, reason: str) -> None:
+    """The emergency route: whoever runs commands on the server already controls the data."""
+    if len(reason.strip()) < 10:
+        raise AccountError("Scrie motivul resetării (cel puțin 10 caractere).")
+    async with SessionLocal() as db:
+        user = await find_user(db, username)
+        if user is None:
+            raise AccountError("Contul nu există.")
+        now = two_factor.utc_now()
+        record = AccountRecoveryRequest(
+            user_id=user.id, reason=reason.strip()[:500], status="pending", created_at=now
+        )
+        db.add(record)
+        await reset_two_factor(db, user, now, record)
+        await db.commit()
+
+
 async def import_emails(path: Path) -> list[str]:
     """Set addresses from "username=address" lines. All or nothing; blanks are skipped."""
     if not path.is_file():
@@ -282,6 +302,9 @@ async def _run(args: argparse.Namespace) -> None:
         elif args.command == "reset-password":
             await reset_password(args.username, _prompt_password())
             print("Parola a fost resetată. Utilizatorul o schimbă la următoarea autentificare.")
+        elif args.command == "reset-2fa":
+            await reset_two_factor_for(args.username, args.reason)
+            print("Autentificarea în doi pași a fost resetată și sesiunile au fost închise.")
         elif args.command == "list":
             print("\n".join(await describe_users()) or "Nu există conturi.")
         elif args.command == "list-bans":
@@ -309,6 +332,9 @@ def main() -> None:
     creator.add_argument("--last-name", default="")
     resetter = commands.add_parser("reset-password", help="Setează o parolă temporară.")
     resetter.add_argument("username")
+    recover = commands.add_parser("reset-2fa", help="Urgență: dezactivează verificarea în doi pași.")
+    recover.add_argument("username")
+    recover.add_argument("--reason", required=True)
     commands.add_parser("list", help="Afișează conturile.")
     commands.add_parser("list-bans", help="Afișează browserele blocate.")
     unbanner = commands.add_parser("unban", help="Deblochează un browser.")
