@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { getPublicDocuments, type AdminDocument } from "@/lib/api";
 import { normalizeSearchText } from "@/lib/search";
@@ -43,6 +43,16 @@ export function PublicDocuments() {
   const [category, setCategory] = useState("Toate");
   const [search, setSearch] = useState("");
   const [previewId, setPreviewId] = useState<number | null>(null);
+
+  const loaded = documents !== null;
+
+  // Search results link to one card, which only exists once the list arrived.
+  useEffect(() => {
+    if (!loaded || !window.location.hash.startsWith("#document-")) return;
+    const card = document.getElementById(window.location.hash.slice(1));
+    card?.scrollIntoView({ block: "center" });
+    card?.focus({ preventScroll: true });
+  }, [loaded]);
 
   const categories = useMemo(
     () =>
@@ -129,6 +139,8 @@ export function PublicDocuments() {
               {visibleDocuments.map((document) => (
                 <article
                   key={document.id}
+                  id={`document-${document.id}`}
+                  tabIndex={-1}
                   className="brand-card brand-card-gold flex flex-col bg-bg-surface p-5"
                 >
                   <p className="w-fit rounded-full bg-brand-gold-soft px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-brand-navy">
