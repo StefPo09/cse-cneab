@@ -19,43 +19,63 @@ Before coding, trace:
 
 Document how the existing password login creates a session. The central requirement is that a user with 2FA enabled must not receive a normal authenticated session after password verification alone.
 
-## 2. Choose a standard authenticator-app method
+## 2. Offer two selectable verification methods
 
-Implement time-based one-time passwords (TOTP) compatible with common authenticator applications and RFC 6238. Use a maintained library compatible with the project's Python version; verify its current maintenance, API and security guidance before selecting it. Do not implement the cryptographic algorithm manually.
+The account owner must be able to choose either of these methods for their account:
 
-Use conventional interoperability settings supported by authenticator apps (for example, a 30-second time step and six-digit codes), and document the chosen hash algorithm and permitted clock-skew window. Keep the accepted time window narrow and prevent the same time-step code from being replayed for the same account.
+1. **Email verification code:** send a short-lived, single-use numeric code to the account's verified email address.
+2. **Authenticator app (TOTP):** generate time-based one-time passwords compatible with RFC 6238 and common apps such as Authy, Microsoft Authenticator and Google Authenticator.
 
-Do not use SMS as the default second factor. Do not send one-time codes by email and describe that as strong 2FA. Email may be used for security notifications and recovery communication, but not as a substitute for TOTP.
+Allow the user to enable one method, and design the data model so both methods can be enrolled if the user later chooses that. The user must be able to choose which available method to use during login. Do not silently switch to email if the authenticator method fails or is unavailable; require an explicit choice and clearly explain the security implications.
+
+### Authenticator-app method
+
+Use a maintained library compatible with the project's Python version; verify its current maintenance, API and security guidance before selecting it. Do not implement the cryptographic algorithm manually. Use conventional interoperability settings (for example, a 30-second time step and six-digit codes), document the hash algorithm and permitted clock-skew window, and prevent replay of a previously accepted time-step code.
+
+### Email-code method
+
+Use the existing email delivery infrastructure and queue where possible. Send the code only to the email address already verified and associated with that user's account. Do not accept an arbitrary destination address supplied during login. Generate codes using a cryptographically secure random source; store only a keyed hash or other appropriately protected verifier, never the plaintext code. Codes must be short-lived (for example, five to ten minutes), single-use, invalidated when a new code is issued, and bound to the user and pending login challenge.
+
+Apply strict per-account, per-browser and per-IP limits to code requests and verification attempts, add resend cooldowns, and avoid sending unlimited email. Use generic responses that do not reveal whether an account or email address exists. Do not include codes in logs, analytics, admin notifications or error messages. The email should identify the sign-in request and provide a clear warning not to share the code; do not include login links or session credentials.
+
+**Security distinction:** email codes are a convenient second-step check, but are generally weaker than authenticator-app TOTP because email accounts and inboxes can be compromised and email delivery is not phishing-resistant. Explain this honestly in the UI and recommend authenticator apps for stronger protection. Do not call email verification phishing-resistant or equivalent to passkeys. Do not offer SMS as part of this plan.
 
 ## 3. Securely store 2FA state
 
 Add a dedicated model/table and Alembic migration for account 2FA state. Choose a clear schema, potentially one-to-one with `User`, that supports:
 
 - Whether 2FA is enabled.
-- An encrypted TOTP secret (not plaintext).
-- When setup was started and when 2FA was enabled.
+- The selected/enabled method or methods (email code and/or authenticator app).
+- An encrypted TOTP secret (not plaintext), when the authenticator method is enrolled.
 - The last accepted TOTP time-step/counter, to prevent replay.
+- Email-code request/verification state, including keyed code hash, expiry, attempt count, issue time and consumed state; preferably keep short-lived challenges in a dedicated table.
+- When each method's setup was started, confirmed, disabled and last used.
 - Created/updated timestamps and any needed recovery metadata.
 
 Encrypt TOTP secrets at rest using authenticated encryption and a dedicated, externally configured encryption key. Do not reuse the password hash or expose the secret in API responses, logs, admin account listings or database exports intended for ordinary staff. Validate production configuration at startup; never silently use a hardcoded/default encryption key. Document backup/restore implications because encrypted secrets require the encryption key to be preserved securely.
 
-Generate secrets with a cryptographically secure random source. Use constant-time comparison where applicable. Hash recovery codes with a suitable one-way password-hashing mechanism; store only hashes, never plaintext recovery codes.
+Generate TOTP secrets and email codes with a cryptographically secure random source. Compare code verifiers safely and prevent replay. Hash recovery codes with a suitable one-way password-hashing mechanism; store only hashes, never plaintext recovery codes. Email-code verifiers should use a keyed hash with a dedicated server-side key so short numeric codes cannot be recovered by offline brute force if the database is exposed.
 
-## 4. Enrollment flow
+## 4. Enrollment and method selection
 
-Allow each user to manage 2FA only for their own account from authenticated account settings.
+Allow each user to manage 2FA only for their own account from authenticated account settings. Enrollment and changes must require recent re-authentication with the current password or an already enrolled strong authenticator.
 
-Enrollment must require recent re-authentication with the current password or an already enrolled strong authenticator. Then:
+### A. Enable email verification
 
-1. User chooses “Activează autentificarea în doi pași”.
-2. Server generates a new TOTP secret and stores it in a pending, not-yet-enabled state.
-3. Client displays a standards-compatible provisioning URI as a QR code and also offers the secret as manual entry for accessibility and authenticator apps that cannot scan.
-4. Explain that the QR code/secret is sensitive and must not be shared. Do not persist it in browser storage, analytics or logs.
-5. User enters a current authenticator-app code.
-6. Server verifies the code and only then marks 2FA as enabled.
-7. Generate a set of one-time recovery codes and show them once, with an instruction to save them securely. Do not show them again later; allow regeneration only after re-authentication, invalidating all old recovery codes.
+- Confirm that the account has a verified email address before enabling this method. If the project does not currently distinguish verified from unverified addresses, add a secure email-verification step before allowing email-based 2FA.
+- Send a verification code to that address and require the user to enter it before enabling email verification.
+- Do not let the user change the destination email during the same 2FA enrollment flow. Changing the account email must use its own verification process and notify the old address where possible.
+- Explain that email codes are less secure than authenticator apps, but may be more convenient.
 
-Pending setup must expire after a short, documented period and must not affect login until confirmed. A failed or abandoned setup must be safely discardable. Prevent a second concurrent setup from replacing an already enabled secret without a deliberate authenticated change flow.
+### B. Enable an authenticator app
+
+1. Server generates a TOTP secret and stores it in a pending, encrypted, not-yet-enabled state.
+2. Client displays a standards-compatible provisioning URI as a QR code and also offers the secret as manual entry.
+3. Explain that the QR code/secret is sensitive and must not be shared. Do not persist it in browser storage, analytics or logs.
+4. User enters a current authenticator-app code.
+5. Server verifies the code and only then marks the method as enabled.
+
+After at least one method is successfully enabled, generate one-time recovery codes and show them once. Pending setup must expire, must not affect login until confirmed, and must be safely discardable. Do not allow a second setup to silently replace an already enabled method.
 
 ## 5. Login flow and partial-authentication state
 
@@ -66,13 +86,13 @@ Modify the existing password login without weakening its current controls:
 3. If 2FA is not enabled, preserve the current successful login behavior.
 4. If 2FA is enabled, do not create the normal `AuthSession` or set the normal session cookie yet. Instead, create a short-lived, single-use, server-side pending-authentication challenge bound to the user and the current browser context.
 5. Return a response that tells the frontend a second factor is required, without revealing whether unrelated account identifiers exist.
-6. User submits a TOTP code or one unused recovery code.
-7. Server validates the pending challenge, expiry, user, browser context, code and replay state. Consume the challenge atomically.
+6. User chooses one of their enabled methods: receive an email code, enter a TOTP code, or use one unused recovery code.
+7. Server validates the pending challenge, expiry, user, browser context, selected method and code. Consume the challenge and code atomically.
 8. Only after successful second-factor verification create the same revocable server-side session and secure HTTP-only cookie used by the existing login.
 
 Do not treat the pending challenge as a logged-in session. It must not authorize `/me`, admin APIs, notifications, account management or any other protected endpoint. It must not be extendable indefinitely.
 
-Apply existing origin validation, CSRF protections, browser-ban enforcement and IP/browser throttling to both the password and second-factor steps. Rate-limit invalid TOTP and recovery-code attempts. A user must not be able to bypass the second factor by calling a different endpoint, replaying a prior challenge or using the forgotten-password flow to obtain a session.
+Apply existing origin validation, CSRF protections, browser-ban enforcement and IP/browser throttling to password, email-code request and second-factor verification steps. Rate-limit email resends and invalid email/TOTP/recovery-code attempts. A user must not be able to bypass the second factor by calling a different endpoint, replaying a prior challenge or using the forgotten-password flow to obtain a session.
 
 ## 6. Recovery codes
 
@@ -120,16 +140,19 @@ If the passkey implementation is not present yet, do not add passkey code as par
 
 Add an account security section with:
 
-- Clear enabled/disabled status.
+- Clear enabled/disabled status for email verification and authenticator-app TOTP separately.
+- Controls to enable, disable or change the preferred method.
+- Clear explanation comparing the convenience and security of email codes versus authenticator apps.
 - Start/cancel setup controls.
-- QR code and manual secret display during pending setup.
+- QR code and manual secret display during pending authenticator-app setup.
+- Email address confirmation and code-entry flow for email-method setup.
 - Code confirmation input with appropriate input mode and accessible label.
 - One-time recovery-code display with copy/print guidance and a clear warning that the codes will not be shown again.
 - Remaining recovery-code count.
 - Disable and regenerate flows requiring re-authentication.
 - Clear error, expiry, lockout and success messages.
 
-Update the login page to show a second-factor step only when the server indicates that it is required. Support authenticator codes and recovery codes without exposing which code was expected. Preserve password-only login for accounts without 2FA. Use Romanian copy, keyboard-accessible controls, screen-reader status announcements and the existing design system. Do not rely on color alone to convey state.
+Update the login page to show a second-factor step only when the server indicates that it is required. Let users choose among their enabled methods: send a code to their verified email address, enter an authenticator-app code, or use a recovery code. Support resend cooldowns and clear delivery errors without revealing whether an account exists. Preserve password-only login for accounts without 2FA. Use Romanian copy, keyboard-accessible controls, screen-reader status announcements and the existing design system. Do not rely on color alone to convey state.
 
 ## 10. Testing requirements
 
@@ -137,7 +160,8 @@ Add backend tests for:
 
 - Enrollment secret generation, pending setup expiry and confirmation.
 - Incorrect, expired, malformed and replayed TOTP codes.
-- Successful TOTP login and successful one-time recovery-code login.
+- Successful email-code login, TOTP login and one-time recovery-code login.
+- Email code expiry, incorrect code, resend cooldown, rate limits, single-use behavior, invalidation on resend and concurrent-use race protection.
 - Recovery-code reuse rejection and concurrent-use race protection.
 - No full session/cookie before second-factor success.
 - Pending challenge expiry, replay, browser binding and single-use behavior.
@@ -160,8 +184,9 @@ The feature is complete only when:
 
 - Every active admin-panel account can independently enable or leave 2FA disabled.
 - Accounts with 2FA enabled cannot obtain a full session with only a correct password.
-- TOTP and one-time recovery codes work securely.
-- TOTP secrets are encrypted at rest and recovery codes are stored only as hashes.
+- Both email verification and authenticator-app TOTP can be independently enabled and used.
+- Email codes are short-lived, single-use, rate-limited and stored only as keyed hashes; TOTP secrets are encrypted at rest and recovery codes are stored only as hashes.
+- The UI accurately explains that authenticator apps generally provide stronger protection than email codes.
 - Challenges are short-lived, single-use and unusable as normal sessions.
 - Disable/reset/recovery actions are authenticated, rate-limited and audited.
 - Existing password login, forgot-password, browser bans, roles and session protections continue to work.
