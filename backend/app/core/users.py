@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from app.core.accounts import (
     RoleLimitError,
+    cancel_reset_links,
     check_role_limit,
     end_user_access,
     find_user,
@@ -204,7 +205,10 @@ async def import_emails(path: Path) -> list[str]:
                 report.append(f"{username}: fără adresă, omis.")
             else:
                 try:
-                    user.email = _email(address, f"Linia {number}")
+                    new_address = _email(address, f"Linia {number}")
+                    if new_address != user.email:
+                        await cancel_reset_links(db, user.id)
+                    user.email = new_address
                     report.append(f"{username}: adresa a fost salvată.")
                 except AccountError as error:
                     problems.append(str(error))

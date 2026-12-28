@@ -227,6 +227,20 @@ export function adminLogin(username: string, password: string): Promise<User> {
   });
 }
 
+export function requestPasswordReset(identifier: string): Promise<{ detail: string }> {
+  return adminRequest<{ detail: string }>("/auth/password/forgot", {
+    method: "POST",
+    body: JSON.stringify({ identifier }),
+  });
+}
+
+export function resetPassword(token: string, newPassword: string): Promise<void> {
+  return adminRequest<void>("/auth/password/reset", {
+    method: "POST",
+    body: JSON.stringify({ token, new_password: newPassword }),
+  });
+}
+
 export function getCurrentUser(): Promise<User> {
   return adminRequest<User>("/auth/me");
 }

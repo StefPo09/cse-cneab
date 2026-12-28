@@ -849,3 +849,44 @@ test("both forms say who receives the message and link to the privacy page", asy
   await expect(page.getByRole("main")).toContainText("Adresează-te Consiliului Elevilor");
 });
 
+test("forgot password asks for a link from the login page", async ({ page }) => {
+  let body: unknown;
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    if (path === "/auth/password/forgot") {
+      body = route.request().postDataJSON();
+      return route.fulfill(json({ detail: "Verifică e-mailul." }, 202));
+    }
+    return route.fulfill(json({ detail: "Neautentificat" }, 401));
+  });
+
+  await page.goto("/admin/login");
+  await page.getByRole("link", { name: "Ai uitat parola?" }).click();
+  await page.getByLabel("Utilizator sau e-mail").fill("briana.ster");
+  await page.getByRole("button", { name: "Trimite linkul" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("Verifică e-mailul.");
+  expect(body).toEqual({ identifier: "briana.ster" });
+});
+
+test("a reset link sets a new password", async ({ page }) => {
+  const bodies: unknown[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    if (!route.request().url().endsWith("/auth/password/reset")) return route.fulfill(json([]));
+    bodies.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
+
+  await page.goto("/admin/resetare-parola#token=abc123");
+  await page.getByLabel(/^Parola nouă/).fill("o-parola-foarte-noua");
+  await page.getByLabel("Repetă parola nouă").fill("alta-parola-gresita");
+  await page.getByRole("button", { name: "Salvează parola" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("Parolele noi nu coincid.");
+
+  await page.getByLabel("Repetă parola nouă").fill("o-parola-foarte-noua");
+  await page.getByRole("button", { name: "Salvează parola" }).click();
+  await expect(page.getByRole("status")).toContainText("Parola a fost schimbată.");
+  expect(bodies).toEqual([{ token: "abc123", new_password: "o-parola-foarte-noua" }]);
+  expect(new URL(page.url()).hash).toBe("");
+});
+

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.accounts import (
     RoleLimitError,
+    cancel_reset_links,
     check_role_limit,
     end_user_access,
     find_user,
@@ -123,6 +124,8 @@ async def update_user(
             detail="Primul cont rămâne mereu administrator activ.",
         )
     previous = (user.role, user.is_active)
+    if "email" in updates and updates["email"] != user.email:
+        await cancel_reset_links(db, user.id)
     for key, value in updates.items():
         setattr(user, key, value)
     try:

@@ -1,13 +1,15 @@
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy import case, delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.accounts import (
     MAX_LOGIN_FAILURES,
+    cancel_reset_links,
+    end_user_access,
     find_user,
     revoke_sessions,
 )
@@ -21,6 +23,8 @@ from app.core.auth import (
     _decode_session_token,
 )
 from app.core.config import settings
+from app.core.email import configuration_problem
+from app.core.password_reset import create_reset_links, send_reset_emails, token_hash
 from app.core.notifications import add_staff_notifications, describe, local_time
 from app.core.db import get_db
 from app.core.login_delay import (
@@ -32,10 +36,18 @@ from app.core.login_delay import (
 )
 from app.core.passwords import hash_password, needs_rehash, verify_password
 from app.models.auth_session import AuthSession
+from app.models.password_reset_token import PasswordResetToken
 from app.models.login_attempt import LoginAttempt
 from app.models.team_member import TeamMember
 from app.models.user import User
-from app.schemas.auth import LoginRequest, PasswordChangeRequest, UserResponse
+from app.schemas.auth import (
+    LoginRequest,
+    PasswordChangeRequest,
+    PasswordForgotRequest,
+    PasswordForgotResponse,
+    PasswordResetRequest,
+    UserResponse,
+)
 
 router = APIRouter()
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
@@ -277,6 +289,62 @@ async def change_password(
     user.password_hash = await hash_password(payload.new_password)
     user.must_change_password = False
     await revoke_sessions(db, user.id, keep=current.session_id)
+    await cancel_reset_links(db, user.id)
+    await db.commit()
+
+
+RESET_REQUESTED = (
+    "Dacă există un cont cu aceste date și are o adresă de e-mail, am trimis un link de resetare."
+)
+INVALID_LINK = "Linkul de resetare nu mai este valid. Cere unul nou."
+
+
+@router.post("/password/forgot", response_model=PasswordForgotResponse, status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    payload: PasswordForgotRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+) -> PasswordForgotResponse:
+    validate_request_origin(request)
+    if configuration_problem():
+        raise HTTPException(
+            status_code=503,
+            detail="Resetarea prin e-mail nu este disponibilă momentan. Contactează administratorul.",
+        )
+    now = _utc_now()
+    await reserve_attempt(
+        db, client_ip_key(request, b"password-reset-ip:"), now, "Prea multe cereri de resetare."
+    )
+    links = await create_reset_links(db, payload.identifier, now)
+    # Sent after the response, so its timing does not tell whether an account exists.
+    background_tasks.add_task(send_reset_emails, links)
+    return PasswordForgotResponse(detail=RESET_REQUESTED)
+
+
+@router.post("/password/reset", status_code=status.HTTP_204_NO_CONTENT)
+async def reset_password(
+    payload: PasswordResetRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    validate_request_origin(request)
+    hashed = token_hash(payload.token)
+    usable = (PasswordResetToken.token_hash == hashed, PasswordResetToken.expires_at > _utc_now())
+    if await db.scalar(select(PasswordResetToken.user_id).where(*usable)) is None:
+        raise HTTPException(status_code=400, detail=INVALID_LINK)
+    password_hash = await hash_password(payload.new_password)
+    # Deleting is what uses the link up, so two requests cannot both succeed.
+    user_id = await db.scalar(
+        delete(PasswordResetToken).where(*usable).returning(PasswordResetToken.user_id)
+    )
+    user = await db.get(User, user_id) if user_id is not None else None
+    if user is None or not user.is_active:
+        await db.rollback()
+        raise HTTPException(status_code=400, detail=INVALID_LINK)
+    user.password_hash = password_hash
+    user.must_change_password = False
+    await end_user_access(db, user.id)
     await db.commit()
 
 

@@ -30,7 +30,7 @@ def delay_after(failures: int) -> timedelta | None:
     return min(FIRST_DELAY * 2 ** min(failures - FREE_FAILURES, 10), MAX_DELAY)
 
 
-def client_ip_key(request: Request) -> str:
+def client_ip_key(request: Request, purpose: bytes = b"login-ip-delay:") -> str:
     secret = settings.auth_secret_key
     if not secret or len(secret) < 32:
         raise HTTPException(status_code=503, detail="Autentificarea nu este configurată complet pe server.")
@@ -40,7 +40,7 @@ def client_ip_key(request: Request) -> str:
     packed = address.packed
     if isinstance(address, ipaddress.IPv6Address):
         packed = packed[:8]  # one client usually controls a whole /64
-    return hmac.new(secret.encode(), b"login-ip-delay:" + packed, hashlib.sha256).hexdigest()
+    return hmac.new(secret.encode(), purpose + packed, hashlib.sha256).hexdigest()
 
 
 async def is_known_browser(db: AsyncSession, browser_hash: str, user_id: int, now: datetime) -> bool:
@@ -59,7 +59,12 @@ async def remember_browser(db: AsyncSession, browser_hash: str, user_id: int, no
     await db.merge(KnownBrowser(browser_id_hash=browser_hash, user_id=user_id, last_login_at=now))
 
 
-async def reserve_attempt(db: AsyncSession, ip_key: str, now: datetime) -> None:
+async def reserve_attempt(
+    db: AsyncSession,
+    ip_key: str,
+    now: datetime,
+    message: str = "Prea multe încercări de autentificare.",
+) -> None:
     """Count an attempt as failed before checking the password, or raise 429.
 
     Counting first means parallel requests cannot all slip in before the delay
@@ -95,7 +100,7 @@ async def reserve_attempt(db: AsyncSession, ip_key: str, now: datetime) -> None:
             await db.commit()
         except IntegrityError:
             await db.rollback()
-            await reserve_attempt(db, ip_key, now)
+            await reserve_attempt(db, ip_key, now, message)
         return
 
     await db.commit()
@@ -104,7 +109,7 @@ async def reserve_attempt(db: AsyncSession, ip_key: str, now: datetime) -> None:
     seconds = max(1, math.ceil((until - now).total_seconds()))
     raise HTTPException(
         status_code=429,
-        detail=f"Prea multe încercări de autentificare. Încearcă din nou peste {seconds} secunde.",
+        detail=f"{message} Încearcă din nou peste {seconds} secunde.",
         headers={"Retry-After": str(seconds)},
     )
 

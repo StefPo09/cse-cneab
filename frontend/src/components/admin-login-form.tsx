@@ -112,6 +112,12 @@ export function AdminLoginForm() {
         >
           {submitting ? "Se verifică..." : "Intră în panou"}
         </button>
+        <Link
+          href="/admin/parola-uitata"
+          className="justify-self-center text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
+        >
+          Ai uitat parola?
+        </Link>
       </form>
     </section>
   );
