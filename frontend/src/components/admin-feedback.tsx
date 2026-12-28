@@ -112,6 +112,11 @@ export function AdminFeedback({
                       )}
                       <time>{formatDate(item.created_at)}</time>
                     </div>
+                    {item.delete_after && (
+                      <p className="mt-2 text-xs font-semibold text-text-secondary">
+                        Se șterge automat la {formatDate(item.delete_after)}.
+                      </p>
+                    )}
                   </div>
                   <div className="flex items-center gap-2">
                     <label className="sr-only" htmlFor={`feedback-${item.id}`}>

@@ -70,6 +70,7 @@ test("approved brand palette stays identical across the whole app", async ({ pag
     "/echipa",
     "/sondaje",
     "/documente",
+    "/implica-te",
     "/admin/login",
   ]) {
     await page.goto(path);
@@ -154,6 +155,7 @@ test("public pages and PWA resources are served", async ({ page, request }) => {
     "/echipa",
     "/sondaje",
     "/documente",
+    "/implica-te",
     "/admin/login",
     "/robots.txt",
     "/sw.js",
@@ -842,6 +844,7 @@ test("both forms say who receives the message and link to the privacy page", asy
   for (const button of ["Trimite ideea", "Trimite sesizarea"]) {
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: button }) });
     await expect(form).toContainText("în panoul securizat și pe e-mail");
+    await expect(form).toContainText("După închidere, este păstrat 12 luni");
     await expect(form.getByRole("link", { name: "Cum folosim datele tale" })).toHaveAttribute(
       "href",
       "/confidentialitate",
@@ -850,7 +853,8 @@ test("both forms say who receives the message and link to the privacy page", asy
 
   await page.getByRole("link", { name: "Cum folosim datele tale" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Confidențialitate" })).toBeVisible();
-  await expect(page.getByRole("main")).toContainText("Perioada de păstrare nu este încă stabilită");
+  await expect(page.getByRole("main")).toContainText("șterse automat după 12 luni de la închidere");
+  await expect(page.getByRole("main")).toContainText("se păstrează 30 de zile");
   await expect(page.getByRole("main")).toContainText("Adresează-te Consiliului Elevilor");
 });
 
