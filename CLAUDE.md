@@ -26,6 +26,7 @@ At the start of every session, read these rules, then follow them for the whole 
 
 ### Git
 
+- Create a new branch for every new feature before implementing it; never implement a feature directly on `main`.
 - Commit every added feature automatically, together with its tests, without being asked.
 - The user is the only author of every commit, PR and push. Never add Claude as author or co-author (no `Co-Authored-By` trailer), and no Claude attribution in commit messages or pull request descriptions.
 
