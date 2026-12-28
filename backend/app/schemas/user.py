@@ -31,6 +31,7 @@ class UserCreate(BaseModel):
 
 
 class UserUpdate(BaseModel):
+    username: str | None = Field(default=None, min_length=1, max_length=150)
     first_name: str | None = Field(default=None, min_length=1, max_length=150)
     # May be empty: command-line administrators can have no last name.
     last_name: str | None = Field(default=None, max_length=150)
@@ -38,6 +39,13 @@ class UserUpdate(BaseModel):
     role: Role | None = None
     member_id: int | None = None
     is_active: bool | None = None
+
+    @field_validator("username")
+    @classmethod
+    def username_not_blank(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("Numele de utilizator nu poate fi gol.")
+        return value.strip() if value is not None else None
 
 
 class PasswordReset(BaseModel):
