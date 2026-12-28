@@ -37,6 +37,7 @@ from app.core.login_delay import (
 from app.core.passwords import hash_password, needs_rehash, verify_password
 from app.models.auth_session import AuthSession
 from app.models.password_reset_token import PasswordResetToken
+from app.models.password_change_attempt import PasswordChangeAttempt
 from app.models.login_attempt import LoginAttempt
 from app.models.team_member import TeamMember
 from app.models.user import User
@@ -52,6 +53,9 @@ from app.schemas.auth import (
 router = APIRouter()
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 LOGIN_ATTEMPT_RETENTION = timedelta(days=1)
+PASSWORD_CHANGE_WINDOW = timedelta(minutes=15)
+PASSWORD_CHANGE_LOCK = timedelta(minutes=15)
+MAX_PASSWORD_CHANGE_FAILURES = 5
 BANNED_DETAIL = "Acest browser a fost blocat permanent după cinci încercări nereușite. Contactează administratorul."
 
 
@@ -282,12 +286,49 @@ async def change_password(
 ) -> None:
     validate_request_origin(request)
     user = await db.get(User, current.id)
+    now = _utc_now()
+    attempt = await db.get(PasswordChangeAttempt, user.id)
+    if attempt is not None:
+        locked_until = attempt.locked_until
+        if locked_until is not None and locked_until.tzinfo is None:
+            locked_until = locked_until.replace(tzinfo=timezone.utc)
+        if locked_until is not None and locked_until > now:
+            retry_after = max(1, int((locked_until - now).total_seconds()))
+            raise HTTPException(
+                status_code=429,
+                detail="Prea multe încercări cu parola actuală incorectă. Încearcă din nou după expirarea pauzei.",
+                headers={"Retry-After": str(retry_after)},
+            )
+        started = attempt.window_started_at
+        if started.tzinfo is None:
+            started = started.replace(tzinfo=timezone.utc)
+        if started <= now - PASSWORD_CHANGE_WINDOW:
+            attempt.failed_attempts = 0
+            attempt.window_started_at = now
+            attempt.locked_until = None
     if not await verify_password(user.password_hash, payload.current_password):
+        if attempt is None:
+            attempt = PasswordChangeAttempt(
+                user_id=user.id, failed_attempts=0, window_started_at=now
+            )
+            db.add(attempt)
+        attempt.failed_attempts += 1
+        if attempt.failed_attempts >= MAX_PASSWORD_CHANGE_FAILURES:
+            attempt.locked_until = now + PASSWORD_CHANGE_LOCK
+            await db.commit()
+            raise HTTPException(
+                status_code=429,
+                detail="Prea multe încercări cu parola actuală incorectă. Încearcă din nou peste 15 minute.",
+                headers={"Retry-After": str(int(PASSWORD_CHANGE_LOCK.total_seconds()))},
+            )
+        await db.commit()
         raise HTTPException(status_code=400, detail="Parola actuală este incorectă.")
     if payload.new_password == payload.current_password:
         raise HTTPException(status_code=422, detail="Parola nouă trebuie să fie diferită.")
     user.password_hash = await hash_password(payload.new_password)
     user.must_change_password = False
+    if attempt is not None:
+        await db.delete(attempt)
     await revoke_sessions(db, user.id, keep=current.session_id)
     await cancel_reset_links(db, user.id)
     await db.commit()
