@@ -22,6 +22,7 @@ from app.core.db import SessionLocal
 from app.core.email_queue import run_worker
 from app.core.media import MAX_BYTES
 from app.core.media_files import MEDIA_URL_PREFIX
+from app.core.feedback_retention import run_retention_worker
 from app.models.login_attempt import LoginAttempt
 
 logger = logging.getLogger("app.requests")
@@ -46,13 +47,18 @@ logging.getLogger("uvicorn.access").addFilter(_HideSearchQueries())
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Sends queued e-mails in the background, so requests never wait for SMTP.
-    worker = asyncio.create_task(run_worker())
+    # Sends queued e-mails in the background, so requests never wait for SMTP,
+    # and deletes ideas and complaints past their retention period.
+    workers = [
+        asyncio.create_task(run_worker()),
+        asyncio.create_task(run_retention_worker()),
+    ]
     try:
         yield
     finally:
-        worker.cancel()
-        await asyncio.gather(worker, return_exceptions=True)
+        for worker in workers:
+            worker.cancel()
+        await asyncio.gather(*workers, return_exceptions=True)
 
 
 app = FastAPI(

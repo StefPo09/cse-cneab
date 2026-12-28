@@ -19,7 +19,7 @@ from app.core.client_ip import normalized_client_ip
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.notifications import add_staff_notifications, describe
-from app.models.feedback import Feedback
+from app.models.feedback import CLOSED_STATUSES, Feedback
 from app.models.feedback_rate_limit import FeedbackRateLimit
 from app.schemas.feedback import FeedbackCreate, FeedbackResponse, FeedbackUpdate
 
@@ -212,6 +212,11 @@ async def update_feedback(
     if feedback is None:
         raise HTTPException(status_code=404, detail="Feedback not found")
     feedback.status = payload.status
+    if payload.status not in CLOSED_STATUSES:
+        feedback.closed_at = None
+    elif feedback.closed_at is None:
+        # Moving between closed statuses does not restart the period.
+        feedback.closed_at = _utc_now()
     await db.commit()
     await db.refresh(feedback)
     return feedback

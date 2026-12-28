@@ -72,8 +72,13 @@ export default function PrivacyPage() {
 
         <Section title="Cât timp le păstrăm">
           <p>
-            Perioada de păstrare nu este încă stabilită. Mesajele rămân salvate
-            până când sunt șterse de administrator.
+            Ideile și sesizările închise (rezolvate, arhivate sau respinse) sunt
+            șterse automat după 12 luni de la închidere. Cele încă în lucru rămân
+            salvate până sunt închise sau șterse de administrator.
+          </p>
+          <p>
+            Copiile de siguranță ale bazei de date se păstrează 30 de zile, așa
+            că un mesaj șters mai poate exista în ele în acest interval.
           </p>
         </Section>
 
@@ -87,11 +92,13 @@ export default function PrivacyPage() {
               >
                 {contactEmail}
               </a>{" "}
-              și spune-ne ce mesaj vrei șters.
+              și spune-ne ce mesaj vrei șters. Cererea este rezolvată de
+              administratorul platformei.
             </p>
           ) : (
             <p>
               Adresează-te Consiliului Elevilor și spune ce mesaj vrei șters.
+              Cererea este rezolvată de administratorul platformei.
             </p>
           )}
         </Section>
