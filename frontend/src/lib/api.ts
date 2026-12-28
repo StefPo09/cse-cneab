@@ -276,7 +276,7 @@ export function createAccount(account: AccountInput): Promise<Account> {
 export function updateAccount(
   id: number,
   updates: Partial<
-    Pick<Account, "first_name" | "last_name" | "email" | "role" | "member_id" | "is_active">
+    Pick<Account, "username" | "first_name" | "last_name" | "email" | "role" | "member_id" | "is_active">
   >,
 ): Promise<Account> {
   return adminRequest<Account>(`/users/${id}`, {
