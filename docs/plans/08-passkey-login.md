@@ -1,0 +1,148 @@
+# Passkey login for every admin-panel account
+
+## Goal
+
+Add passkey authentication as an optional, first-class way for every active account that can access the private admin panel (administrator, president, vice-presidents and secretary). A staff member should be able to sign in with a passkey instead of typing a username and password. Keep the existing username/password login as a fallback and recovery route; do not force staff to enroll.
+
+This is an implementation plan, not permission to change production configuration or deploy. Inspect the current repository and implement only after confirming the architecture and compatibility described below.
+
+## 1. Inspect the existing authentication system first
+
+Before coding, trace and document:
+
+- The current FastAPI login, session creation, logout, `/me` endpoint, session revocation and authentication dependencies.
+- The `User` model, SQLite/Alembic migration conventions, account activation and role checks.
+- Browser-profile bans, login-attempt throttling, request-origin validation and security middleware. Passkey login must not become a way around existing bans, rate limits, inactive-account checks or staff-role restrictions.
+- The frontend admin login page, API client, admin account settings and any account-management UI.
+- Existing CI, backend auth tests, frontend tests and test fixtures.
+- The exact public origin and deployment configuration. The relying-party ID must be the site's registrable domain (not a URL or path), and the allowed origin must be the exact HTTPS origin used by the admin login page.
+
+Do not assume file names or duplicate an existing passkey/WebAuthn implementation. Report any architectural conflicts before making schema or authentication changes.
+
+## 2. Use the WebAuthn standard
+
+Implement passkeys with WebAuthn/FIDO2 using a maintained, actively supported server-side library compatible with the project's Python and FastAPI versions. Verify the library's current API, maintenance status, security advisories and compatibility before choosing it. Do not implement cryptographic verification manually.
+
+Use secure, environment-specific configuration for:
+
+- WebAuthn relying-party ID.
+- Relying-party display name (CȘE CNEAB).
+- Exact allowed origin(s), HTTPS in production.
+- Challenge lifetime and other library-supported security settings.
+
+Production startup/configuration validation must reject missing, malformed or insecure WebAuthn settings. Do not silently fall back to localhost or a broad origin. Development and tests may use explicitly configured local origins.
+
+## 3. Persist credentials safely
+
+Add a dedicated credential model/table and Alembic migration. Store only the information required by WebAuthn, such as:
+
+- Owning user ID (foreign key with deliberate deletion behavior).
+- Credential ID, stored in a canonical binary-safe representation and uniquely indexed.
+- Public key material returned by verified registration.
+- Signature counter, when supported by the authenticator.
+- Supported transports and backup eligibility/state when exposed by the library.
+- User-friendly device label, created/updated/last-used timestamps.
+- Revocation/deletion state if soft deletion is chosen.
+
+Never store a passkey private key, biometric data, device PIN or authenticator secret. Do not log credential IDs, public-key blobs, challenges or full authentication payloads unnecessarily. Use opaque, stable, non-guessable WebAuthn user handles rather than exposing sequential database IDs.
+
+Support more than one passkey per account so a staff member can register a phone and a computer/security key. Enforce uniqueness and ownership at the database layer where possible.
+
+## 4. Registration and management flow
+
+Passkey enrollment must require an already authenticated, active staff account and a recent re-authentication with the current password (or another already enrolled strong authenticator where appropriate). Do not permit unauthenticated self-registration or enrollment on behalf of another account.
+
+Implement the standard WebAuthn registration ceremony:
+
+1. Authenticated user requests registration options.
+2. Server creates a cryptographically random, short-lived, single-use challenge bound to that user and the current session.
+3. Browser invokes `navigator.credentials.create()`.
+4. Browser submits the response.
+5. Server verifies challenge, origin, RP ID, ceremony type, user presence and user verification according to the chosen policy, and verifies the attestation/credential response using the library.
+6. Persist the verified public credential and consume the challenge atomically.
+
+Provide account settings for:
+
+- Adding a passkey with a descriptive device label.
+- Listing registered passkeys with created and last-used dates.
+- Renaming a label and removing a passkey.
+- Seeing which passkey was last used, where the library provides reliable data.
+- Removing a passkey only after recent re-authentication.
+- Preventing accidental lockout: do not allow removal of the final usable sign-in method unless the user has first established another valid method or completed a secure recovery process.
+
+Show clear guidance that synced passkeys may be available on multiple devices depending on the user's passkey provider; do not claim a credential is tied to one physical device unless that is verified.
+
+## 5. Passkey sign-in flow
+
+Add a clearly visible “Autentificare cu passkey” option to the admin login page, while retaining username/password and the existing forgotten-password route.
+
+Prefer discoverable credentials (username-less passkey sign-in) if the chosen library and supported browsers can safely support it. If that is not practical, ask for the username first and then request the matching passkey. Do not collect a password in the passkey flow.
+
+Implement the standard authentication ceremony:
+
+1. Client requests authentication options.
+2. Server creates a fresh, random, short-lived, single-use challenge.
+3. Browser invokes `navigator.credentials.get()`.
+4. Client sends the assertion to the server.
+5. Server verifies challenge, origin, RP ID, credential ownership, signature, user-presence/user-verification flags and signature-counter behavior according to WebAuthn and library guidance.
+6. Server checks the account is active and eligible for the admin panel, then creates the same kind of revocable server-side session as the existing password login.
+7. Update last-used metadata and consume the challenge atomically.
+
+Use the existing secure HTTP-only session cookie and session database; do not create a weaker parallel session mechanism. Apply existing browser-ban enforcement, origin/CSRF protections, rate limits and audit/notification conventions to passkey endpoints. Avoid account enumeration in error messages. Return generic failures for unknown credentials and invalid assertions.
+
+If a passkey assertion is cancelled, unsupported or fails, explain that the user can retry or use the existing password login. Never silently fall back to password submission or mark login successful before server verification.
+
+## 6. Frontend and accessibility
+
+- Use feature detection for WebAuthn and show a useful message in unsupported browsers.
+- Handle cancellation, timeout, unavailable authenticators, invalid credentials and network errors without leaving the form stuck.
+- Use accessible labels, keyboard navigation, focus management and Romanian user-facing text consistent with the existing UI.
+- Keep password login fully functional.
+- Respect the existing light theme, brand palette and reduced-motion behavior.
+- Do not display a passkey enrollment prompt on every login. Offer enrollment in account settings and optionally a single dismissible explanation.
+
+## 7. Security, recovery and operational behavior
+
+- Challenges must be cryptographically random, short-lived, single-use, bound to the intended user/session/ceremony, and consumed safely under concurrent requests.
+- Validate exact origin and RP ID; reject cross-origin or replayed assertions.
+- Require HTTPS in production and secure cookie settings.
+- Do not trust client-supplied user IDs, credential ownership, counters, labels or role information.
+- Ensure disabled/deactivated accounts cannot authenticate with passkeys.
+- Password reset, account deactivation, role changes, session revocation and administrator account recovery must have deliberate passkey behavior. A password reset should not silently delete a user's passkeys unless the security policy explicitly requires it.
+- Provide an administrator recovery procedure for a staff member who loses every passkey and cannot use the password fallback. Recovery must verify identity through the existing authorized administrative process, be audited and revoke sessions where appropriate. Do not add a hidden bypass or a public endpoint that resets credentials.
+- Consider notification to the account owner when a new passkey is enrolled or an existing passkey is removed.
+- Keep the existing browser-profile ban behavior consistent. Do not weaken the five-failure protection or accidentally let passkey attempts reset unrelated password counters.
+
+## 8. Testing requirements
+
+Add backend tests for:
+
+- Successful registration and authentication.
+- Invalid signature, wrong challenge, wrong origin, wrong RP ID, wrong ceremony type and replayed challenge.
+- Expired challenge and concurrent/repeated challenge consumption.
+- Credential ownership mismatch and unknown credential.
+- Inactive account, deleted/revoked credential and invalid signature-counter behavior.
+- Multiple credentials per user and duplicate credential-ID rejection.
+- Registration/removal requiring authenticated recent re-authentication.
+- Password login remaining available.
+- Existing browser bans, throttling, role authorization and server-side session revocation still applying.
+- Password reset, account deactivation and account recovery interactions.
+
+Add frontend tests for supported/unsupported browsers, cancellation, errors, successful redirect, accessible controls and password fallback. Use deterministic WebAuthn test fixtures or a library-supported test verifier; do not depend on physical hardware in CI. Add at least one end-to-end flow using a virtual authenticator if the existing browser test stack supports it.
+
+## 9. Documentation and acceptance criteria
+
+Update the relevant admin/user documentation and deployment example with the required WebAuthn configuration, enrollment steps, supported-browser caveats and recovery procedure. Never include production secrets.
+
+The feature is complete only when:
+
+- Every active admin-panel account can optionally enroll one or more passkeys.
+- A registered passkey can sign in without entering username/password (or username is requested only if discoverable credentials are not supported).
+- Existing username/password and forgotten-password flows continue to work.
+- WebAuthn verification is performed server-side using a maintained library.
+- Existing session, browser-ban, rate-limit and role protections remain effective.
+- Users can inspect and remove their own passkeys safely.
+- Recovery and account deactivation behavior is documented and tested.
+- All relevant backend, frontend, migration, lint, build and CI tests pass.
+
+Do not merge or deploy. Keep the implementation in a dedicated feature branch and report the migration, configuration, tests and any deployment steps required for review.
