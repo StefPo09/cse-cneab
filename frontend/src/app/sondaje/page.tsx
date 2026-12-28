@@ -48,6 +48,9 @@ export default function PollsPage() {
             <Link className="site-nav-link" href="/evenimente">
               Evenimente
             </Link>
+            <Link className="site-nav-link" href="/implica-te">
+              Implică-te
+            </Link>
             <Link className="site-nav-link" href="/echipa">
               Biroul Executiv
             </Link>
