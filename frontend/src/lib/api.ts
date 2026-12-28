@@ -122,6 +122,21 @@ export type Post = {
   content: string;
   status: "draft" | "published" | "archived";
   updated_at: string;
+  category: "general" | "important" | "opportunity" | "event_update";
+  tags: (
+    | "burse"
+    | "concursuri"
+    | "examene"
+    | "program"
+    | "voluntariat"
+    | "proiecte"
+    | "sport"
+    | "cultura"
+  )[];
+  is_pinned: boolean;
+  expires_at: string | null;
+  is_expired: boolean;
+  content_updated_at: string | null;
 };
 
 export type Event = {
@@ -190,6 +205,10 @@ export type PostInput = {
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
   published_at?: string | null;
+  category: Post["category"];
+  tags: Post["tags"];
+  is_pinned: boolean;
+  expires_at: string | null;
 };
 
 export type EventInput = {
