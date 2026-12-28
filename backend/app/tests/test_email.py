@@ -1,3 +1,4 @@
+import ssl
 from email.message import EmailMessage
 
 import pytest
@@ -57,3 +58,49 @@ def test_missing_server_settings_are_reported(monkeypatch) -> None:
     monkeypatch.setattr(settings, "smtp_host", None)
     with pytest.raises(EmailNotConfigured, match="SMTP_HOST"):
         send_email("admin@example.test", subject="S", message="M")
+
+
+def test_email_logs_in_over_implicit_ssl(monkeypatch) -> None:
+    calls: list[object] = []
+
+    class FakeSMTPSSL:
+        def __init__(
+            self, host: str, port: int, timeout: float, local_hostname: str,
+            context: ssl.SSLContext,
+        ) -> None:
+            assert (host, port) == ("smtp.example.test", 465)
+            # The server's certificate must be checked.
+            assert context.verify_mode == ssl.CERT_REQUIRED
+            assert context.check_hostname
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback) -> None:
+            return None
+
+        def ehlo(self) -> None:
+            return None
+
+        def starttls(self, context) -> None:
+            raise AssertionError("STARTTLS must not be used over SSL")
+
+        def login(self, username: str, password: str) -> None:
+            calls.append((username, password))
+
+        def send_message(self, message: EmailMessage) -> dict:
+            calls.append(message["To"])
+            return {}
+
+    for name, value in (
+        ("smtp_host", "smtp.example.test"), ("smtp_port", 465),
+        ("smtp_username", "noreply@example.test"), ("smtp_password", "test-password"),
+        ("smtp_from_email", "noreply@example.test"), ("smtp_use_ssl", True),
+        ("smtp_starttls", False),
+    ):
+        monkeypatch.setattr(settings, name, value)
+    monkeypatch.setattr("app.core.email.smtplib.SMTP_SSL", FakeSMTPSSL)
+
+    send_email("admin@example.test", subject="S", message="M")
+
+    assert calls == [("noreply@example.test", "test-password"), "admin@example.test"]
