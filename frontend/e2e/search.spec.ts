@@ -198,3 +198,21 @@ test("search: a document result opens at its card", async ({ page }) => {
   await expect(page.locator("#document-7")).toBeFocused();
   await expect(page.locator("#document-7")).toBeInViewport();
 });
+
+test("search: the desktop header keeps spare room beside the search link", async ({ page }) => {
+  await stubSearch(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+
+  // Fonts render wider on some systems; without slack the menu wraps there.
+  const spare = await page
+    .locator('.site-header nav[aria-label="Navigare principală"]')
+    .evaluate((nav) => {
+      const boxes = [...nav.children].map((child) => child.getBoundingClientRect());
+      const gap = parseFloat(getComputedStyle(nav).columnGap);
+      const used = boxes.reduce((sum, box) => sum + box.width, 0) + gap * (boxes.length - 1);
+      return nav.getBoundingClientRect().width - used;
+    });
+  expect(spare).toBeGreaterThanOrEqual(40);
+});

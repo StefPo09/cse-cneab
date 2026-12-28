@@ -50,7 +50,7 @@ export default function Home() {
   return (
     <main id="top" className="overflow-clip bg-bg-page text-text-primary">
       <header className="site-header">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8 xl:flex-nowrap">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5 lg:px-8 xl:flex-nowrap xl:gap-2">
           <a
             href="#top"
             className="flex shrink-0 items-center gap-2"
@@ -79,7 +79,7 @@ export default function Home() {
 
           <nav
             aria-label="Navigare principală"
-            className="order-2 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm md:flex xl:order-none xl:flex-1 xl:justify-end xl:gap-x-4"
+            className="order-2 hidden flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm md:flex xl:order-none xl:flex-1 xl:justify-end xl:gap-x-3"
           >
             <a className="site-nav-link" href="#despre">
               Despre CȘE
@@ -97,7 +97,7 @@ export default function Home() {
               Echipa
             </Link>
             <details className="motion-disclosure relative z-50">
-              <summary className="site-nav-link flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-2 py-2">
+              <summary className="site-nav-link flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-2 py-2 xl:px-0">
                 Mai multe
                 <span aria-hidden="true" className="text-xs">
                   ⌄
@@ -135,7 +135,7 @@ export default function Home() {
           <div className="order-3 flex w-full gap-2 md:w-auto xl:order-none xl:shrink-0">
             <a
               href="#trimite-idee"
-              className="pressable flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy md:flex-none xl:px-4 xl:text-sm"
+              className="pressable flex min-h-11 flex-1 items-center justify-center rounded-sm bg-brand-emerald px-3 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-brand-navy md:flex-none xl:text-sm"
             >
               Trimite o idee <span aria-hidden="true">&nbsp;↗</span>
             </a>
