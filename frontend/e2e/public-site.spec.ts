@@ -682,6 +682,7 @@ test("admin edits, resets and deactivates an account from the panel", async ({ p
   await card.getByLabel("Profil din echipă").selectOption("7");
   await expect(status).toContainText("Profilul asociat a fost actualizat");
 
+  await card.getByLabel("Utilizator").fill("secretar-ci-nou");
   await card.getByLabel("Prenume").fill("Prenume Schimbat");
   await card.getByLabel("Nume", { exact: true }).fill("Nume Schimbat");
   await card.getByLabel("E-mail").fill("membru@example.com");
@@ -701,7 +702,7 @@ test("admin edits, resets and deactivates an account from the panel", async ({ p
   expect(sent).toEqual([
     { method: "PATCH", path: "/users/2", body: { role: "vice_president" } },
     { method: "PATCH", path: "/users/2", body: { member_id: 7 } },
-    { method: "PATCH", path: "/users/2", body: { first_name: "Prenume Schimbat", last_name: "Nume Schimbat", email: "membru@example.com" } },
+    { method: "PATCH", path: "/users/2", body: { username: "secretar-ci-nou", first_name: "Prenume Schimbat", last_name: "Nume Schimbat", email: "membru@example.com" } },
     { method: "POST", path: "/users/2/password", body: { password: "another-temporary-one" } },
     { method: "PATCH", path: "/users/2", body: { is_active: false } },
     { method: "PATCH", path: "/users/2", body: { is_active: true } },
