@@ -41,7 +41,7 @@ export function TeamGrid() {
             {member.photo_url ? (
               <Image
                 src={member.photo_url}
-                alt={`Fotografie portret: ${member.name}`}
+                alt={member.photo_alt || `Fotografie portret: ${member.name}`}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                 unoptimized
