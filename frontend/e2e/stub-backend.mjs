@@ -55,4 +55,4 @@ createServer((request, response) => {
   const found = item || isList || request.url === "/"; // "/" is the readiness check
   response.writeHead(found ? 200 : 404, { "Content-Type": "application/json" });
   response.end(JSON.stringify(item ?? (isList ? [] : { detail: "Not found" })));
-}).listen(3011, "127.0.0.1");
+}).listen(Number(process.env.E2E_STUB_PORT ?? 3011), "127.0.0.1");
