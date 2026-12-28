@@ -21,7 +21,7 @@ At the start of every session, read these rules, then follow them for the whole 
 ### Tests
 
 - After implementing a feature, create tests for it without being asked, both for local runs and for GitHub Actions.
-- Check that `.github/workflows/ci.yml` actually runs each new test: its jobs select tests by file, `-k` or exact title (see Commands).
+- Check that each new test actually runs: `scripts/check.py` groups select tests by file, `-k` or exact title, and `python scripts/check.py coverage` verifies it (see Commands).
 - Run the new tests locally before committing.
 
 ### Git
