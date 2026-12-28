@@ -1,3 +1,4 @@
+import { PUBLIC_PATHS } from "@/lib/public-paths";
 import { createPasskey, getPasskey } from "@/lib/webauthn";
 
 export const ROLE_LABELS = {
@@ -120,6 +121,21 @@ export type Post = {
   content: string;
   status: "draft" | "published" | "archived";
   updated_at: string;
+  category: "general" | "important" | "opportunity" | "event_update";
+  tags: (
+    | "burse"
+    | "concursuri"
+    | "examene"
+    | "program"
+    | "voluntariat"
+    | "proiecte"
+    | "sport"
+    | "cultura"
+  )[];
+  is_pinned: boolean;
+  expires_at: string | null;
+  is_expired: boolean;
+  content_updated_at: string | null;
 };
 
 export type Event = {
@@ -178,6 +194,10 @@ export type PostInput = {
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
   published_at?: string | null;
+  category: Post["category"];
+  tags: Post["tags"];
+  is_pinned: boolean;
+  expires_at: string | null;
 };
 
 export type EventInput = {
@@ -729,9 +749,7 @@ export function searchSite(query: string): Promise<SearchResponse | null> {
 }
 
 export function getPublicDocuments(): Promise<AdminDocument[] | null> {
-  return getPublicItems<AdminDocument>(
-    "/api/v1/documents?public_only=true&limit=100",
-  );
+  return getPublicItems<AdminDocument>(PUBLIC_PATHS.documents);
 }
 
 export async function getHealth(): Promise<HealthResponse | null> {
@@ -769,33 +787,27 @@ async function getPublicItems<T>(
 }
 
 export function getLatestPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(
-    "/api/v1/posts?status=published&type=news&limit=3",
-  );
+  return getPublicItems<Post>(PUBLIC_PATHS.latestNews);
 }
 
 export function getPublishedPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(
-    "/api/v1/posts?status=published&type=news&limit=100",
-  );
+  return getPublicItems<Post>(PUBLIC_PATHS.news);
 }
 
 export function getPublishedImpactPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(
-    "/api/v1/posts?status=published&type=impact&limit=100",
-  );
+  return getPublicItems<Post>(PUBLIC_PATHS.results);
 }
 
 export function getPublishedEvents(): Promise<Event[] | null> {
-  return getPublicItems<Event>("/api/v1/events?status=published&limit=100");
+  return getPublicItems<Event>(PUBLIC_PATHS.events);
 }
 
 export function getActiveTeamMembers(): Promise<TeamMember[] | null> {
-  return getPublicItems<TeamMember>("/api/v1/team-members?active_only=true&limit=12");
+  return getPublicItems<TeamMember>(PUBLIC_PATHS.team);
 }
 
 export function getTeamMember(memberId: number): Promise<TeamMember | null> {
-  return getPublicItem<TeamMember>(`/api/v1/team-members/${memberId}`);
+  return getPublicItem<TeamMember>(PUBLIC_PATHS.teamMember(memberId));
 }
 
 async function getPublicItem<T>(path: string): Promise<T | null> {

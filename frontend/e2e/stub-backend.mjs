@@ -40,6 +40,14 @@ const items = {
     ...post("noutate-de-distribuit", "Noutate de distribuit & aflată", "news", cover),
     cover_image_alt: "Elevi în curtea colegiului",
   },
+  "/api/v1/posts/by-slug/anunt-expirat?type=news": {
+    ...post("anunt-expirat", "Anunț expirat de test", "news", null),
+    category: "important",
+    tags: ["burse"],
+    is_pinned: true,
+    is_expired: true,
+    content_updated_at: "2026-02-03T10:00:00Z",
+  },
   "/api/v1/posts/by-slug/rezultat-de-distribuit?type=impact": post(
     "rezultat-de-distribuit", "Rezultat de distribuit", "impact", null),
   "/api/v1/events/by-slug/eveniment-de-distribuit": event(
@@ -52,7 +60,8 @@ const items = {
 createServer((request, response) => {
   const item = items[request.url];
   const isList = /^\/api\/v1\/(posts|events|team-members)\?/.test(request.url);
-  const found = item || isList || request.url === "/"; // "/" is the readiness check
-  response.writeHead(found ? 200 : 404, { "Content-Type": "application/json" });
-  response.end(JSON.stringify(item ?? (isList ? [] : { detail: "Not found" })));
+  const found = item || request.url === "/"; // "/" is the readiness check
+  // Lists have no data here, so the browser loads them and `page.route` answers.
+  response.writeHead(found ? 200 : isList ? 503 : 404, { "Content-Type": "application/json" });
+  response.end(JSON.stringify(item ?? { detail: "Not available" }));
 }).listen(Number(process.env.E2E_STUB_PORT ?? 3011), "127.0.0.1");

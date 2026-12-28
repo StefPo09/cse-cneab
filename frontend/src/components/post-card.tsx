@@ -2,14 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 
 import type { Post } from "@/lib/api";
-
-function publicationDate(post: Post): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(new Date(post.published_at ?? post.created_at));
-}
+import { formatDate } from "@/lib/dates";
+import { updatedDate } from "@/lib/posts";
+import { PostLabels, PostTags } from "@/components/post-labels";
 
 export function PostCard({
   post,
@@ -24,11 +19,16 @@ export function PostCard({
     post.post_type === "impact"
       ? `/rezultate/${post.slug}`
       : `/noutati/${post.slug}`;
+  const updated = updatedDate(post);
   const contentLabel =
     post.post_type === "impact" ? "rezultatul proiectului" : "articolul";
 
   return (
-    <article className="brand-card brand-card-link overflow-hidden bg-bg-surface">
+    <article
+      className={`brand-card brand-card-link overflow-hidden bg-bg-surface ${
+        post.category === "important" ? "brand-card-gold" : ""
+      }`}
+    >
       <Link
         href={href}
         className="group block h-full"
@@ -47,12 +47,19 @@ export function PostCard({
           </div>
         )}
         <div className="p-5">
+          <PostLabels post={post} className="mb-2" />
           <time
             dateTime={post.published_at ?? post.created_at}
             className="text-xs font-medium text-brand-emerald"
           >
-            {publicationDate(post)}
+            {formatDate(post.published_at ?? post.created_at)}
           </time>
+          {updated && (
+            <span className="text-xs text-text-secondary">
+              {" "}
+              · actualizat la <time dateTime={updated}>{formatDate(updated)}</time>
+            </span>
+          )}
           <Heading className="mt-2 font-serif text-xl font-semibold leading-snug text-brand-navy group-hover:text-brand-emerald">
             {post.title}
           </Heading>
@@ -61,6 +68,7 @@ export function PostCard({
               {summary}
             </p>
           )}
+          <PostTags post={post} className="mt-3" />
           <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald">
             {post.post_type === "impact" ? "Vezi rezultatul" : "Citește articolul"}{" "}
             <span aria-hidden="true">→</span>
