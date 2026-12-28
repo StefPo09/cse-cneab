@@ -6,6 +6,7 @@ import {
   createAccount,
   getAccounts,
   resetAccountPassword,
+  ROLE_LABELS,
   updateAccount,
   type Account,
   type TeamMember,
@@ -13,12 +14,8 @@ import {
 } from "@/lib/api";
 import { Field, SectionTitle } from "@/components/admin-ui";
 
-const roles: Record<User["role"], string> = {
-  admin: "Administrator",
-  president: "Președinte",
-  vice_president: "Vicepreședinte",
-  secretary: "Secretar Executiv",
-};
+// The API keeps the first account an active administrator.
+const FIRST_ADMIN_ID = 1;
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Operația nu a reușit.";
@@ -90,7 +87,7 @@ export function AdminAccounts({
     </>
   );
 
-  const roleOptions = Object.entries(roles).map(([value, label]) => (
+  const roleOptions = Object.entries(ROLE_LABELS).map(([value, label]) => (
     <option key={value} value={value}>
       {label}
     </option>
@@ -105,7 +102,8 @@ export function AdminAccounts({
       () =>
         createAccount({
           username: text("username"),
-          display_name: text("display_name"),
+          first_name: text("first_name"),
+          last_name: text("last_name"),
           email: text("email") || null,
           role: text("role") as User["role"],
           member_id: Number(values.get("member_id")) || null,
@@ -136,9 +134,9 @@ export function AdminAccounts({
             className="grid gap-3 border border-border-subtle bg-bg-page p-4"
           >
             <p className="font-semibold text-brand-navy">
-              {account.display_name}{" "}
+              {`${account.first_name} ${account.last_name}`.trim()}{" "}
               <span className="font-normal text-text-secondary">
-                ({account.username})
+                ({account.code} · {account.username})
               </span>
               {!account.is_active && (
                 <span className="ml-2 text-sm text-alert-red">dezactivat</span>
@@ -153,7 +151,7 @@ export function AdminAccounts({
               <Field label="Rol">
                 <select
                   value={account.role}
-                  disabled={busy}
+                  disabled={busy || account.id === FIRST_ADMIN_ID}
                   onChange={(event) =>
                     void run(
                       () =>
@@ -195,18 +193,27 @@ export function AdminAccounts({
                 void run(
                   () =>
                     updateAccount(account.id, {
-                      display_name: String(values.get("display_name")).trim(),
+                      first_name: String(values.get("first_name")).trim(),
+                      last_name: String(values.get("last_name")).trim(),
                       email: String(values.get("email")).trim() || null,
                     }),
                   "Contul a fost actualizat.",
                 );
               }}
             >
-              <Field label="Nume afișat">
+              <Field label="Prenume">
                 <input
-                  name="display_name"
-                  defaultValue={account.display_name}
+                  name="first_name"
+                  defaultValue={account.first_name}
                   required
+                  maxLength={150}
+                  className="admin-input"
+                />
+              </Field>
+              <Field label="Nume">
+                <input
+                  name="last_name"
+                  defaultValue={account.last_name}
                   maxLength={150}
                   className="admin-input"
                 />
@@ -255,7 +262,7 @@ export function AdminAccounts({
                 </form>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || account.id === FIRST_ADMIN_ID}
                   onClick={() =>
                     void run(
                       () =>
@@ -281,11 +288,14 @@ export function AdminAccounts({
         Cont nou
       </h3>
       <form onSubmit={handleCreate} className="mt-4 grid gap-4 sm:grid-cols-2">
-        <Field label="Utilizator">
-          <input name="username" required maxLength={150} autoComplete="off" className="admin-input" />
+        <Field label="Prenume">
+          <input name="first_name" required maxLength={150} className="admin-input" />
         </Field>
-        <Field label="Numele persoanei">
-          <input name="display_name" required maxLength={150} className="admin-input" />
+        <Field label="Nume">
+          <input name="last_name" required maxLength={150} className="admin-input" />
+        </Field>
+        <Field label="Utilizator (opțional, se generează din nume)">
+          <input name="username" maxLength={150} autoComplete="off" className="admin-input" />
         </Field>
         <Field label="Adresă de e-mail (opțional)">
           <input name="email" type="email" className="admin-input" />

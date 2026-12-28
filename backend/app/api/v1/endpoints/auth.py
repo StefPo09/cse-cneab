@@ -171,10 +171,10 @@ async def _record_ban(
         )
 
 
-def to_response(user: CurrentUser | User, display_name: str | None = None) -> UserResponse:
+def to_response(user: CurrentUser | User) -> UserResponse:
     return UserResponse(
         username=user.username,
-        display_name=display_name or user.display_name,
+        display_name=user.display_name,
         role=user.role,
         member_id=user.member_id,
         must_change_password=user.must_change_password,
@@ -226,7 +226,6 @@ async def login(
         raise HTTPException(status_code=401, detail="Numele de utilizator sau parola sunt incorecte.")
 
     user = await db.get(User, user_id, populate_existing=True)
-    display_name = user.display_name
     if user.member_id is not None:
         member = await db.get(TeamMember, user.member_id)
         if member is None or not member.is_active:
@@ -234,7 +233,6 @@ async def login(
                 await release_attempt(db, ip_key)
                 await db.commit()
             raise HTTPException(status_code=503, detail="Contul BEx nu este asociat unui membru activ.")
-        display_name = member.name
     if needs_rehash(user.password_hash):
         user.password_hash = await hash_password(payload.password)
 
@@ -249,7 +247,7 @@ async def login(
     session_id = secrets.token_urlsafe(32)
     expires_at = now + timedelta(seconds=settings.session_ttl_seconds)
     db.add(AuthSession(session_id=session_id, user_id=user.id, expires_at=expires_at))
-    result = to_response(user, display_name)
+    result = to_response(user)
     await db.commit()
     response.set_cookie(
         key=SESSION_COOKIE,

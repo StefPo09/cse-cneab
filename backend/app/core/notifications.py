@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.notification import Notification
-from app.models.user import User
+from app.models.user import STAFF_ROLES, User
 
 
 async def add_staff_notifications(
@@ -15,7 +15,13 @@ async def add_staff_notifications(
     href: str,
     priority: Literal["normal", "important"] = "normal",
 ) -> list[str]:
-    users = (await db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.id))).all()
+    users = (
+        await db.scalars(
+            select(User)
+            .where(User.is_active.is_(True), User.role.in_(STAFF_ROLES))
+            .order_by(User.id)
+        )
+    ).all()
     for user in users:
         db.add(
             Notification(

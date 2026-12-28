@@ -488,8 +488,10 @@ test("admin manages accounts and removes a browser ban", async ({ page }) => {
         json([
           {
             id: 2,
+            code: "user_2",
             username: "ci-secretar",
-            display_name: "Secretar CI",
+            first_name: "Secretar",
+            last_name: "CI",
             email: null,
             role: "secretary",
             member_id: null,
@@ -587,8 +589,10 @@ async function openAccountsPanel(page: Page, failWith?: { status: number; detail
   };
   const account = {
     id: 2,
+    code: "user_2",
     username: "ci-secretar",
-    display_name: "Secretar CI",
+    first_name: "Secretar",
+    last_name: "CI",
     email: null as string | null,
     role: "secretary",
     member_id: null as number | null,
@@ -635,8 +639,9 @@ async function openAccountsPanel(page: Page, failWith?: { status: number; detail
 }
 
 async function fillNewAccount(createForm: ReturnType<Page["locator"]>) {
-  await createForm.getByLabel("Utilizator").fill("  nou.membru ");
-  await createForm.getByLabel("Numele persoanei").fill("Membru Nou");
+  await createForm.getByLabel(/^Utilizator/).fill("  nou.membru ");
+  await createForm.getByLabel("Prenume").fill("Membru");
+  await createForm.getByLabel("Nume", { exact: true }).fill("Nou");
   await createForm.getByLabel("Parolă inițială (temporară)").fill("temporary-password");
 }
 
@@ -655,7 +660,8 @@ test("admin creates an account from the panel", async ({ page }) => {
       path: "/users",
       body: {
         username: "nou.membru",
-        display_name: "Membru Nou",
+        first_name: "Membru",
+        last_name: "Nou",
         email: null,
         role: "president",
         member_id: 7,
@@ -664,7 +670,7 @@ test("admin creates an account from the panel", async ({ page }) => {
     },
   ]);
   await expect(section.getByRole("article", { name: "Cont nou.membru" })).toContainText("parolă temporară");
-  await expect(createForm.getByLabel("Utilizator")).toHaveValue("");
+  await expect(createForm.getByLabel(/^Utilizator/)).toHaveValue("");
 });
 
 test("admin edits, resets and deactivates an account from the panel", async ({ page }) => {
@@ -676,7 +682,8 @@ test("admin edits, resets and deactivates an account from the panel", async ({ p
   await card.getByLabel("Profil din echipă").selectOption("7");
   await expect(status).toContainText("Profilul asociat a fost actualizat");
 
-  await card.getByLabel("Nume afișat").fill("Nume Schimbat");
+  await card.getByLabel("Prenume").fill("Prenume Schimbat");
+  await card.getByLabel("Nume", { exact: true }).fill("Nume Schimbat");
   await card.getByLabel("E-mail").fill("membru@example.com");
   await card.getByRole("button", { name: "Salvează" }).click();
   await expect(status).toContainText("Contul a fost actualizat");
@@ -694,7 +701,7 @@ test("admin edits, resets and deactivates an account from the panel", async ({ p
   expect(sent).toEqual([
     { method: "PATCH", path: "/users/2", body: { role: "vice_president" } },
     { method: "PATCH", path: "/users/2", body: { member_id: 7 } },
-    { method: "PATCH", path: "/users/2", body: { display_name: "Nume Schimbat", email: "membru@example.com" } },
+    { method: "PATCH", path: "/users/2", body: { first_name: "Prenume Schimbat", last_name: "Nume Schimbat", email: "membru@example.com" } },
     { method: "POST", path: "/users/2/password", body: { password: "another-temporary-one" } },
     { method: "PATCH", path: "/users/2", body: { is_active: false } },
     { method: "PATCH", path: "/users/2", body: { is_active: true } },
@@ -711,7 +718,7 @@ test("account form keeps its values and shows why saving failed", async ({ page 
   await createForm.getByRole("button", { name: "Creează contul" }).click();
 
   await expect(section.getByRole("alert")).toHaveText("Numele de utilizator există deja.");
-  await expect(createForm.getByLabel("Numele persoanei")).toHaveValue("Membru Nou");
+  await expect(createForm.getByLabel("Prenume")).toHaveValue("Membru");
 });
 
 test("account form turns a validation error list into a readable message", async ({ page }) => {
@@ -724,4 +731,22 @@ test("account form turns a validation error list into a readable message", async
   await createForm.getByRole("button", { name: "Creează contul" }).click();
 
   await expect(section.getByRole("alert")).toHaveText("Date invalide. Verifică câmpurile.");
+});
+
+test("account with the user role sees only its password form", async ({ page }) => {
+  const requested: string[] = [];
+  await page.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    requested.push(path);
+    if (path === "/auth/me") return route.fulfill(json(staffUser("user")));
+    return route.fulfill(json({ detail: "Nu ai permisiunea necesară." }, 403));
+  });
+
+  await page.goto("/admin");
+
+  await expect(page.getByText("Contul tău nu are acces la panoul de administrare.")).toBeVisible();
+  await expect(page.getByLabel("Parola actuală")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Deconectare" })).toBeVisible();
+  await expect(page.locator("#sesizari, #notificari, #conturi")).toHaveCount(0);
+  expect(requested.filter((path) => path !== "/auth/me")).toEqual([]);
 });

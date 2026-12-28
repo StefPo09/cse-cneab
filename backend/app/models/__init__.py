@@ -12,6 +12,7 @@ from app.models.login_ip_delay import LoginIpDelay
 from app.models.notification import Notification
 from app.models.poll import Poll, PollOption, PollVote
 from app.models.post import Post
+from app.models.role import Role
 from app.models.team_member import TeamMember
 from app.models.team_presentation import TeamPresentation
 from app.models.user import User
@@ -30,6 +31,7 @@ __all__ = [
     "PollOption",
     "PollVote",
     "Post",
+    "Role",
     "TeamMember",
     "TeamPresentation",
     "User",

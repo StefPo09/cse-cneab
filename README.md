@@ -68,11 +68,21 @@ uv run python -m app.core.users create-admin <utilizator>
 ```
 
 Administratorul creează restul conturilor din secțiunea „Conturi” a panoului,
-alege rolul (administrator, președinte, vicepreședinte sau secretar executiv)
-și, opțional, asociază un profil din echipă. Parola stabilită de administrator
+completează prenumele și numele, alege rolul (administrator, președinte,
+vicepreședinte, secretar executiv sau utilizator) și, opțional, asociază un
+profil din echipă. Dacă numele de utilizator rămâne gol, se generează
+`prenume.nume`, fără diacritice. Parola stabilită de administrator
 este temporară și trebuie schimbată la prima autentificare. Conturile nu se
-șterg, ci se dezactivează; ultimul administrator activ nu poate fi dezactivat.
+șterg, ci se dezactivează.
 Fiecare utilizator își poate schimba parola din „Parola mea”.
+
+- Fiecare cont are un nume permanent în baza de date: `user_1`, `user_2`, …
+- Primul cont (`user_1`) este mereu administrator activ.
+- Un cont are un singur rol. Pot fi activi cel mult un președinte, trei
+  vicepreședinți și un secretar; pentru a schimba președintele, dă mai întâi alt
+  rol celui vechi.
+- Rolul „utilizator” permite doar autentificarea și schimbarea parolei.
+- Vederea `user_roles` din baza de date arată fiecare utilizator și rolul său.
 
 Alte comenzi, rulate pe server:
 
@@ -92,8 +102,10 @@ importă conturile o singură dată, după migrare:
 uv run python -m app.core.users import-env
 ```
 
-`BEX_N_NAME` trebuie să fie identic cu numele membrului din echipă (sau să
-lipsească, pentru numele implicit); altfel nu se importă niciun cont. După ce
+`ADMIN_FIRST_NAME` și `ADMIN_LAST_NAME` sunt obligatorii. Pentru conturile BEx,
+`BEX_N_FIRST_NAME` și `BEX_N_LAST_NAME` pot lipsi (se folosesc numele implicite);
+„nume prenume” trebuie să fie identic cu numele membrului din echipă, altfel nu
+se importă niciun cont. După ce
 verifici autentificarea, șterge variabilele `ADMIN_*` și `BEX_*` din `.env`.
 Migrarea șterge sesiunile și notificările existente.
 

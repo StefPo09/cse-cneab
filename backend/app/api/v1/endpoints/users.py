@@ -6,18 +6,20 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.accounts import (
-    count_active_admins,
+    RoleLimitError,
+    check_role_limit,
     end_user_access,
     find_user,
     list_bans,
     remove_ban,
+    suggest_username,
     username_key,
 )
 from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
 from app.core.passwords import hash_password
 from app.models.team_member import TeamMember
-from app.models.user import User
+from app.models.user import FIRST_ADMIN_ID, User
 from app.schemas.user import (
     AccountResponse,
     BanResponse,
@@ -36,6 +38,14 @@ async def _get_user(db: AsyncSession, user_id: int) -> User:
     if user is None:
         raise HTTPException(status_code=404, detail="Contul nu există.")
     return user
+
+
+async def _check_limit(db: AsyncSession, role: str) -> None:
+    try:
+        await check_role_limit(db, role)
+    except RoleLimitError as error:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 async def _check_member(db: AsyncSession, member_id: int | None, user_id: int | None = None) -> None:
@@ -62,14 +72,18 @@ async def create_user(
     _: CurrentUser = Depends(admin_only),
     db: AsyncSession = Depends(get_db),
 ) -> User:
-    if await find_user(db, payload.username) is not None:
+    username = payload.username or await suggest_username(
+        db, payload.first_name, payload.last_name
+    )
+    if await find_user(db, username) is not None:
         raise HTTPException(status_code=409, detail="Numele de utilizator există deja.")
     await _check_member(db, payload.member_id)
     user = User(
-        username=payload.username,
-        username_key=username_key(payload.username),
+        username=username,
+        username_key=username_key(username),
         password_hash=await hash_password(payload.password),
-        display_name=payload.display_name,
+        first_name=payload.first_name,
+        last_name=payload.last_name,
         email=payload.email,
         role=payload.role,
         member_id=payload.member_id,
@@ -77,10 +91,12 @@ async def create_user(
     )
     db.add(user)
     try:
-        await db.commit()
+        await db.flush()
     except IntegrityError as error:
         await db.rollback()
         raise HTTPException(status_code=409, detail="Contul există deja.") from error
+    await _check_limit(db, user.role)
+    await db.commit()
     await db.refresh(user)
     return user
 
@@ -94,24 +110,28 @@ async def update_user(
 ) -> User:
     user = await _get_user(db, user_id)
     updates = payload.model_dump(exclude_unset=True)
-    for required in ("display_name", "role", "is_active"):
+    for required in ("first_name", "last_name", "role", "is_active"):
         if required in updates and updates[required] is None:
             raise HTTPException(status_code=422, detail=f"Câmpul {required} nu poate fi gol.")
     if "member_id" in updates:
         await _check_member(db, updates["member_id"], user_id)
-    was_active_admin = user.role == "admin" and user.is_active
+    if user.id == FIRST_ADMIN_ID and (
+        updates.get("role", "admin") != "admin" or updates.get("is_active", True) is False
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Primul cont rămâne mereu administrator activ.",
+        )
+    previous = (user.role, user.is_active)
     for key, value in updates.items():
         setattr(user, key, value)
     try:
-        # Writing first takes SQLite's write lock, so two admins demoting each
-        # other at once cannot both pass the check below.
         await db.flush()
     except IntegrityError as error:
         await db.rollback()
         raise HTTPException(status_code=409, detail="Membrul are deja un cont.") from error
-    if was_active_admin and await count_active_admins(db) == 0:
-        await db.rollback()
-        raise HTTPException(status_code=409, detail="Trebuie să rămână cel puțin un administrator activ.")
+    if user.is_active and (user.role, user.is_active) != previous:
+        await _check_limit(db, user.role)
     if updates.get("is_active") is False:
         await end_user_access(db, user.id)
     await db.commit()

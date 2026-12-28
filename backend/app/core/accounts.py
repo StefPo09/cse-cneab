@@ -1,6 +1,8 @@
 """Account rules shared by the API and the command line."""
 
 from datetime import datetime, timezone
+import re
+import unicodedata
 
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.auth_session import AuthSession
 from app.models.known_browser import KnownBrowser
 from app.models.login_attempt import LoginAttempt
+from app.models.role import Role
 from app.models.user import User
 
 MAX_LOGIN_FAILURES = 5
@@ -26,6 +29,45 @@ async def active_admins(db: AsyncSession) -> list[User]:
         select(User).where(User.role == "admin", User.is_active.is_(True)).order_by(User.id)
     )
     return list(result)
+
+
+class RoleLimitError(Exception):
+    pass
+
+
+async def check_role_limit(db: AsyncSession, role_code: str) -> None:
+    """Refuse more active holders than the role allows.
+
+    Call after flushing the change: the write takes SQLite's lock, so two
+    simultaneous changes cannot both pass.
+    """
+    role = await db.get(Role, role_code)
+    if role is None or role.max_active is None:
+        return
+    holders = await db.scalar(
+        select(func.count()).select_from(User).where(User.role == role_code, User.is_active.is_(True))
+    )
+    if holders > role.max_active:
+        raise RoleLimitError(
+            f"Rolul „{role.name}” este deja ocupat (maximum {role.max_active} "
+            "conturi active). Schimbă mai întâi rolul unuia dintre ele."
+        )
+
+
+def _ascii_words(value: str) -> list[str]:
+    plain = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
+    return re.findall(r"[a-z0-9]+", plain.lower())
+
+
+async def suggest_username(db: AsyncSession, first_name: str, last_name: str) -> str:
+    """firstname.lastname from the first given name, numbered if already taken."""
+    parts = ["".join(_ascii_words(first_name)[:1]), "".join(_ascii_words(last_name))]
+    base = ".".join(part for part in parts if part)[:140] or "utilizator"
+    username, number = base, 1
+    while await find_user(db, username) is not None:
+        number += 1
+        username = f"{base}{number}"
+    return username
 
 
 async def count_active_admins(db: AsyncSession) -> int:
