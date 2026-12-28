@@ -1,38 +1,47 @@
-import logging
+"""Sending one e-mail over SMTP. The queue in email_queue.py decides what and when."""
+
 import smtplib
 import ssl
 from email.message import EmailMessage
 
 from app.core.config import settings
 
-logger = logging.getLogger(__name__)
+
+class EmailNotConfigured(Exception):
+    pass
 
 
-def send_staff_email(
-    recipients: list[str],
-    *,
-    subject: str,
-    message: str,
-) -> None:
-    unique_recipients = list(dict.fromkeys(address.strip() for address in recipients))
-    if not unique_recipients:
-        return
+class EmailFailed(Exception):
+    """The message is safe to store and show: it never quotes the server's reply."""
+
+
+def configuration_problem() -> str | None:
     if not settings.smtp_host or not settings.smtp_from_email:
-        logger.warning(
-            "Email notification skipped: configure SMTP_HOST and SMTP_FROM_EMAIL."
-        )
-        return
+        return "Serverul de e-mail nu este configurat (SMTP_HOST și SMTP_FROM_EMAIL)."
     if settings.smtp_use_ssl and settings.smtp_starttls:
-        logger.error("Email notification skipped: choose SMTP SSL or STARTTLS, not both.")
-        return
+        return "Alege SMTP_USE_SSL sau SMTP_STARTTLS, nu ambele."
     if bool(settings.smtp_username) != bool(settings.smtp_password):
-        logger.error(
-            "Email notification skipped: configure both SMTP_USERNAME and SMTP_PASSWORD."
-        )
-        return
+        return "Completează atât SMTP_USERNAME, cât și SMTP_PASSWORD."
+    return None
+
+
+def send_email(recipient: str, *, subject: str, message: str) -> None:
+    problem = configuration_problem()
+    if problem:
+        raise EmailNotConfigured(problem)
+
+    email = EmailMessage()
+    email["From"] = str(settings.smtp_from_email)
+    email["To"] = recipient.strip()
+    email["Subject"] = " ".join(subject.splitlines()).strip()
+    email.set_content(message)
 
     smtp_class = smtplib.SMTP_SSL if settings.smtp_use_ssl else smtplib.SMTP
-    smtp_options: dict[str, object] = {"timeout": settings.smtp_timeout_seconds}
+    smtp_options: dict[str, object] = {
+        "timeout": settings.smtp_timeout_seconds,
+        # Otherwise smtplib looks this machine's name up for every message.
+        "local_hostname": str(settings.smtp_from_email).rpartition("@")[2],
+    }
     if settings.smtp_use_ssl:
         smtp_options["context"] = ssl.create_default_context()
 
@@ -44,54 +53,14 @@ def send_staff_email(
                 server.ehlo()
             if settings.smtp_username and settings.smtp_password:
                 server.login(settings.smtp_username, settings.smtp_password)
-
-            for recipient in unique_recipients:
-                email = EmailMessage()
-                email["From"] = str(settings.smtp_from_email)
-                email["To"] = recipient
-                email["Subject"] = " ".join(subject.splitlines()).strip()
-                email.set_content(message)
-                try:
-                    refused = server.send_message(email)
-                    if refused:
-                        logger.error("SMTP refused a staff notification email.")
-                except (OSError, smtplib.SMTPException) as error:
-                    logger.error(
-                        "Could not deliver a staff notification email (%s).",
-                        type(error).__name__,
-                    )
+            refused = server.send_message(email)
+    except smtplib.SMTPAuthenticationError as error:
+        raise EmailFailed("Autentificarea la serverul de e-mail a eșuat.") from error
+    except smtplib.SMTPRecipientsRefused as error:
+        raise EmailFailed("Serverul de e-mail a refuzat adresa destinatarului.") from error
     except (OSError, ssl.SSLError, smtplib.SMTPException) as error:
-        logger.error(
-            "Could not connect to the configured SMTP server (%s).",
-            type(error).__name__,
-        )
-
-
-def feedback_email_message(category: str) -> tuple[str, str]:
-    is_complaint = category == "sesizare"
-    subject = (
-        "IMPORTANTĂ: sesizare nouă — CȘE CNEAB"
-        if is_complaint
-        else "Idee nouă — CȘE CNEAB"
-    )
-    description = (
-        "A fost trimisă o sesizare nouă. Te rugăm să o verifici cât mai curând."
-        if is_complaint
-        else f"A fost trimisă o idee nouă la categoria „{category}”."
-    )
-    message = (
-        f"{description}\n\n"
-        "Autentifică-te în panoul CȘE CNEAB pentru a o consulta:\n"
-        f"{settings.frontend_url.rstrip('/')}/admin/login"
-    )
-    return subject, message
-
-
-def event_email_message(title: str) -> tuple[str, str]:
-    subject = f"Eveniment nou — {title}"
-    message = (
-        f"A fost adăugat evenimentul „{title}”.\n\n"
-        "Autentifică-te în panoul CȘE CNEAB pentru detalii:\n"
-        f"{settings.frontend_url.rstrip('/')}/admin/login"
-    )
-    return subject, message
+        raise EmailFailed(
+            f"Trimiterea prin serverul de e-mail a eșuat ({type(error).__name__})."
+        ) from error
+    if refused:
+        raise EmailFailed("Serverul de e-mail a refuzat adresa destinatarului.")

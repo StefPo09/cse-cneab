@@ -1,3 +1,5 @@
+import asyncio
+from contextlib import asynccontextmanager
 import logging
 from time import perf_counter
 
@@ -17,12 +19,27 @@ from app.core.auth import (
     verify_browser_cookie,
 )
 from app.core.db import SessionLocal
+from app.core.email_queue import run_worker
 from app.models.login_attempt import LoginAttempt
 
 logger = logging.getLogger("app.requests")
 
 production = settings.environment == "production"
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Sends queued e-mails in the background, so requests never wait for SMTP.
+    worker = asyncio.create_task(run_worker())
+    try:
+        yield
+    finally:
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="CȘE CNEAB API",
     version="0.1.0",
     docs_url=None if production else "/docs",

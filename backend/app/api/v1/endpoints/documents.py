@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
-from app.core.notifications import add_staff_notifications
+from app.core.notifications import add_staff_notifications, describe
 from app.models.document import Document
 from app.schemas.document import DocumentCreate, DocumentResponse, DocumentUpdate
 
@@ -45,6 +45,14 @@ async def create_document(
         title="Document nou",
         message=f"A fost adăugat documentul „{document.title}”.",
         href="/admin#continut",
+        details=describe(
+            ("Titlu", document.title),
+            ("Categorie", document.category),
+            ("Vizibilitate", "public" if payload.is_public else "privat"),
+            ("Adăugat de", user.display_name),
+            ("Legătură", document.file_url),
+            ("Descriere", document.description),
+        ),
     )
     await db.commit()
     await db.refresh(document)

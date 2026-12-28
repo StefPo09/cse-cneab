@@ -17,7 +17,7 @@ from app.core.auth import (
 from app.core.client_ip import normalized_client_ip
 from app.core.config import settings
 from app.core.db import get_db
-from app.core.notifications import add_staff_notifications
+from app.core.notifications import add_staff_notifications, describe, local_time
 from app.models.poll import Poll, PollOption, PollVote
 from app.schemas.poll import PollCreate, PollResponse, PollUpdate
 
@@ -134,6 +134,15 @@ async def create_poll(
         title="Sondaj nou",
         message=f"A fost creat sondajul „{poll.question}”.",
         href="/admin#continut",
+        details=describe(
+            ("Întrebare", poll.question),
+            ("Variante", "; ".join(option["text"] for option in options)),
+            ("Se deschide", local_time(payload.opens_at)),
+            ("Se închide", local_time(payload.closes_at)),
+            ("Stare", payload.status),
+            ("Creat de", user.display_name),
+            ("Descriere", poll.description),
+        ),
     )
     await db.commit()
     result = await db.execute(

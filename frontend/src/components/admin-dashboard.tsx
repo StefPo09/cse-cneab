@@ -49,6 +49,7 @@ import {
 } from "@/lib/api";
 import { AdminAccounts } from "@/components/admin-accounts";
 import { AdminBans } from "@/components/admin-bans";
+import { AdminEmails } from "@/components/admin-emails";
 import { AdminPasswordForm } from "@/components/admin-password-form";
 import { Field, SectionTitle } from "@/components/admin-ui";
 
@@ -625,6 +626,9 @@ export function AdminDashboard() {
                 <a className="admin-nav-link" href="#browsere-blocate">
                   Browsere blocate
                 </a>
+                <a className="admin-nav-link" href="#emailuri">
+                  E-mailuri
+                </a>
               </>
             )}
             <a className="admin-nav-link" href="#parola">
@@ -701,6 +705,16 @@ export function AdminDashboard() {
                       <p className="mt-1 text-sm leading-6 text-text-secondary">
                         {notification.message}
                       </p>
+                      {notification.details && (
+                        <details className="mt-2 text-sm">
+                          <summary className="cursor-pointer font-semibold text-brand-emerald">
+                            Vezi detaliile
+                          </summary>
+                          <p className="mt-2 whitespace-pre-wrap break-words leading-6 text-text-primary">
+                            {notification.details}
+                          </p>
+                        </details>
+                      )}
                       <time className="mt-2 block text-xs text-text-secondary">
                         {formatDate(notification.created_at)}
                       </time>
@@ -1142,6 +1156,7 @@ export function AdminDashboard() {
             <>
               <AdminAccounts members={data.members} currentUsername={user.username} />
               <AdminBans />
+              <AdminEmails />
             </>
           )}
 

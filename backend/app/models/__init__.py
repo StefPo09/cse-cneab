@@ -3,6 +3,7 @@
 from app.core.db import Base
 from app.models.auth_session import AuthSession
 from app.models.document import Document
+from app.models.email_delivery import EmailDelivery
 from app.models.event import Event
 from app.models.feedback import Feedback
 from app.models.feedback_rate_limit import FeedbackRateLimit
@@ -21,6 +22,7 @@ __all__ = [
     "Base",
     "AuthSession",
     "Document",
+    "EmailDelivery",
     "Event",
     "Feedback",
     "KnownBrowser",

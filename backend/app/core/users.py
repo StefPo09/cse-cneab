@@ -21,6 +21,7 @@ from app.core.accounts import (
     username_key,
 )
 from app.core.db import SessionLocal, engine
+from app.core.email import EmailFailed, EmailNotConfigured, send_email
 from app.core.passwords import check_new_password, hash_password_sync
 from app.models.team_member import TeamMember
 from app.models.user import User
@@ -180,6 +181,51 @@ async def reset_password(username: str, password: str) -> None:
         await db.commit()
 
 
+async def import_emails(path: Path) -> list[str]:
+    """Set addresses from "username=address" lines. All or nothing; blanks are skipped."""
+    if not path.is_file():
+        raise AccountError(f"Fișierul „{path}” nu există.")
+    report: list[str] = []
+    problems: list[str] = []
+    async with SessionLocal() as db:
+        for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), start=1):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            username, separator, address = line.partition("=")
+            username, address = username.strip(), address.strip()
+            if not separator:
+                problems.append(f"Linia {number}: folosește forma utilizator=adresa.")
+                continue
+            user = await find_user(db, username)
+            if user is None:
+                problems.append(f"Linia {number}: contul „{username}” nu există.")
+            elif not address:
+                report.append(f"{username}: fără adresă, omis.")
+            else:
+                try:
+                    user.email = _email(address, f"Linia {number}")
+                    report.append(f"{username}: adresa a fost salvată.")
+                except AccountError as error:
+                    problems.append(str(error))
+        if problems:
+            raise AccountError("\n".join(["Nu s-a salvat nicio adresă.", *problems]))
+        await db.commit()
+    return report
+
+
+async def send_test_email(address: str) -> None:
+    try:
+        await asyncio.to_thread(
+            send_email,
+            _email(address, "Adresă") or "",
+            subject="Test e-mail — CȘE CNEAB",
+            message="Dacă primești acest mesaj, serverul de e-mail este configurat corect.",
+        )
+    except (EmailFailed, EmailNotConfigured) as error:
+        raise AccountError(str(error)) from error
+
+
 async def describe_users() -> list[str]:
     async with SessionLocal() as db:
         users = await db.scalars(select(User).order_by(User.id))
@@ -223,6 +269,11 @@ async def _run(args: argparse.Namespace) -> None:
     try:
         if args.command == "import-env":
             print("\n".join(await import_env(args.env_file)))
+        elif args.command == "import-emails":
+            print("\n".join(await import_emails(args.file)) or "Fișierul nu conține adrese.")
+        elif args.command == "test-email":
+            await send_test_email(args.address)
+            print("E-mailul de test a fost trimis.")
         elif args.command == "create-admin":
             await create_admin(
                 args.username, _prompt_password(), args.email, args.first_name, args.last_name
@@ -247,6 +298,10 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     importer = commands.add_parser("import-env", help="Importă o singură dată conturile din .env.")
     importer.add_argument("--env-file", type=Path, default=Path(".env"))
+    emails = commands.add_parser("import-emails", help="Importă adresele de e-mail dintr-un fișier.")
+    emails.add_argument("file", type=Path, nargs="?", default=Path("../emailuri-test.txt"))
+    tester = commands.add_parser("test-email", help="Trimite un e-mail de test.")
+    tester.add_argument("address")
     creator = commands.add_parser("create-admin", help="Creează un administrator.")
     creator.add_argument("username")
     creator.add_argument("--email")

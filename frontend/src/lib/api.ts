@@ -51,6 +51,8 @@ export type StaffNotification = {
   title: string;
   message: string;
   priority: "normal" | "important";
+  kind: "new" | "important" | "warning";
+  details: string | null;
   href: string | null;
   created_at: string;
   read_at: string | null;
@@ -288,6 +290,33 @@ export function removeLoginBan(id: string): Promise<void> {
 
 export function getStaffNotifications(): Promise<StaffNotification[]> {
   return adminRequest<StaffNotification[]>("/notifications");
+}
+
+export type EmailDelivery = {
+  id: number;
+  recipient: string;
+  address: string | null;
+  title: string;
+  status: "pending" | "failed";
+  attempts: number;
+  last_error: string | null;
+  created_at: string;
+  next_attempt_at: string;
+};
+
+export type EmailStatus = {
+  /** Why nothing can be sent right now, if the server is not set up. */
+  problem: string | null;
+  deliveries: EmailDelivery[];
+  without_address: string[];
+};
+
+export function getEmailStatus(): Promise<EmailStatus> {
+  return adminRequest<EmailStatus>("/emails");
+}
+
+export function retryEmail(id: number): Promise<void> {
+  return adminRequest<void>(`/emails/${id}/retry`, { method: "POST" });
 }
 
 export function markNotificationRead(id: number): Promise<StaffNotification> {

@@ -1,3 +1,4 @@
+import asyncio
 import sqlite3
 
 import pytest
@@ -855,13 +856,14 @@ def test_role_permissions_and_staff_notifications(login_client) -> None:
     assert admin.delete(f"/api/v1/feedback/{submitted.json()['id']}").status_code == 204
 
 
-def test_feedback_and_event_notifications_schedule_email(
+def test_feedback_and_event_notifications_queue_email(
     login_client,
     seed_accounts,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from app.api.v1.endpoints import events as events_endpoint
-    from app.api.v1.endpoints import feedback as feedback_endpoint
+    from app.core import email
+    from app.core.email_queue import process_due_emails
+    from app.core.db import engine
 
     addresses = ["admin@example.test"] + [
         f"bex{index}@example.test" for index in range(1, 6)
@@ -871,27 +873,34 @@ def test_feedback_and_event_notifications_schedule_email(
         emails={account[0]: address for account, address in zip(ACCOUNTS, addresses)},
     )
 
-    scheduled: list[tuple[list[str], str, str]] = []
+    def capture_email(recipient: str, *, subject: str, message: str) -> None:
+        scheduled.append((recipient, subject, message))
 
-    def capture_email(
-        recipients: list[str],
-        *,
-        subject: str,
-        message: str,
-    ) -> None:
-        scheduled.append((recipients, subject, message))
+    monkeypatch.setattr(email, "send_email", capture_email)
+    monkeypatch.setattr(email, "configuration_problem", lambda: None)
 
-    monkeypatch.setattr(feedback_endpoint, "send_staff_email", capture_email)
-    monkeypatch.setattr(events_endpoint, "send_staff_email", capture_email)
+    def send_queued() -> list[tuple[str, str, str]]:
+        async def run() -> None:
+            try:
+                await process_due_emails()
+            finally:
+                await engine.dispose()
+
+        scheduled.clear()
+        asyncio.run(run())
+        return list(scheduled)
+
+    scheduled: list[tuple[str, str, str]] = []
 
     feedback = client.post(
         "/api/v1/feedback",
         json={"category": "propunere", "message": "O propunere nouă."},
     )
     assert feedback.status_code == 201
-    assert scheduled[-1][0] == addresses
-    assert "Idee nouă" in scheduled[-1][1]
-    assert "/admin/login" in scheduled[-1][2]
+    sent = send_queued()
+    assert [message[0] for message in sent] == addresses
+    assert "Idee nouă" in sent[0][1]
+    assert "/admin/login" in sent[0][2] and "O propunere nouă." in sent[0][2]
 
     complaint = client.post(
         "/api/v1/feedback",
@@ -904,11 +913,13 @@ def test_feedback_and_event_notifications_schedule_email(
         },
     )
     assert complaint.status_code == 201
-    assert scheduled[-1][0] == addresses
-    assert "IMPORTANTĂ" in scheduled[-1][1]
-    assert "/admin/login" in scheduled[-1][2]
-    assert "Detalii confidențiale" not in scheduled[-1][2]
-    assert "elev@example.com" not in scheduled[-1][2]
+    sent = send_queued()
+    assert [message[0] for message in sent] == addresses
+    assert sent[0][1].startswith("[Important]")
+    # Complaints are e-mailed in full, including how to reach the student.
+    for text in ("Detalii confidențiale ale sesizării.", "Elev Sesizare", "elev@example.com", "0721234567"):
+        assert text in sent[0][2]
+    assert "Detalii confidențiale" not in sent[0][1]
 
     admin = login_client()
     event = admin.post(
@@ -921,8 +932,11 @@ def test_feedback_and_event_notifications_schedule_email(
         },
     )
     assert event.status_code == 201
-    assert scheduled[-1][0] == addresses
-    assert "Eveniment notificat" in scheduled[-1][1]
+    sent = send_queued()
+    assert [message[0] for message in sent] == addresses
+    assert "Eveniment nou" in sent[0][1]
+    assert "Eveniment creat pentru verificare." in sent[0][2]
+    assert "10.05.2035 13:00" in sent[0][2]
 
     assert admin.delete(f"/api/v1/events/{event.json()['id']}").status_code == 204
     assert admin.delete(f"/api/v1/feedback/{feedback.json()['id']}").status_code == 204

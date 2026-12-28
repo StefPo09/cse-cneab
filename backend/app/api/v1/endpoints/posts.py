@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
-from app.core.notifications import add_staff_notifications
+from app.core.notifications import add_staff_notifications, describe
 from app.models.post import Post
 from app.schemas.post import PostCreate, PostResponse, PostUpdate
 
@@ -49,6 +49,14 @@ async def create_post(
         title="Noutate nouă",
         message=f"A fost adăugat articolul „{post.title}”.",
         href="/admin#continut",
+        details=describe(
+            ("Titlu", post.title),
+            ("Secțiune", "Rezultate" if payload.post_type == "impact" else "Noutăți"),
+            ("Stare", payload.status),
+            ("Adăugat de", user.display_name),
+            ("Rezumat", post.excerpt),
+            ("Conținut", post.content),
+        ),
     )
     await db.commit()
     await db.refresh(post)

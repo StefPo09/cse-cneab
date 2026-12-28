@@ -1,11 +1,10 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
-from app.core.email import event_email_message, send_staff_email
-from app.core.notifications import add_staff_notifications
+from app.core.notifications import add_staff_notifications, describe, local_time
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventResponse, EventUpdate
 
@@ -32,7 +31,6 @@ async def list_events(
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
 async def create_event(
     payload: EventCreate,
-    background_tasks: BackgroundTasks,
     user: CurrentUser = Depends(require_roles("admin", "president", "secretary")),
     db: AsyncSession = Depends(get_db),
 ) -> Event:
@@ -41,22 +39,23 @@ async def create_event(
         raise HTTPException(status_code=409, detail="Event slug already exists")
     event = Event(**payload.model_dump())
     db.add(event)
-    recipients = await add_staff_notifications(
+    await add_staff_notifications(
         db,
         title="Eveniment nou",
         message=f"A fost adăugat evenimentul „{event.title}”.",
         href="/evenimente",
+        details=describe(
+            ("Titlu", event.title),
+            ("Începe", local_time(event.starts_at)),
+            ("Se termină", local_time(event.ends_at)),
+            ("Locație", event.location),
+            ("Stare", event.status or "published"),
+            ("Adăugat de", user.display_name),
+            ("Descriere", event.description),
+        ),
     )
     await db.commit()
     await db.refresh(event)
-    if recipients:
-        subject, message = event_email_message(event.title)
-        background_tasks.add_task(
-            send_staff_email,
-            recipients,
-            subject=subject,
-            message=message,
-        )
     return event
 
 

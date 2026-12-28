@@ -4,7 +4,6 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import (
     APIRouter,
-    BackgroundTasks,
     Depends,
     HTTPException,
     Query,
@@ -19,8 +18,7 @@ from app.core.auth import CurrentUser, require_roles
 from app.core.client_ip import normalized_client_ip
 from app.core.config import settings
 from app.core.db import get_db
-from app.core.email import feedback_email_message, send_staff_email
-from app.core.notifications import add_staff_notifications
+from app.core.notifications import add_staff_notifications, describe
 from app.models.feedback import Feedback
 from app.models.feedback_rate_limit import FeedbackRateLimit
 from app.schemas.feedback import FeedbackCreate, FeedbackResponse, FeedbackUpdate
@@ -151,7 +149,6 @@ async def list_feedback(
 @router.post("", response_model=FeedbackResponse, status_code=status.HTTP_201_CREATED)
 async def create_feedback(
     payload: FeedbackCreate,
-    background_tasks: BackgroundTasks,
     request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> Feedback:
@@ -162,8 +159,9 @@ async def create_feedback(
     )
     feedback = Feedback(**payload.model_dump())
     db.add(feedback)
+    await db.flush()
     is_complaint = feedback.category == "sesizare"
-    recipients = await add_staff_notifications(
+    await add_staff_notifications(
         db,
         title=(
             "IMPORTANTĂ · Sesizare nouă"
@@ -177,17 +175,17 @@ async def create_feedback(
         ),
         href="/admin#sesizari" if is_complaint else "/admin#propuneri",
         priority="important" if is_complaint else "normal",
+        details=describe(
+            ("Categorie", feedback.category),
+            ("Nume", feedback.name or "Mesaj anonim"),
+            ("E-mail", feedback.email),
+            ("Telefon", feedback.phone),
+            ("Mesaj", feedback.message),
+        ),
+        feedback_id=feedback.id,
     )
     await db.commit()
     await db.refresh(feedback)
-    if recipients:
-        subject, message = feedback_email_message(feedback.category)
-        background_tasks.add_task(
-            send_staff_email,
-            recipients,
-            subject=subject,
-            message=message,
-        )
     return feedback
 
 
