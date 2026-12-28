@@ -6,6 +6,21 @@ Add passkey authentication as an optional, first-class way for every active acco
 
 This is an implementation plan, not permission to change production configuration or deploy. Inspect the current repository and implement only after confirming the architecture and compatibility described below.
 
+## 0. Decisions after inspecting the repository (2026-12-28)
+
+These refine the sections below and win where they differ.
+
+- Library: `webauthn` (py_webauthn) 3.1.0. No published advisories at the time of writing.
+- Configuration: `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS`, `WEBAUTHN_RP_NAME`, `WEBAUTHN_CHALLENGE_TTL_SECONDS`. When unset in production they come from the fixed public origin already in `config.py` (never localhost), so an existing deployment keeps starting. Invalid values stop startup.
+- Every account always has a password, so removing the last passkey cannot lock anyone out. No extra "last method" rule is needed.
+- Discoverable credentials with required user verification; no username is asked for.
+- Failed passkey assertions have their own growing per-IP delay. They do not count towards the permanent browser ban (assertions cannot be guessed, and a removed passkey still offered by a device would ban its owner). A passkey login never resets the password failure counters. An existing ban blocks passkey endpoints like all others.
+- Password change and reset keep passkeys. Deactivated or non-staff accounts keep them but cannot use them. Recovery: the administrator removes an account's passkeys in the panel or with `python -m app.core.users remove-passkeys`, which also ends its sessions.
+- Recent re-authentication: password or passkey confirmation, valid for 10 minutes on that session only. Password attempts share the existing password-change lock.
+- 2FA (plan 09) is not implemented. Build only the shared parts (the „Securitate” section, security event log, notifications, sessions, re-authentication); show no 2FA placeholders.
+- Security events are visible only to their owner and kept for 180 days.
+- The optional one-time enrollment explanation is left out; enrollment is offered in „Securitate”.
+
 ## 1. Inspect the existing authentication system first
 
 Before coding, trace and document:
