@@ -12,6 +12,7 @@ const destinations = [
   "/",
   "/#trimite-idee",
   "/#trimite-sesizare",
+  "/cautare",
   "/confidentialitate",
   "/documente",
   "/echipa",

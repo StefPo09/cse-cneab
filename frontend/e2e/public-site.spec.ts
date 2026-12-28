@@ -896,3 +896,100 @@ test("a reset link sets a new password", async ({ page }) => {
   expect(new URL(page.url()).hash).toBe("");
 });
 
+test("images carry the alternative text written by the editors", async ({ page }) => {
+  const base = { updated_at: "2026-01-01T00:00:00Z" };
+  const member = {
+    ...base,
+    id: 7,
+    name: "Membru Foto",
+    position: "Președinte",
+    bio: null,
+    responsibilities: null,
+    projects: null,
+    achievements: null,
+    contact_email: null,
+    contact_url: null,
+    photo_url: "https://example.org/portret.jpg",
+    photo_alt: "Portret în bibliotecă",
+    display_order: 1,
+    is_active: true,
+  };
+  await stubPublicRequests(page);
+  await page.route("https://example.org/**", (route) =>
+    route.fulfill({ status: 200, contentType: "image/gif", body: transparentGif }),
+  );
+  await page.route("**/api/v1/team-members**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([member, { ...member, id: 8, name: "Fără Descriere", photo_alt: null }]),
+    }),
+  );
+
+  await page.goto("/echipa");
+
+  await expect(page.getByAltText("Portret în bibliotecă")).toBeVisible();
+  await expect(page.getByAltText("Fotografie portret: Fără Descriere")).toBeVisible();
+});
+
+test("editors add an event image and an old link does not block an edit", async ({ page }) => {
+  const sent: { method: string; body: Record<string, unknown> }[] = [];
+  const event = {
+    id: 4,
+    title: "Târg de carte",
+    slug: "targ-de-carte",
+    description: "Descriere de test.",
+    location: null,
+    starts_at: "2030-01-01T10:00:00Z",
+    ends_at: null,
+    cover_image_url: "http://example.org/vechi.jpg",
+    cover_image_alt: null,
+    status: "published",
+    updated_at: "2026-01-01T00:00:00Z",
+  };
+  await page.route("**/api/v1/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace("/api/v1", "");
+    const reply = (body: unknown) =>
+      route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+    if (request.method() !== "GET") {
+      sent.push({ method: request.method(), body: request.postDataJSON() });
+      return reply(event);
+    }
+    if (path === "/auth/me") {
+      return reply({ username: "ci-admin", display_name: "CI", role: "admin", member_id: null });
+    }
+    return reply(path === "/events" ? [event] : []);
+  });
+  await page.goto("/admin#evenimente");
+  const section = page.locator("#evenimente");
+
+  await section.getByText("Verificări înainte de publicare").click();
+  await expect(section.getByText(/Un al doilea membru autorizat/)).toBeVisible();
+
+  const createForm = section
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: "Adaugă eveniment" }) });
+  await createForm.getByLabel("Titlul evenimentului").fill("Seară de film");
+  await createForm.getByLabel("Începe la").fill("2030-02-01T18:00");
+  await createForm.getByLabel("Descriere", { exact: true }).fill("Film în aulă.");
+  await createForm.getByLabel("Link imagine (opțional)").fill("https://example.org/afis.jpg");
+  await createForm.getByLabel("Descriere imagine (text alternativ)").fill("Afișul serii de film");
+  await createForm.getByRole("button", { name: "Adaugă eveniment" }).click();
+  await expect(section.getByText("Verificări înainte de publicare")).toBeVisible();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].body).toMatchObject({
+    cover_image_url: "https://example.org/afis.jpg",
+    cover_image_alt: "Afișul serii de film",
+  });
+
+  await section.getByText("Editează").click();
+  const editForm = section
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: "Salvează", exact: true }) });
+  await editForm.getByLabel("Descriere imagine (text alternativ)").fill("Standuri cu cărți");
+  await editForm.getByRole("button", { name: "Salvează", exact: true }).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1].body).toMatchObject({ cover_image_alt: "Standuri cu cărți" });
+  expect(sent[1].body).not.toHaveProperty("cover_image_url");
+});

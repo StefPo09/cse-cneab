@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { PublicDocuments } from "@/components/public-documents";
+import { SearchLink } from "@/components/search-link";
 
 export const metadata: Metadata = {
   title: "Documente | Consiliul Elevilor CNEAB",
@@ -59,6 +60,7 @@ export default function DocumentsPage() {
             <Link className="site-nav-link" href="/#trimite-idee">
               Feedback
             </Link>
+            <SearchLink />
           </nav>
         </div>
       </header>

@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { PublicPolls } from "@/components/public-polls";
+import { SearchLink } from "@/components/search-link";
 
 export const metadata: Metadata = {
   title: "Sondaje | Consiliul Elevilor CNEAB",
@@ -59,6 +60,7 @@ export default function PollsPage() {
             <Link className="site-nav-link" href="/#trimite-idee">
               Feedback
             </Link>
+            <SearchLink />
           </nav>
         </div>
       </header>
