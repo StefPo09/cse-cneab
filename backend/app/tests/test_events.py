@@ -152,7 +152,7 @@ def test_migration_keeps_previously_hidden_cancelled_events_hidden(tmp_path, mon
     database = tmp_path / "old.sqlite3"
     monkeypatch.setattr(settings, "database_url", f"sqlite+aiosqlite:///{database.as_posix()}")
     config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
-    command.upgrade(config, "a9e3c5d1b7f4")
+    command.upgrade(config, "b4e8d1a6c3f9")
     with closing(sqlite3.connect(database)) as connection, connection:
         for slug, status in (("vechi-anulat", "cancelled"), ("vechi-publicat", "published")):
             connection.execute(
