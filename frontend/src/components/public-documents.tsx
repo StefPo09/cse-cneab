@@ -90,7 +90,7 @@ export function PublicDocuments() {
           Momentan nu sunt documente publicate.
         </p>
       ) : (
-        <>
+        <div className="motion-fade">
           <label className="mb-5 grid gap-2 text-sm font-semibold text-brand-navy">
             Caută documente
             <input
@@ -216,7 +216,7 @@ export function PublicDocuments() {
               ))}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

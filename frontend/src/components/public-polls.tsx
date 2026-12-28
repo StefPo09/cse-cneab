@@ -100,7 +100,7 @@ export function PublicPolls() {
           Momentan nu există sondaje deschise.
         </p>
       ) : (
-        <div className="grid gap-5">
+        <div className="motion-fade grid gap-5">
           {polls.map((poll) => {
             const totalVotes = poll.options.reduce(
               (total, option) => total + option.vote_count,
@@ -227,8 +227,8 @@ export function PublicPolls() {
                               className="h-1.5 overflow-hidden bg-bg-page"
                             >
                               <span
-                                className="block h-full bg-brand-emerald"
-                                style={{ width: `${percentage}%` }}
+                                className="poll-bar block h-full bg-brand-emerald"
+                                style={{ transform: `scaleX(${percentage / 100})` }}
                               />
                             </span>
                           )}

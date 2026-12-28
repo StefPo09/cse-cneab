@@ -49,7 +49,7 @@ export function ResultsArchive() {
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="motion-fade grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {result.posts.map((post) => (
         <PostCard key={post.id} post={post} />
       ))}

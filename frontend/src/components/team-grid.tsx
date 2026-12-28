@@ -47,13 +47,13 @@ export function TeamGrid() {
   }
 
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="motion-fade grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
       {members.map((member) => (
         <Link
           key={member.id}
           href={`/echipa/${member.id}`}
           aria-label={`Vezi profilul lui ${member.name}`}
-          className="brand-card brand-card-gold bg-bg-surface text-center transition-shadow hover:shadow-md"
+          className="brand-card brand-card-gold brand-card-link bg-bg-surface text-center"
         >
           <div className="relative aspect-[4/5] overflow-hidden border-b border-brand-gold/30 bg-brand-navy-soft">
             {member.photo_url ? (

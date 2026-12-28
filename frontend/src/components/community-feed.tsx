@@ -71,7 +71,7 @@ export function CommunityFeed() {
   const upcomingEvents = feed.events ? getUpcoming(feed.events) : [];
 
   return (
-    <div className="mx-auto max-w-7xl px-6 py-16 md:py-20 lg:px-10">
+    <div className="scroll-reveal mx-auto max-w-7xl px-6 py-16 md:py-20 lg:px-10">
       <div className="text-center">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
           Din comunitatea noastră
@@ -106,7 +106,7 @@ export function CommunityFeed() {
               Momentan nu sunt noutăți publicate. Revino în curând!
             </p>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="motion-fade grid gap-4 md:grid-cols-2">
               {feed.posts.map((post) => (
                 <PostCard
                   key={post.id}
@@ -135,7 +135,7 @@ export function CommunityFeed() {
               Nu sunt activități viitoare anunțate momentan. Revenim cu vești!
             </p>
           ) : (
-            <div className="grid gap-3">
+            <div className="motion-fade grid gap-3">
               {upcomingEvents.map((event) => (
                 <article
                   key={event.id}

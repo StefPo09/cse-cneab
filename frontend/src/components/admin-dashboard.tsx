@@ -641,10 +641,10 @@ export function AdminDashboard() {
           {(error || notice) && (
             <p
               role={error ? "alert" : "status"}
-              className={`border px-4 py-3 text-sm ${
+              className={`admin-notice border px-4 py-3 text-sm ${
                 error
-                  ? "border-alert-red/30 bg-alert-red/5 text-alert-red"
-                  : "border-status-success/30 bg-status-success/5 text-status-success"
+                  ? "border-alert-red/30 bg-alert-red-bg text-alert-red"
+                  : "border-status-success/30 bg-status-success-bg text-status-success"
               }`}
             >
               {error || notice}
@@ -669,7 +669,7 @@ export function AdminDashboard() {
                 {data.notifications.map((notification) => (
                   <article
                     key={notification.id}
-                    className={`flex flex-wrap items-start justify-between gap-4 border-l-4 py-4 pl-3 first:pt-0 last:pb-0 ${
+                    className={`notification-item flex flex-wrap items-start justify-between gap-4 border-l-4 py-4 pl-3 first:pt-0 last:pb-0 ${
                       notification.priority === "important"
                         ? "border-alert-red bg-alert-red/5"
                         : "border-transparent"
@@ -706,7 +706,7 @@ export function AdminDashboard() {
                         {notification.message}
                       </p>
                       {notification.details && (
-                        <details className="mt-2 text-sm">
+                        <details className="motion-disclosure mt-2 text-sm">
                           <summary className="cursor-pointer font-semibold text-brand-emerald">
                             Vezi detaliile
                           </summary>
@@ -872,7 +872,7 @@ export function AdminDashboard() {
                             <option value="cancelled">Anulat</option>
                             <option value="archived">Arhivat</option>
                           </select>
-                          <details className="relative text-xs">
+                          <details className="motion-disclosure relative text-xs open:z-20">
                             <summary className="cursor-pointer font-semibold text-brand-emerald">
                               Editează
                             </summary>
@@ -1455,7 +1455,7 @@ function AdminContentSection({
                 {post.status && (
                   <span className="text-xs text-text-secondary">{post.status}</span>
                 )}
-                <details className="text-xs">
+                <details className="motion-disclosure text-xs">
                   <summary className="cursor-pointer font-semibold text-brand-emerald">
                     Editează
                   </summary>
@@ -1605,7 +1605,7 @@ function AdminContentSection({
             {documents.map((document) => (
               <details
                 key={document.id}
-                className="border border-border-subtle px-3 py-3"
+                className="motion-disclosure border border-border-subtle px-3 py-3"
               >
                 <summary className="cursor-pointer text-sm font-semibold text-brand-navy">
                   {document.title} · {document.is_public ? "public" : "privat"}
@@ -1752,8 +1752,8 @@ function AdminContentSection({
                             </div>
                             <div className="mt-1 h-2 bg-bg-page">
                               <div
-                                className="h-full bg-brand-navy"
-                                style={{ width: `${percentage}%` }}
+                                className="poll-bar h-full bg-brand-navy"
+                                style={{ transform: `scaleX(${percentage / 100})` }}
                               />
                             </div>
                           </li>
@@ -1829,7 +1829,7 @@ function AdminContentSection({
             {isAdmin && polls.map((poll) => (
               <details
                 key={poll.id}
-                className="border border-border-subtle px-3 py-3"
+                className="motion-disclosure border border-border-subtle px-3 py-3"
               >
                 <summary className="cursor-pointer text-sm font-semibold text-brand-navy">
                   {poll.question} · {poll.status}
