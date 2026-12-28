@@ -11,6 +11,7 @@ from app.models.known_browser import KnownBrowser
 from app.models.login_attempt import LoginAttempt
 from app.models.login_ip_delay import LoginIpDelay
 from app.models.notification import Notification
+from app.models.password_reset_token import PasswordResetToken
 from app.models.poll import Poll, PollOption, PollVote
 from app.models.post import Post
 from app.models.role import Role
@@ -29,6 +30,7 @@ __all__ = [
     "LoginAttempt",
     "LoginIpDelay",
     "Notification",
+    "PasswordResetToken",
     "Poll",
     "PollOption",
     "PollVote",

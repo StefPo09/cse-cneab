@@ -207,6 +207,11 @@ uv run python -m app.core.users import-emails ../emailuri-test.txt
 uv run python -m app.core.users test-email adresa@exemplu.ro
 ```
 
+„Ai uitat parola?” de pe pagina de autentificare trimite la adresa contului un
+link valabil 30 de minute, folosit o singură dată (cel mult 3 pe oră). Necesită
+serverul de e-mail configurat și `FRONTEND_URL` cu adresa publică a site-ului.
+Resetarea nu deblochează un browser blocat.
+
 ## Baza de date
 
 Aplicația folosește doar SQLite (`DATABASE_URL=sqlite+aiosqlite:///...`), cu

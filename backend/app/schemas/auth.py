@@ -19,3 +19,18 @@ class UserResponse(BaseModel):
     role: str
     member_id: int | None = None
     must_change_password: bool = False
+
+
+class PasswordForgotRequest(BaseModel):
+    """A username or an e-mail address."""
+
+    identifier: str = Field(min_length=1, max_length=255)
+
+
+class PasswordForgotResponse(BaseModel):
+    detail: str
+
+
+class PasswordResetRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
