@@ -6,6 +6,28 @@ Reduce the time and bandwidth required to deliver JavaScript, CSS, fonts, icons 
 ## Repository context
 The frontend is a Next.js application. Next.js generates versioned build assets, and the repository already has a separate image optimization plan and a font loading audit plan. This plan focuses on the production delivery path: compression, cache headers, protocol support, connection reuse and deployment correctness.
 
+## Findings (production inspected on 2026-12-29)
+
+Already correct, keep and guard with tests:
+- nginx in front of `next start`; HTTP/2 and TLS 1.3 negotiated; HSTS present; `http` redirects to `https` in one hop.
+- `/_next/static/*` is `public, max-age=31536000, immutable`; a missing asset and a source map answer 404 without it.
+- JavaScript, CSS, HTML, SVG and larger JSON are gzipped once (by Next.js) with `Vary: Accept-Encoding`; fonts and PNG are not recompressed.
+- The API is `no-store` for anonymous requests without a browser cookie and for `/auth/me`.
+- The Next.js rewrite proxy reuses its connections to the backend.
+- A section of the admin panel whose chunk is gone after a deploy offers a reload (`SectionBoundary`, tested in `e2e/dynamic-loading.spec.ts`).
+
+To change in the repository:
+- Static pages are sent with `s-maxage=31536000`: a shared cache would keep HTML pointing at deleted chunks for a year. Send `public, max-age=0, must-revalidate`.
+- Pictures in `public/` are revalidated on every visit; allow one day.
+- `next start` closes idle connections after 5 s, sooner than nginx's upstream default (60 s); raise it to 65 s.
+- `X-Powered-By` is sent for nothing.
+- The deployment smoke check still requests the removed `/manifest.webmanifest` and checks no headers.
+
+For the host (documented, not changed from the repository):
+- Brotli is not offered; it belongs to nginx and needs the `ngx_brotli` module.
+- The documented nginx block sends `Connection: close` upstream; reuse needs an `upstream` block with `keepalive`.
+- There is no staging environment in the repository; host changes are validated with the smoke check.
+
 ## Scope
 1. Inspect actual production response headers for representative static assets and HTML documents.
 2. Verify compression for text-based assets.
