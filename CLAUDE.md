@@ -59,11 +59,11 @@ npm run lint
 npm run build
 npm run start                   # production, 0.0.0.0:3005; a firewall must admit only the proxy
 npx playwright install chromium
-npm run test:e2e                # serves the existing build on :3010 (or E2E_PORT) with stub APIs, so run `npm run build` first
+npm run test:e2e                # serves the existing build on :3010 (or E2E_PORT) with stub APIs, so run `npm run build` first (the `delivery:` tests need the build `check.py` makes, with `BACKEND_URL` set to the stub on :3011)
 npx playwright test -g "mobile menu"
 ```
 
-`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. `page.route` cannot reach server-side fetches, so `playwright.config.ts` starts three stubs. The main server uses `frontend/e2e/stub-backend.mjs` (:3011): detail pages by slug, and 503 for lists, so the browser loads those. A second `next start` uses `e2e/support/stub-public-data.mjs`, which serves the lists (`e2e/server-rendering.spec.ts`). A third pair serves the caching tests. `E2E_PORT` and `E2E_STUB_PORT` move the ports when another checkout holds them. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
+`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. `check.py` bakes the stub's address into the `/api/v1` rewrite, so rebuild before serving that build. `page.route` cannot reach server-side fetches, so `playwright.config.ts` starts three stubs. The main server uses `frontend/e2e/stub-backend.mjs` (:3011): detail pages by slug, and 503 for lists, so the browser loads those. A second `next start` uses `e2e/support/stub-public-data.mjs`, which serves the lists (`e2e/server-rendering.spec.ts`). A third pair serves the caching tests. `E2E_PORT` and `E2E_STUB_PORT` move the ports when another checkout holds them. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
 
 ## When a check fails
 
@@ -95,6 +95,10 @@ Detail pages build their Open Graph tags with `lib/share-metadata.ts` (HTTPS cov
 - Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Server data passed as its `initialData` replaces the first request only. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
 - Public dates render on the server and again in the browser, and the API sends them without a time zone (Romanian wall-clock time). Format and compare them with `src/lib/dates.ts`, never with local-time `Date` methods.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
+
+### Asset delivery
+
+`reference/asset-delivery.md` says which layer owns each header. `lib/delivery-headers.ts` overrides Next.js' `s-maxage` on prerendered pages (add a new one to `PRERENDERED_PAGES`) and gives `public/` pictures a day. `scripts/delivery_check.py` checks a running site; the smoke check and `e2e/asset-delivery.spec.ts` run it.
 
 ### Public caching
 
@@ -162,4 +166,4 @@ The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way
 - Retention, approved by the owner: closed ideas and complaints (resolved, archived, rejected) are deleted 365 days after closing (`core/feedback_retention.py`), open ones never; backups, external copies included, are kept 30 days; the admin handles deletion requests. Do not change these periods without the owner's approval.
 - The forms and `/confidentialitate` state who receives messages and how they are kept. When that behaviour changes, update the page and `privacy-notice.tsx` together.
 - Media: do not add placeholder portraits of team members without confirmation. Uploads stay on local disk (`reference/media-storage.md`); another storage provider needs the owner's approval.
-- Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.
+- Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`.

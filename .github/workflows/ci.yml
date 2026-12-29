@@ -58,6 +58,8 @@ jobs:
             group: navigation
           - name: "Two-factor sign-in: second step, settings and recovery"
             group: two-factor
+          - name: "Asset delivery: compression, caching and the post-deploy check"
+            group: asset-delivery
           - name: "Browser bans: blocked visitor routes"
             group: ban-routes
           - name: "Passkeys: sign-in and security section"
