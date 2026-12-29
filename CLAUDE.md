@@ -154,6 +154,8 @@ Tests run against a temporary migrated SQLite database created in `conftest.py`,
 
 Colours are CSS variables in `globals.css` exposed as Tailwind tokens (`bg-bg-page`, `text-text-primary`, `brand-navy`, and so on); use these instead of raw colours. The site is deliberately locked to light mode and a fixed palette; e2e tests verify both, so changing brand colours means updating them. `theme-selector.tsx` is left over and unused.
 
+Montserrat (`app/layout.tsx`) is the only web font, and monospace text uses the system font. Only weights 600 and 700 are declared, so 400 and 500 text renders at 600 and nothing may ask for more than 700 without adding the weight; `e2e/fonts.spec.ts` checks the families, weights and downloads.
+
 Only signed-in staff can install the PWA: `src/app/pwa/manifest/route.ts` returns 404 to everyone else, and `pwa-install-prompt.tsx` registers the service worker only for them.
 
 The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way: pages, forms and API responses must not be stored.
