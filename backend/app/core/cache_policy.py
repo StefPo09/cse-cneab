@@ -1,4 +1,4 @@
-"""HTTP cache headers for the API (see docs/public-caching.md).
+"""HTTP cache headers for the API (see reference/public-caching.md).
 
 Everything is `no-store` unless it is listed here as public content, asked for
 without a session. `private` keeps the copy in the visitor's own browser, so no
