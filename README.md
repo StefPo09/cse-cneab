@@ -220,10 +220,15 @@ pagina articolului generează și metadate Open Graph pentru distribuirea linkul
 Administratorul poate publica separat rezultate ale proiectelor CȘE în
 `/rezultate`; această secțiune conține doar articole editoriale, nu statusul sau
 datele autorilor mesajelor din Cutia cu idei ori sesizări.
-Pagina `/evenimente` oferă calendar lunar, filtre pentru evenimente viitoare și
-trecute și pagini individuale `/evenimente/<slug>` cu descărcarea unui fișier
-calendar (`.ics`); înscrierile la evenimente nu sunt activate și nu se colectează
-date personale.
+Pagina `/evenimente` oferă calendar lunar, filtre după categorie și după
+evenimente viitoare ori trecute și pagini individuale `/evenimente/<slug>` cu
+adăugare în Google Calendar și descărcarea unui fișier calendar (`.ics`).
+Orele evenimentelor sunt ora României, indiferent de fusul orar al vizitatorului.
+Organizatorii pot completa opțional categoria, publicul vizat, informațiile de
+înscriere (doar pe un site extern), un link oficial și un contact public.
+Administratorul poate marca un eveniment ca anulat sau reprogramat, cu o
+explicație; un eveniment anulat rămâne public. Site-ul nu primește înscrieri și
+nu colectează date personale ale elevilor pentru evenimente.
 
 Formularele de feedback acceptă cel mult cinci trimiteri valide per adresă IP
 în 15 minute; la depășire blochează trimiterea timp de 15 minute și răspund cu

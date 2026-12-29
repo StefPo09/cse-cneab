@@ -3,7 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 
+import { EventBadges } from "@/components/event-badges";
 import { EventsCalendar } from "@/components/events-calendar";
+import {
+  CATEGORY_LABELS,
+  eventHasEnded,
+  eventState,
+  type EventCategory,
+  type EventState,
+} from "@/lib/events";
 import { getPublishedEvents, type Event } from "@/lib/api";
 import { formatDate, wallTime } from "@/lib/dates";
 import { useResource } from "@/lib/use-resource";
@@ -13,14 +21,24 @@ import { EventCardSkeletons } from "@/components/skeleton";
 type EventFilter = "all" | "upcoming" | "past";
 type EventView = "list" | "calendar";
 
-function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }) {
+const DATE = { day: "numeric", month: "long", year: "numeric" } as const;
+const TIME = { hour: "2-digit", minute: "2-digit" } as const;
+
+function formatWhen(event: Event): string {
+  const start = `${formatDate(event.starts_at, DATE)}, ${formatDate(event.starts_at, TIME)}`;
+  if (!event.ends_at) return start;
+  return event.ends_at.slice(0, 10) === event.starts_at.slice(0, 10)
+    ? `${start}–${formatDate(event.ends_at, TIME)}`
+    : `${formatDate(event.starts_at, DATE)} – ${formatDate(event.ends_at, DATE)}`;
+}
+
+function EventCard({ event, state }: { event: Event; state: EventState }) {
   const startsAt = wallTime(event.starts_at);
-  const endsAt = event.ends_at ? wallTime(event.ends_at) : null;
 
   return (
     <article
       className={`brand-card grid gap-5 bg-bg-surface p-5 sm:grid-cols-[88px_1fr] sm:items-start ${
-        isPast ? "opacity-85" : ""
+        state === "completed" ? "opacity-85" : ""
       }`}
     >
       <time
@@ -37,28 +55,24 @@ function EventCard({ event, isPast = false }: { event: Event; isPast?: boolean }
       </time>
 
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-brand-emerald">
-          {event.ends_at && endsAt && endsAt.toISOString().slice(0, 10) !== startsAt.toISOString().slice(0, 10)
-            ? `${formatDate(event.starts_at)} – ${formatDate(event.ends_at)}`
-            : formatDate(event.starts_at)}
+        <EventBadges event={event} state={state} />
+        <p className="mt-3 text-sm font-semibold text-brand-emerald">
+          {formatWhen(event)}
           {event.location ? ` · ${event.location}` : ""}
         </p>
         <h3 className="mt-2 font-serif text-2xl font-semibold leading-snug text-brand-navy">
           <Link
             href={`/evenimente/${event.slug}`}
-            className="transition hover:text-brand-emerald"
+            className={`transition hover:text-brand-emerald ${
+              state === "cancelled" ? "line-through" : ""
+            }`}
           >
             {event.title}
           </Link>
         </h3>
-        <p className="mt-3 whitespace-pre-line text-[15px] leading-7 text-text-secondary">
+        <p className="mt-3 line-clamp-3 whitespace-pre-line text-[15px] leading-7 text-text-secondary">
           {event.description}
         </p>
-        {isPast && (
-          <span className="mt-4 inline-block border border-border-subtle px-2.5 py-1 text-xs font-medium text-text-secondary">
-            Eveniment încheiat
-          </span>
-        )}
         <Link
           href={`/evenimente/${event.slug}`}
           className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-emerald hover:text-brand-navy"
@@ -83,6 +97,7 @@ export function EventsList({
 }) {
   const { data, status, refresh } = useResource(loadEvents, undefined, initialData);
   const [filter, setFilter] = useState<EventFilter>("all");
+  const [category, setCategory] = useState<EventCategory | "">("");
   const [view, setView] = useState<EventView>("list");
   const [chosenMonth, setCalendarMonth] = useState<Date | null>(null);
 
@@ -101,17 +116,20 @@ export function EventsList({
   const calendarMonth =
     chosenMonth ?? new Date(today.getUTCFullYear(), today.getUTCMonth(), 1);
 
-  const startTime = (event: Event) => wallTime(event.starts_at).getTime();
-  const isOver = (event: Event) =>
-    wallTime(event.ends_at ?? event.starts_at).getTime() < today.getTime();
-  const upcoming = data.events
-    .filter((event) => !isOver(event))
-    .sort((first, second) => startTime(first) - startTime(second));
-  const past = data.events
-    .filter(isOver)
-    .sort((first, second) => startTime(second) - startTime(first));
+  const inCategory = data.events.filter(
+    (event) => !category || event.category === category,
+  );
+  const upcoming = inCategory
+    .filter((event) => !eventHasEnded(event, data.now))
+    .sort((first, second) => first.starts_at.localeCompare(second.starts_at));
+  const past = inCategory
+    .filter((event) => eventHasEnded(event, data.now))
+    .sort((first, second) => second.starts_at.localeCompare(first.starts_at));
+  const usedCategories = Object.entries(CATEGORY_LABELS).filter(([value]) =>
+    data.events.some((event) => event.category === value),
+  );
 
-  if (upcoming.length === 0 && past.length === 0) {
+  if (data.events.length === 0) {
     return (
       <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-8 text-center text-text-secondary">
         Momentan nu există evenimente publicate. Revino în curând!
@@ -124,7 +142,7 @@ export function EventsList({
       ? upcoming
       : filter === "past"
         ? past
-        : data.events;
+        : inCategory;
 
   const renderSection = (
     title: string,
@@ -154,7 +172,11 @@ export function EventsList({
       ) : (
         <div className="grid gap-5">
           {events.map((event) => (
-            <EventCard key={event.id} event={event} isPast={isPast} />
+            <EventCard
+              key={event.id}
+              event={event}
+              state={eventState(event, data.now)}
+            />
           ))}
         </div>
       )}
@@ -191,6 +213,25 @@ export function EventsList({
             </button>
           ))}
         </div>
+        {usedCategories.length > 0 && (
+          <label className="flex items-center gap-2 text-sm font-semibold text-brand-navy">
+            Categorie
+            <select
+              value={category}
+              onChange={(event) =>
+                setCategory(event.target.value as EventCategory | "")
+              }
+              className="border border-border-subtle bg-bg-surface px-3 py-2 text-sm font-medium"
+            >
+              <option value="">Toate categoriile</option>
+              {usedCategories.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div
           role="group"
           aria-label="Afișare evenimente"
