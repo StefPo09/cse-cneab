@@ -7,6 +7,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.exc import OperationalError
 
 from app.api.v1.router import api_router
 from app.core.cache_policy import apply_cache_policy
@@ -25,6 +27,7 @@ from app.core.media import MAX_BYTES
 from app.core.media_files import MEDIA_URL_PREFIX
 from app.core.feedback_retention import run_retention_worker
 from app.models.login_attempt import LoginAttempt
+from app.models.two_factor import TwoFactorSettings
 
 logger = logging.getLogger("app.requests")
 
@@ -46,8 +49,22 @@ class _HideSearchQueries(logging.Filter):
 logging.getLogger("uvicorn.access").addFilter(_HideSearchQueries())
 
 
+async def _warn_if_two_factor_key_is_missing() -> None:
+    """Accounts that use two-factor sign-in cannot sign in without the key."""
+    if settings.two_factor_encryption_key:
+        return
+    async with SessionLocal() as db:
+        try:
+            enrolled = await db.scalar(select(TwoFactorSettings.user_id).limit(1))
+        except OperationalError:  # the tables are not migrated yet
+            return
+    if enrolled is not None:
+        logger.error("TWO_FACTOR_ENCRYPTION_KEY is missing, but accounts use two-factor sign-in.")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    await _warn_if_two_factor_key_is_missing()
     # Sends queued e-mails in the background, so requests never wait for SMTP,
     # and deletes ideas and complaints past their retention period.
     workers = [

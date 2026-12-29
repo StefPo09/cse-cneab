@@ -20,6 +20,7 @@ from app.core.auth import (
     validate_request_origin,
     _decode_session_token,
 )
+from app.core import two_factor
 from app.core.config import settings
 from app.core.email import configuration_problem
 from app.core.password_reset import create_reset_links, send_reset_emails, token_hash
@@ -32,11 +33,12 @@ from app.core.login_delay import (
     reserve_attempt,
 )
 from app.core.passwords import hash_password, needs_rehash, verify_password
-from app.core.security import check_current_password, describe_browser, record_event
+from app.core.security import check_current_password, describe_browser, notify_owner, record_event, utc
 from app.core.sessions import start_session
 from app.models.auth_session import AuthSession
 from app.models.password_reset_token import PasswordResetToken
 from app.models.login_attempt import LoginAttempt
+from app.models.two_factor import TwoFactorChallenge
 from app.models.team_member import TeamMember
 from app.models.user import User
 from app.schemas.auth import (
@@ -45,12 +47,19 @@ from app.schemas.auth import (
     PasswordForgotRequest,
     PasswordForgotResponse,
     PasswordResetRequest,
+    TwoFactorRequired,
+    TwoFactorVerifyRequest,
     UserResponse,
 )
 
 router = APIRouter()
 LOGIN_FAILURE_WINDOW = timedelta(minutes=15)
 LOGIN_ATTEMPT_RETENTION = timedelta(days=1)
+CHALLENGE_COOKIE = "cse_2fa_challenge"
+CHALLENGE_COOKIE_PATH = "/api/v1/auth"
+CHALLENGE_EXPIRED = "Verificarea a expirat. Autentifică-te din nou."
+WRONG_CODE = "Codul este incorect sau a expirat."
+LAST_ATTEMPT = " ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca acest browser să fie blocat permanent."
 BANNED_DETAIL = "Acest browser a fost blocat permanent după cinci încercări nereușite. Contactează administratorul."
 
 
@@ -158,6 +167,45 @@ async def _record_ban(
     await db.commit()
 
 
+def _challenge_expired() -> HTTPException:
+    return HTTPException(status_code=401, detail=CHALLENGE_EXPIRED)
+
+
+async def _reject(
+    db: AsyncSession,
+    request: Request,
+    browser_hash: str,
+    now: datetime,
+    user_id: int | None,
+    detail: str,
+) -> None:
+    """Count a wrong password or code against this browser and raise."""
+    attempts = await _record_failed_attempt(db, browser_hash, now)
+    if attempts >= MAX_LOGIN_FAILURES:
+        await _record_ban(
+            db,
+            browser_hash,
+            now,
+            user_agent=request.headers.get("user-agent", ""),
+            attempted_user_id=user_id,
+        )
+        raise HTTPException(status_code=403, detail=BANNED_DETAIL)
+    if attempts == MAX_LOGIN_FAILURES - 1:
+        raise HTTPException(
+            status_code=401,
+            detail=detail.split(".")[0] + "." + LAST_ATTEMPT,
+            headers={"X-Login-Warning": "one-attempt-remaining"},
+        )
+    raise HTTPException(status_code=401, detail=detail)
+
+
+async def _check_member(db: AsyncSession, user: User) -> bool:
+    if user.member_id is None:
+        return True
+    member = await db.get(TeamMember, user.member_id)
+    return member is not None and member.is_active
+
+
 def to_response(user: CurrentUser | User) -> UserResponse:
     return UserResponse(
         username=user.username,
@@ -168,13 +216,13 @@ def to_response(user: CurrentUser | User) -> UserResponse:
     )
 
 
-@router.post("/login", response_model=UserResponse)
+@router.post("/login", response_model=UserResponse | TwoFactorRequired)
 async def login(
     payload: LoginRequest,
     request: Request,
     response: Response,
     db: AsyncSession = Depends(get_db),
-) -> UserResponse:
+) -> UserResponse | TwoFactorRequired:
     validate_request_origin(request)
     browser_hash = _login_client_hash(request)
     ip_key = client_ip_key(request)
@@ -194,44 +242,137 @@ async def login(
         await db.commit()
 
     if not await verify_password(password_hash, payload.password):
-        attempts = await _record_failed_attempt(db, browser_hash, now)
         if user_id is not None:
             await record_event(db, user_id, "login", request=request, method="password", success=False)
             await db.commit()
-        if attempts >= MAX_LOGIN_FAILURES:
-            await _record_ban(
-                db,
-                browser_hash,
-                now,
-                user_agent=request.headers.get("user-agent", ""),
-                attempted_user_id=user_id,
-            )
-            raise HTTPException(status_code=403, detail=BANNED_DETAIL)
-        if attempts == MAX_LOGIN_FAILURES - 1:
-            raise HTTPException(
-                status_code=401,
-                detail="Date incorecte. ATENȚIE: aceasta a fost a patra încercare nereușită în 15 minute. Mai ai o singură încercare înainte ca acest browser să fie blocat permanent.",
-                headers={"X-Login-Warning": "one-attempt-remaining"},
-            )
-        raise HTTPException(status_code=401, detail="Numele de utilizator sau parola sunt incorecte.")
+        await _reject(
+            db, request, browser_hash, now, user_id,
+            "Numele de utilizator sau parola sunt incorecte.",
+        )
 
     user = await db.get(User, user_id, populate_existing=True)
-    if user.member_id is not None:
-        member = await db.get(TeamMember, user.member_id)
-        if member is None or not member.is_active:
-            if reserved:
-                await release_attempt(db, ip_key)
-                await db.commit()
-            raise HTTPException(status_code=503, detail="Contul BEx nu este asociat unui membru activ.")
+    if not await _check_member(db, user):
+        if reserved:
+            await release_attempt(db, ip_key)
+            await db.commit()
+        raise HTTPException(status_code=503, detail="Contul BEx nu este asociat unui membru activ.")
     if needs_rehash(user.password_hash):
         user.password_hash = await hash_password(payload.password)
-
     if reserved:
         await release_attempt(db, ip_key)
+
+    if await two_factor.is_enabled(db, user.id):
+        # No session and no reset of the failure counter until the second step.
+        if not two_factor.configured():
+            raise HTTPException(status_code=503, detail=two_factor.NOT_CONFIGURED)
+        methods = await two_factor.usable_methods(db, user)
+        token, _ = await two_factor.create_challenge(db, user.id, "login", browser_hash, now)
+        await db.commit()
+        response.set_cookie(
+            key=CHALLENGE_COOKIE,
+            value=token,
+            max_age=int(two_factor.CHALLENGE_LIFETIME.total_seconds()),
+            httponly=True,
+            secure=settings.environment == "production",
+            samesite="strict",
+            path=CHALLENGE_COOKIE_PATH,
+        )
+        return TwoFactorRequired(methods=methods)
+
     await db.execute(delete(LoginAttempt).where(LoginAttempt.browser_id_hash == browser_hash))
     result = to_response(user)
     await start_session(
         db, response, request, user, method="password", browser_hash=browser_hash, now=now
+    )
+    return result
+
+
+async def _login_challenge(
+    db: AsyncSession, request: Request, browser_hash: str, now: datetime
+) -> tuple[TwoFactorChallenge, User]:
+    token = request.cookies.get(CHALLENGE_COOKIE)
+    challenge = (
+        await db.get(TwoFactorChallenge, two_factor.challenge_hash(token)) if token else None
+    )
+    if (
+        challenge is None
+        or challenge.purpose != "login"
+        or challenge.bound_to != browser_hash
+        or utc(challenge.expires_at) <= now
+    ):
+        raise HTTPException(status_code=401, detail=CHALLENGE_EXPIRED)
+    user = await db.get(User, challenge.user_id)
+    if user is None or not user.is_active or not await _check_member(db, user):
+        raise HTTPException(status_code=401, detail=CHALLENGE_EXPIRED)
+    return challenge, user
+
+
+@router.post("/2fa/email", status_code=status.HTTP_202_ACCEPTED)
+async def send_login_code(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    validate_request_origin(request)
+    browser_hash = _login_client_hash(request)
+    now = two_factor.utc_now()
+    challenge, user = await _login_challenge(db, request, browser_hash, now)
+    if "email" not in await two_factor.usable_methods(db, user):
+        raise HTTPException(status_code=409, detail="Codurile pe e-mail nu sunt disponibile pentru acest cont.")
+    address, code = await two_factor.issue_email_code(
+        db, user, challenge, now,
+        browser_hash=browser_hash, ip_hash=client_ip_key(request, b"two-factor-send-ip:"),
+    )
+    await db.commit()
+    background_tasks.add_task(two_factor.send_code_email, address, code)
+
+
+@router.post("/2fa/verify", response_model=UserResponse)
+async def verify_second_factor(
+    payload: TwoFactorVerifyRequest,
+    request: Request,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    validate_request_origin(request)
+    browser_hash = _login_client_hash(request)
+    now = two_factor.utc_now()
+    challenge, user = await _login_challenge(db, request, browser_hash, now)
+    token_hash_, user_id = challenge.token_hash, user.id
+    await two_factor.check_lock(db, user_id, now)
+    ip_key = client_ip_key(request, b"two-factor-ip:")
+    await reserve_attempt(db, ip_key, now, "Prea multe încercări de verificare.")
+    if not await two_factor.spend_attempt(db, token_hash_, now):
+        raise HTTPException(status_code=401, detail=CHALLENGE_EXPIRED)
+    challenge = await db.get(TwoFactorChallenge, token_hash_, populate_existing=True)
+    user = await db.get(User, user_id, populate_existing=True)
+    if not await two_factor.check_code(db, user, payload.method, payload.code, now, challenge):
+        await two_factor.note_failure(db, user_id, now)
+        await record_event(
+            db, user_id, "login", request=request, method=payload.method, success=False
+        )
+        await db.commit()
+        await _reject(db, request, browser_hash, now, user_id, WRONG_CODE)
+    if not await two_factor.consume_challenge(db, token_hash_):
+        await db.rollback()
+        raise HTTPException(status_code=401, detail=CHALLENGE_EXPIRED)
+    await release_attempt(db, ip_key)
+    await two_factor.clear_failures(db, user_id)
+    if payload.method == "recovery":
+        await record_event(db, user_id, "recovery_code_used", request=request)
+        notify_owner(
+            db, user, "Cod de recuperare folosit",
+            "Cineva s-a autentificat în contul tău cu un cod de recuperare.",
+            request=request,
+        )
+    await db.execute(delete(LoginAttempt).where(LoginAttempt.browser_id_hash == browser_hash))
+    result = to_response(user)
+    await start_session(
+        db, response, request, user, method=payload.method, browser_hash=browser_hash, now=now
+    )
+    response.delete_cookie(
+        key=CHALLENGE_COOKIE, httponly=True, samesite="strict",
+        secure=settings.environment == "production", path=CHALLENGE_COOKIE_PATH,
     )
     return result
 

@@ -4,6 +4,7 @@ from typing import Annotated, Any
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.core.passwords import MAX_PASSWORD_LENGTH
+from app.schemas.auth import SecondFactor
 
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=60)]
 CeremonyId = Annotated[str, StringConstraints(min_length=1, max_length=64)]
@@ -29,6 +30,9 @@ class PasskeyRename(BaseModel):
 
 class PasswordConfirmation(BaseModel):
     password: str = Field(min_length=1, max_length=MAX_PASSWORD_LENGTH)
+    # Needed as well when the account uses two-factor sign-in.
+    method: SecondFactor | None = None
+    code: str | None = Field(default=None, max_length=40)
 
 
 class PasskeyResponse(BaseModel):

@@ -23,6 +23,14 @@ from app.models.role import Role
 from app.models.security_event import SecurityEvent
 from app.models.team_member import TeamMember
 from app.models.team_presentation import TeamPresentation
+from app.models.two_factor import (
+    AccountRecoveryRequest,
+    RecoveryCode,
+    TotpCredential,
+    TwoFactorChallenge,
+    TwoFactorEmailSend,
+    TwoFactorSettings,
+)
 from app.models.user import User
 
 __all__ = [
@@ -51,6 +59,12 @@ __all__ = [
     "TeamMember",
     "TeamPresentation",
     "User",
+    "AccountRecoveryRequest",
+    "RecoveryCode",
+    "TotpCredential",
+    "TwoFactorChallenge",
+    "TwoFactorEmailSend",
+    "TwoFactorSettings",
     "WebAuthnChallenge",
     "WebAuthnUserHandle",
 ]
