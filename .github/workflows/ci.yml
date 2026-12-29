@@ -48,6 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: "Fonts: only Montserrat, with Romanian diacritics"
+            group: fonts
           - name: "Light mode: theme cannot be changed"
             group: light-mode
           - name: "Brand palette: approved colors across the app"

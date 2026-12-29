@@ -55,7 +55,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-montserrat);
   --font-serif: var(--font-montserrat);
-  --font-mono: var(--font-geist-mono);
 }
 
 body {

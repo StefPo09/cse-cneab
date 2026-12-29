@@ -53,6 +53,12 @@ BACKEND_GROUPS = {
 
 # Browser tests are selected by title; the last group takes everything else.
 _TITLES = {
+    "fonts": [
+        "pages preload and download only the two Montserrat font files",
+        "Romanian diacritics are drawn in Montserrat in headings, text and controls",
+        "moving between pages downloads no font a second time",
+        "text stays readable while the web font is still loading",
+    ],
     "light-mode": ["app stays in light mode and exposes no theme switcher"],
     "palette": ["approved brand palette stays identical across the whole app"],
     "login-errors": ["admin login reports rejected credentials accessibly"],
