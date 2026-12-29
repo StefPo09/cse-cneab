@@ -156,6 +156,7 @@ test("a cancelled passkey prompt leaves password login usable", async ({ page })
   await page.goto("/admin/login");
 
   const button = page.getByRole("button", { name: "Autentificare cu passkey" });
+  await expect(button).toHaveCSS("cursor", "pointer");
   // Reachable with the keyboard.
   await button.focus();
   await page.keyboard.press("Enter");
