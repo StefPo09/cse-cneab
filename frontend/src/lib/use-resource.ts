@@ -15,6 +15,11 @@ export type Resource<T> = {
 
 const shownData = new WeakSet<object>();
 
+/** For API answers: plain JSON, with the keys always in the same order. */
+function isSame(previous: unknown, next: unknown): boolean {
+  return previous !== null && JSON.stringify(previous) === JSON.stringify(next);
+}
+
 type State<T> = {
   load: () => Promise<T | null>;
   data: T | null;
@@ -74,11 +79,18 @@ export function useResource<T>(
       if (flight.current?.request === request) flight.current = null;
       if (request === latest.current) {
         failures.current = error ? failures.current + 1 : 0;
-        setState((current) => ({
-          load,
-          data: error ? (current.load === load ? current.data : null) : data,
-          error,
-        }));
+        setState((current) => {
+          // The same answer keeps the same object, so a poll that found nothing
+          // new renders nothing.
+          if (!error && !current.error && current.load === load && isSame(current.data, data)) {
+            return current;
+          }
+          return {
+            load,
+            data: error ? (current.load === load ? current.data : null) : data,
+            error,
+          };
+        });
       }
       scheduleNext.current?.();
     })();

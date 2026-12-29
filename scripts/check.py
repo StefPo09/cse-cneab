@@ -84,6 +84,16 @@ _TITLES = {
         "banned IP is also redirected when opening the admin workspace directly",
         "login displays the one-attempt-remaining warning after the fourth failed attempt",
     ],
+    "render-efficiency": [
+        "render efficiency: a poll countdown renders neither its card nor the other polls",
+        "render efficiency: choosing and voting render only that poll",
+        "render efficiency: typing in the news search does not render the cards again",
+        "render efficiency: filtering events keeps the cards already shown",
+        "render efficiency: searching the FAQ keeps open answers without rendering them again",
+        "render efficiency: a document preview renders only its own card",
+        "render efficiency: admin polling renders only what changed and keeps typed text",
+        "render efficiency: a new notification does not render the open section again",
+    ],
     "admin-polling": [
         "polling pauses in a hidden tab and refreshes when it is shown again",
         "polling never overlaps a request that is still on its way",

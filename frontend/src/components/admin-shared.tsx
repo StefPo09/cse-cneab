@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 export type EventInputStatus = "draft" | "published" | "cancelled" | "archived";
 
@@ -64,30 +71,35 @@ export function useAdminAction(reload: () => Promise<unknown>) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  // `run` stays the same function, so memoised parts of a section can take it.
+  const latestReload = useRef(reload);
+  useLayoutEffect(() => {
+    latestReload.current = reload;
+  });
 
-  async function run(
-    action: () => Promise<unknown>,
-    success: string,
-  ): Promise<boolean> {
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      await action();
-      await Promise.all([reload(), onSaved()]);
-      setNotice(success);
-      return true;
-    } catch (actionError) {
-      setError(
-        actionError instanceof Error
-          ? actionError.message
-          : "Operația nu a reușit.",
-      );
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
+  const run = useCallback(
+    async (action: () => Promise<unknown>, success: string): Promise<boolean> => {
+      setBusy(true);
+      setError("");
+      setNotice("");
+      try {
+        await action();
+        await Promise.all([latestReload.current(), onSaved()]);
+        setNotice(success);
+        return true;
+      } catch (actionError) {
+        setError(
+          actionError instanceof Error
+            ? actionError.message
+            : "Operația nu a reușit.",
+        );
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [onSaved],
+  );
 
   return { busy, error, notice, run };
 }
