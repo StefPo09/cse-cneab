@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { memo, useCallback, useState } from "react";
 
 import { EventBadges } from "@/components/event-badges";
 import { EventsCalendar } from "@/components/events-calendar";
@@ -34,7 +34,14 @@ function formatWhen(event: EventSummary): string {
     : `${formatDate(event.starts_at, DATE)} – ${formatDate(event.ends_at, DATE)}`;
 }
 
-function EventCard({ event, state }: { event: EventSummary; state: EventState }) {
+// Memoised: filtering or loading more must not render the cards already shown.
+const EventCard = memo(function EventCard({
+  event,
+  state,
+}: {
+  event: EventSummary;
+  state: EventState;
+}) {
   const startsAt = wallTime(event.starts_at);
 
   return (
@@ -84,7 +91,7 @@ function EventCard({ event, state }: { event: EventSummary; state: EventState })
       </div>
     </article>
   );
-}
+});
 
 /** Every event of a month: the calendar cannot show a part of one. */
 async function loadMonth(month: string, category: string) {

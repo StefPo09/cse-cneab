@@ -68,6 +68,8 @@ jobs:
             group: admin-polling
           - name: "Passkeys: sign-in and security section"
             group: passkey-login
+          - name: "Render efficiency: React renders only what changed"
+            group: render-efficiency
           - name: "JavaScript delivery: no staff code on public pages"
             group: javascript-delivery
           - name: "Monitoring: Web Vitals, admin report and bundle budgets"

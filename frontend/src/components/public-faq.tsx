@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 import { LoadError } from "@/components/load-error";
 import { FaqSkeletons } from "@/components/skeleton";
@@ -129,7 +129,8 @@ export function PublicFaq({ initialFaqs = null }: { initialFaqs?: Faq[] | null }
   );
 }
 
-function FaqEntry({ faq }: { faq: Faq }) {
+// Memoised: each keystroke in the search would render every answer again.
+const FaqEntry = memo(function FaqEntry({ faq }: { faq: Faq }) {
   const [open, setOpen] = useState(false);
   const panel = `faq-answer-${faq.id}`;
   const button = useRef<HTMLButtonElement>(null);
@@ -176,4 +177,4 @@ function FaqEntry({ faq }: { faq: Faq }) {
       </div>
     </div>
   );
-}
+});
