@@ -1,6 +1,6 @@
 "use client";
 
-import { getTeamPresentation, type TeamPresentation } from "@/lib/api";
+import { getPublicTeamPresentation, type TeamPresentation } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
 const defaultPresentation = {
@@ -37,7 +37,7 @@ export function TeamPresentationCopy({
 }: {
   initialPresentation: TeamPresentation | null;
 }) {
-  const { data, status } = useResource(getTeamPresentation, undefined, initialPresentation);
+  const { data, status } = useResource(getPublicTeamPresentation, undefined, initialPresentation);
 
   return (
     <PresentationText
