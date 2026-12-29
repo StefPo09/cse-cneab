@@ -8,6 +8,7 @@ import {
   localImagePatterns,
   remoteImagePatterns,
 } from "../src/lib/image-sources";
+import { feedPage } from "./feed";
 
 const UPLOADS = "https://cneab.ro/wp/wp-content/uploads";
 const approved = `${UPLOADS}/2026/coperta.jpg`;
@@ -19,7 +20,7 @@ const post = (id: number, cover: string) => ({
   id,
   slug: `articol-${id}`,
   title: `Articol ${id}`,
-  excerpt: "Rezumat de test.",
+  summary: "Rezumat de test.",
   content: "Conținut de test.",
   cover_image_url: cover,
   post_type: "news",
@@ -141,7 +142,7 @@ test("images: the optimizer rejects anything outside the allowlist", async ({ re
 });
 
 test("images: only approved covers go through the optimizer", async ({ page }) => {
-  await stub(page, { posts: [post(1, approved), post(2, elsewhere)] });
+  await stub(page, { "posts/feed": feedPage([post(1, approved), post(2, elsewhere)]) });
   await page.goto("/noutati");
 
   const first = page.getByRole("img", { name: "Imagine pentru articolul Articol 1" });
@@ -158,8 +159,8 @@ test("images: only approved covers go through the optimizer", async ({ page }) =
 test("images: a document preview from another host loads directly", async ({ page }) => {
   const file = "https://example.com/afis.png";
   await stub(page, {
-    documents: [
-      {
+    "documents/feed": {
+      ...feedPage([{
         id: 1,
         title: "Afiș",
         description: null,
@@ -168,8 +169,9 @@ test("images: a document preview from another host loads directly", async ({ pag
         file_name: "afis.png",
         is_public: true,
         published_at: "2026-01-01T00:00:00Z",
-      },
-    ],
+      }]),
+      categories: ["Afișe"],
+    },
   });
   await page.goto("/documente");
   await page.getByRole("button", { name: "Previzualizează" }).click();
@@ -179,7 +181,10 @@ test("images: a document preview from another host loads directly", async ({ pag
 
 test("images: portraits and covers request the size they are shown at", async ({ page }) => {
   const members = [1, 2, 3, 4, 5].map((id) => member(id, `${UPLOADS}/m${id}.jpg`));
-  await stub(page, { "team-members": members, posts: [1, 2, 3].map((id) => post(id, approved)) });
+  await stub(page, {
+    "team-members": members,
+    "posts/feed": feedPage([1, 2, 3].map((id) => post(id, approved))),
+  });
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.goto("/echipa");
@@ -197,7 +202,7 @@ test("images: portraits and covers request the size they are shown at", async ({
 });
 
 test("images: loading moves nothing and fits a phone screen", async ({ page }) => {
-  await stub(page, { posts: [post(1, approved), post(2, elsewhere)] });
+  await stub(page, { "posts/feed": feedPage([post(1, approved), post(2, elsewhere)]) });
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   for (const pattern of ["**/_next/image**", "https://example.com/**"]) {

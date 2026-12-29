@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 
+import { feedPage } from "./feed";
 import { CACHE_STUB_URL, CACHE_URL } from "./support/servers";
 
 const STUB = `${CACHE_STUB_URL}/__stub`;
@@ -100,13 +101,13 @@ test.describe("caching: server pages", () => {
     expect(await (await request.get(`${CACHE_URL}/sitemap.xml`)).text()).not.toContain(slug);
 
     await stub(request, `/events/by-slug/${slug}`, event(slug, "Eveniment de cache"));
-    await stub(request, "/events", [event(slug, "Eveniment de cache")]);
+    await stub(request, "/events/feed", feedPage([event(slug, "Eveniment de cache")]));
     expect((await revalidate(request, "events", "admin")).status()).toBe(204);
     await expectHeading(page, path, "Eveniment de cache");
     expect(await (await request.get(`${CACHE_URL}/sitemap.xml`)).text()).toContain(slug);
 
     await stub(request, `/events/by-slug/${slug}`, {}, 404);
-    await stub(request, "/events", []);
+    await stub(request, "/events/feed", feedPage());
     expect((await revalidate(request, "events", "admin")).status()).toBe(204);
     await page.goto(`${CACHE_URL}${path}`);
     await expect(page.getByRole("heading", { name: "Eveniment de cache" })).toHaveCount(0);
@@ -117,8 +118,8 @@ test.describe("caching: server pages", () => {
     request,
   }) => {
     const html = async (path: string) => (await request.get(`${CACHE_URL}${path}`)).text();
-    const shared = (title: string) => [
-      {
+    const shared = (title: string) => ({
+      ...feedPage([{
         id: 1,
         title,
         description: null,
@@ -127,8 +128,9 @@ test.describe("caching: server pages", () => {
         file_name: null,
         is_public: true,
         published_at: "2026-01-01T00:00:00Z",
-      },
-    ];
+      }]),
+      categories: ["Regulamente"],
+    });
     const presentation = (title: string) => ({
       title,
       description: "Descriere de test.",
@@ -150,7 +152,7 @@ test.describe("caching: server pages", () => {
 
     for (const [tag, path, api, body] of [
       ["faq", "/intrebari-frecvente", "/faq", questions],
-      ["documents", "/documente", "/documents", shared],
+      ["documents", "/documente", "/documents/feed", shared],
       ["team-presentation", "/echipa", "/team-presentation", presentation],
     ] as const) {
       const first = unique(`vechi-${tag}`);
@@ -225,9 +227,9 @@ test("caching: public lists may use the browser cache, votes and the panel may n
     return read();
   };
 
-  expect(await modeOf("/noutati", "/api/v1/posts")).toBe("default");
-  expect(await modeOf("/evenimente", "/api/v1/events")).toBe("default");
-  expect(await modeOf("/documente", "/api/v1/documents")).toBe("default");
+  expect(await modeOf("/noutati", "/api/v1/posts/feed")).toBe("default");
+  expect(await modeOf("/evenimente", "/api/v1/events/feed")).toBe("default");
+  expect(await modeOf("/documente", "/api/v1/documents/feed")).toBe("default");
   expect(await modeOf("/intrebari-frecvente", "/api/v1/faq")).toBe("default");
   expect(await modeOf("/echipa", "/api/v1/team-members")).toBe("default");
   expect(await modeOf("/echipa", "/api/v1/team-presentation")).toBe("default");

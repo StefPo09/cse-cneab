@@ -22,12 +22,14 @@ export const TAG_LABELS: Record<Post["tags"][number], string> = {
 
 export const MAX_TAGS = 3;
 
-export function isPinned(post: Post): boolean {
+export function isPinned(post: Pick<Post, "is_pinned" | "is_expired">): boolean {
   return Boolean(post.is_pinned) && !post.is_expired;
 }
 
 /** The day of the last text change, if it is later than the publication day. */
-export function updatedDate(post: Post): string | null {
+export function updatedDate(
+  post: Pick<Post, "published_at" | "created_at" | "content_updated_at">,
+): string | null {
   const published = post.published_at ?? post.created_at;
   const updated = post.content_updated_at;
   if (!updated || wallTime(updated) <= wallTime(published)) return null;

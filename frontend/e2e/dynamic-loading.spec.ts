@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { feedPage } from "./feed";
+
 const post = {
   id: 1,
   slug: "articol-de-test",
   title: "Articol de test",
-  excerpt: "Rezumat de test.",
-  content: "Conținut de test.",
+  summary: "Rezumat de test.",
   cover_image_url: "https://cneab.ro/wp/wp-content/uploads/test.jpg",
   post_type: "news",
   published_at: "2026-01-01T00:00:00Z",
@@ -17,6 +18,7 @@ const event = {
   id: 1,
   slug: "eveniment-de-test",
   title: "Eveniment de test",
+  summary: "Descriere de test.",
   description: "Descriere de test.",
   location: null,
   starts_at: "2099-01-01T10:00:00Z",
@@ -104,12 +106,16 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/_next/image**", (route) => route.abort());
 });
 
+/** News, events and documents are read page by page; the rest are plain lists. */
+const answerFor = (api: string, items: unknown[]) =>
+  api.endsWith("/feed") ? feedPage(items) : items;
+
 const publicLists = [
-  { path: "/noutati", api: "posts", label: "Se încarcă noutățile...", items: [post], shown: "Articol de test", empty: "Momentan nu sunt noutăți publicate", failed: "Noutățile nu sunt disponibile" },
-  { path: "/rezultate", api: "posts", label: "Se încarcă rezultatele...", items: [{ ...post, post_type: "impact" }], shown: "Articol de test", empty: "Rezultatele proiectelor vor apărea", failed: "Rezultatele nu sunt disponibile" },
-  { path: "/evenimente", api: "events", label: "Se încarcă evenimentele...", items: [event], shown: "Eveniment de test", empty: "Momentan nu există evenimente publicate", failed: "Nu am putut încărca evenimentele" },
+  { path: "/noutati", api: "posts/feed", label: "Se încarcă noutățile...", items: [post], shown: "Articol de test", empty: "Momentan nu sunt noutăți publicate", failed: "Noutățile nu sunt disponibile" },
+  { path: "/rezultate", api: "posts/feed", label: "Se încarcă rezultatele...", items: [{ ...post, post_type: "impact" }], shown: "Articol de test", empty: "Rezultatele proiectelor vor apărea", failed: "Rezultatele nu sunt disponibile" },
+  { path: "/evenimente", api: "events/feed", label: "Se încarcă evenimentele...", items: [event], shown: "Eveniment de test", empty: "Momentan nu există evenimente publicate", failed: "Nu am putut încărca evenimentele" },
   { path: "/echipa", api: "team-members", label: "Se încarcă echipa...", items: [member], shown: "Membru de test", empty: "vor fi prezentați aici în curând", failed: "Echipa nu este disponibilă" },
-  { path: "/documente", api: "documents", label: "Se încarcă documentele...", items: [sharedDocument], shown: "Document de test", empty: "Momentan nu sunt documente publicate", failed: "Documentele nu au putut fi încărcate" },
+  { path: "/documente", api: "documents/feed", label: "Se încarcă documentele...", items: [sharedDocument], shown: "Document de test", empty: "Momentan nu sunt documente publicate", failed: "Documentele nu au putut fi încărcate" },
   { path: "/sondaje", api: "polls", label: "Se încarcă sondajele...", items: [poll], shown: "Întrebare de test?", empty: "Momentan nu există sondaje deschise", failed: "Sondajele nu au putut fi încărcate" },
   { path: "/intrebari-frecvente", api: "faq", label: "Se încarcă întrebările...", items: [faq], shown: "Întrebare frecventă de test?", empty: "Momentan nu sunt întrebări publicate", failed: "Întrebările nu au putut fi încărcate" },
 ];
@@ -118,11 +124,14 @@ for (const list of publicLists) {
   test(`loading: ${list.path} shows a skeleton, then its content`, async ({ page }) => {
     const answer = gate();
     await page.route("**/api/v1/**", async (route) => {
-      if (!new URL(route.request().url()).pathname.endsWith(`/${list.api}`)) {
+      const url = new URL(route.request().url());
+      if (!url.pathname.endsWith(`/${list.api}`)) {
         return route.fulfill(json({}, 404));
       }
       await answer.opened;
-      return route.fulfill(json(list.items));
+      // The events page asks for past events separately; there are none here.
+      const items = url.searchParams.get("when") === "past" ? [] : list.items;
+      return route.fulfill(json(answerFor(list.api, items)));
     });
     await page.goto(list.path);
 
@@ -138,7 +147,9 @@ for (const list of publicLists) {
   test(`loading: ${list.path} tells an empty list from a failure and retries`, async ({ page }) => {
     let fail = true;
     await page.route("**/api/v1/**", (route) =>
-      route.fulfill(fail ? json({ detail: "Eroare de test." }, 500) : json([])),
+      route.fulfill(
+        fail ? json({ detail: "Eroare de test." }, 500) : json(answerFor(list.api, [])),
+      ),
     );
     await page.goto(list.path);
 
@@ -156,10 +167,10 @@ test("loading: homepage news do not wait for events", async ({ page }) => {
   const events = gate();
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path.endsWith("/posts")) return route.fulfill(json([post]));
-    if (path.endsWith("/events")) {
+    if (path.endsWith("/posts/feed")) return route.fulfill(json(feedPage([post])));
+    if (path.endsWith("/events/feed")) {
       await events.opened;
-      return route.fulfill(json([event]));
+      return route.fulfill(json(feedPage([event])));
     }
     return route.fulfill(json([]));
   });
@@ -198,7 +209,7 @@ for (const motion of ["no-preference", "reduce"] as const) {
     const answer = gate();
     await page.route("**/api/v1/**", async (route) => {
       await answer.opened;
-      return route.fulfill(json([]));
+      return route.fulfill(json(feedPage()));
     });
     await page.goto("/noutati");
     await streamed(page);
@@ -217,7 +228,9 @@ test("loading: the news skeleton has the shape of the loaded cards", async ({ pa
   const answer = gate();
   await page.route("**/api/v1/**", async (route) => {
     await answer.opened;
-    return route.fulfill(json([post, { ...post, id: 2, slug: "al-doilea" }, { ...post, id: 3, slug: "al-treilea" }]));
+    return route.fulfill(
+      json(feedPage([post, { ...post, id: 2, slug: "al-doilea" }, { ...post, id: 3, slug: "al-treilea" }])),
+    );
   });
   await page.goto("/noutati");
   await streamed(page);

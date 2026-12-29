@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ContentImage } from "@/components/content-image";
-import { getPublicDocuments, type AdminDocument } from "@/lib/api";
+import { getDocumentsPage, type AdminDocument, type DocumentPage } from "@/lib/api";
 import { isMediaUrl } from "@/lib/media";
 import { formatDate } from "@/lib/dates";
-import { normalizeSearchText } from "@/lib/search";
-import { useResource } from "@/lib/use-resource";
+import { useDebounced } from "@/lib/use-debounced";
+import { useFeed } from "@/lib/use-feed";
 import { LoadError } from "@/components/load-error";
+import { LoadMore } from "@/components/load-more";
 import { DocumentCardSkeletons } from "@/components/skeleton";
 
 function safeFileUrl(value: string) {
@@ -34,61 +35,39 @@ function previewType(document: AdminDocument): "image" | "pdf" | null {
   return /\.pdf(?:$|[?#])/.test(path) ? "pdf" : null;
 }
 
-export function PublicDocuments({
-  initialDocuments,
-}: {
-  initialDocuments: AdminDocument[] | null;
-}) {
-  const { data: documents, status, refresh } = useResource(
-    getPublicDocuments,
-    undefined,
-    initialDocuments,
-  );
-  const [category, setCategory] = useState("Toate");
+export function PublicDocuments({ initialPage }: { initialPage: DocumentPage | null }) {
+  const [category, setCategory] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [previewId, setPreviewId] = useState<number | null>(null);
-
-  const loaded = documents !== null;
-
-  // Search results link to one card, which only exists once the list arrived.
-  useEffect(() => {
-    if (!loaded || !window.location.hash.startsWith("#document-")) return;
-    const card = document.getElementById(window.location.hash.slice(1));
-    card?.scrollIntoView({ block: "center" });
-    card?.focus({ preventScroll: true });
-  }, [loaded]);
-
-  const categories = useMemo(
-    () =>
-      documents
-        ? ["Toate", ...new Set(documents.map((document) => document.category))]
-        : ["Toate"],
-    [documents],
+  const query = useDebounced(search.trim());
+  const load = useCallback(
+    (cursor: string | null) => getDocumentsPage(query, category, cursor),
+    [query, category],
   );
-  const normalizedSearch = normalizeSearchText(search.trim());
-  const visibleDocuments =
-    documents?.filter(
-      (document) => {
-        const matchesCategory =
-          category === "Toate" || document.category === category;
-        const searchText = [
-          document.title,
-          document.description,
-          document.file_name,
-          document.category,
-        ]
-          .filter(Boolean)
-          .join(" ");
-        return (
-          matchesCategory &&
-          normalizeSearchText(searchText).includes(normalizedSearch)
-        );
-      },
-    ) ?? [];
+  const feed = useFeed(load, initialPage);
+  const { items: documents, status, refresh } = feed;
+  const categories = [null, ...(feed.first?.categories ?? [])];
+  const filtered = Boolean(query || search || category);
+  const { hasMore, loadingMore, moreFailed, loadMore } = feed;
+  const linkedCardShown = useRef(false);
+
+  // Search results link to one card, which may be on a later page.
+  useEffect(() => {
+    if (linkedCardShown.current || !documents || filtered) return;
+    if (!window.location.hash.startsWith("#document-")) return;
+    const card = document.getElementById(window.location.hash.slice(1));
+    if (card) {
+      linkedCardShown.current = true;
+      card.scrollIntoView({ block: "center" });
+      card.focus({ preventScroll: true });
+    } else if (hasMore && !loadingMore && !moreFailed) {
+      void loadMore();
+    }
+  }, [documents, filtered, hasMore, loadingMore, moreFailed, loadMore]);
 
   return (
     <div>
-      {!documents ? (
+      {!documents && !filtered ? (
         status === "error" ? (
           <LoadError
             message="Documentele nu au putut fi încărcate. Încearcă din nou puțin mai târziu."
@@ -97,7 +76,7 @@ export function PublicDocuments({
         ) : (
           <DocumentCardSkeletons label="Se încarcă documentele..." />
         )
-      ) : documents.length === 0 ? (
+      ) : documents?.length === 0 && !filtered && !feed.stale ? (
         <p className="border border-dashed border-border-subtle bg-bg-surface px-5 py-6 text-sm text-text-secondary">
           Momentan nu sunt documente publicate.
         </p>
@@ -108,6 +87,7 @@ export function PublicDocuments({
             <input
               type="search"
               value={search}
+              maxLength={100}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Titlu, categorie sau nume de fișier"
               className="w-full border border-border-subtle bg-bg-surface px-4 py-3 font-normal outline-none transition placeholder:text-text-secondary focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15 sm:max-w-xl"
@@ -120,7 +100,7 @@ export function PublicDocuments({
           >
             {categories.map((item) => (
               <button
-                key={item}
+                key={item ?? ""}
                 type="button"
                 aria-pressed={category === item}
                 onClick={() => setCategory(item)}
@@ -130,17 +110,26 @@ export function PublicDocuments({
                     : "border-border-subtle bg-bg-surface text-brand-navy hover:border-brand-emerald"
                 }`}
               >
-                {item}
+                {item ?? "Toate"}
               </button>
             ))}
           </div>
-          {visibleDocuments.length === 0 ? (
-            <p className="text-sm text-text-secondary">
-              Nu am găsit documente care să corespundă căutării și categoriei.
+          {status === "error" ? (
+            <LoadError
+              message="Documentele nu au putut fi încărcate. Încearcă din nou puțin mai târziu."
+              onRetry={refresh}
+            />
+          ) : !documents ? (
+            <DocumentCardSkeletons label="Se încarcă documentele..." />
+          ) : documents.length === 0 ? (
+            <p role="status" className="text-sm text-text-secondary">
+              {feed.stale
+                ? "Se caută..."
+                : "Nu am găsit documente care să corespundă căutării și categoriei."}
             </p>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {visibleDocuments.map((document) => (
+            <div aria-busy={feed.stale} className="grid gap-4 md:grid-cols-2">
+              {documents.map((document) => (
                 <article
                   key={document.id}
                   id={`document-${document.id}`}
@@ -228,6 +217,9 @@ export function PublicDocuments({
                 </article>
               ))}
             </div>
+          )}
+          {status !== "error" && (
+            <LoadMore feed={feed} label="Încarcă mai multe documente" />
           )}
         </div>
       )}

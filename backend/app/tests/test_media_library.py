@@ -281,6 +281,21 @@ def test_an_upload_is_public_only_while_published_content_uses_it() -> None:
         assert anonymous.get(MEDIA_URL_PREFIX + wrong).status_code == 404
 
 
+def test_the_news_feed_carries_the_upload_details() -> None:
+    admin = login()
+    asset = upload(admin).json()
+    created = admin.post(
+        "/api/v1/posts",
+        json={"title": "Media", "slug": "media-feed", "content": "x", "cover_image_url": asset["url"]},
+    )
+    assert created.status_code == 201
+
+    items = TestClient(app).get("/api/v1/posts/feed?type=news&q=Media").json()["items"]
+    card = next(item for item in items if item["slug"] == "media-feed")
+    assert card["cover_image_media"] == created.json()["cover_image_media"]
+    assert card["cover_image_media"]["widths"]
+
+
 def test_content_can_only_point_at_existing_uploads_of_the_right_kind() -> None:
     admin = login()
     document = upload(admin, PDF, kind="document", name="a.pdf").json()

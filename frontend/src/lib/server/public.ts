@@ -4,7 +4,14 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { cache } from "react";
 
-import type { AdminDocument, Event, Faq, Post, TeamMember, TeamPresentation } from "@/lib/api";
+import type {
+  DocumentPage,
+  EventPage,
+  Faq,
+  PostPage,
+  TeamMember,
+  TeamPresentation,
+} from "@/lib/api";
 import type { CacheTag } from "@/lib/cache-tags";
 import { PUBLIC_PATHS } from "@/lib/public-paths";
 import { backendUrl } from "@/lib/server/backend";
@@ -40,14 +47,20 @@ async function read<T>(path: string, tag: CacheTag): Promise<T | null> {
   }
 }
 
-export const readLatestNews = cache(() => read<Post[]>(PUBLIC_PATHS.latestNews, "posts"));
-export const readNews = cache(() => read<Post[]>(PUBLIC_PATHS.news, "posts"));
-export const readResults = cache(() => read<Post[]>(PUBLIC_PATHS.results, "posts"));
-export const readEvents = cache(async () => {
-  const events = await read<Event[]>(PUBLIC_PATHS.events, "events");
-  // "Upcoming" is judged from this visit, not from when the copy was made.
-  return events && { events, now: Date.now() };
-});
+type Posts = PostPage;
+
+/** "Upcoming" is judged from this visit, not from when the copy was made. */
+async function readEventPage(path: string) {
+  const page = await read<EventPage>(path, "events");
+  return page && { ...page, now: Date.now() };
+}
+
+export const readLatestNews = cache(() => read<Posts>(PUBLIC_PATHS.latestNews, "posts"));
+export const readLatestEvents = cache(() => readEventPage(PUBLIC_PATHS.latestEvents));
+export const readNews = cache(() => read<Posts>(PUBLIC_PATHS.news, "posts"));
+export const readResults = cache(() => read<Posts>(PUBLIC_PATHS.results, "posts"));
+export const readUpcomingEvents = cache(() => readEventPage(PUBLIC_PATHS.upcomingEvents));
+export const readPastEvents = cache(() => readEventPage(PUBLIC_PATHS.pastEvents));
 export const readTeam = cache(() => read<TeamMember[]>(PUBLIC_PATHS.team, "team-members"));
 export const readTeamMember = cache((id: number) =>
   read<TeamMember>(PUBLIC_PATHS.teamMember(id), "team-members"),
@@ -55,7 +68,5 @@ export const readTeamMember = cache((id: number) =>
 export const readTeamPresentation = cache(() =>
   read<TeamPresentation>(PUBLIC_PATHS.teamPresentation, "team-presentation"),
 );
-export const readDocuments = cache(() =>
-  read<AdminDocument[]>(PUBLIC_PATHS.documents, "documents"),
-);
+export const readDocuments = cache(() => read<DocumentPage>(PUBLIC_PATHS.documents, "documents"));
 export const readFaqs = cache(() => read<Faq[]>(PUBLIC_PATHS.faq, "faq"));

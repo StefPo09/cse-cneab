@@ -4,7 +4,13 @@ import { CATEGORY_LABELS, TAG_LABELS, isPinned } from "@/lib/posts";
 const badge = "inline-flex items-center gap-1 border px-2 py-0.5 text-xs font-semibold";
 
 /** Every state is written out, so none of them depends on colour alone. */
-export function PostLabels({ post, className = "" }: { post: Post; className?: string }) {
+export function PostLabels({
+  post,
+  className = "",
+}: {
+  post: Pick<Post, "category" | "is_pinned" | "is_expired">;
+  className?: string;
+}) {
   const important = post.category === "important";
   const category =
     post.category && post.category !== "general" ? CATEGORY_LABELS[post.category] : null;
@@ -31,7 +37,7 @@ export function PostLabels({ post, className = "" }: { post: Post; className?: s
   );
 }
 
-export function PostTags({ post, className = "" }: { post: Post; className?: string }) {
+export function PostTags({ post, className = "" }: { post: Pick<Post, "tags">; className?: string }) {
   if (!post.tags?.length) return null;
   return (
     <ul aria-label="Etichete" className={`flex flex-wrap gap-2 text-xs text-text-secondary ${className}`}>

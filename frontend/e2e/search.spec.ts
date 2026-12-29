@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { feedPage } from "./feed";
+
 const results = {
   query: "scoala",
   groups: [
@@ -184,11 +186,11 @@ test("search: a document result opens at its card", async ({ page }) => {
     is_public: true,
     published_at: "2026-04-01T10:00:00",
   }));
-  await page.route("**/api/v1/documents?**", (route) =>
+  await page.route("**/api/v1/documents/feed**", (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(documents),
+      body: JSON.stringify(feedPage(documents)),
     }),
   );
   await page.goto("/cautare?q=scoala");

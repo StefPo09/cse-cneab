@@ -18,7 +18,7 @@ export function EventBadges({
   event,
   state,
 }: {
-  event: Event;
+  event: Pick<Event, "category" | "rescheduled">;
   state: EventState;
 }) {
   return (

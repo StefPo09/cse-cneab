@@ -67,7 +67,7 @@ const items = {
 
 createServer((request, response) => {
   const item = items[request.url];
-  const isList = /^\/api\/v1\/(posts|events|team-members)\?/.test(request.url);
+  const isList = /^\/api\/v1\/(posts|events|documents|team-members)(\/feed)?(\?|$)/.test(request.url);
   const found = item || request.url === "/"; // "/" is the readiness check
   // Lists have no data here, so the browser loads them and `page.route` answers.
   response.writeHead(found ? 200 : isList ? 503 : 404, { "Content-Type": "application/json" });

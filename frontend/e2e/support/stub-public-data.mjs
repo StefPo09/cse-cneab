@@ -62,27 +62,47 @@ const document = (id, title, category) => ({
   published_at: "2026-03-05T12:00:00",
 });
 
+/** Cards get a summary in place of the excerpt, body and status. */
+const summarised = (item) => {
+  const card = { ...item, summary: item.excerpt ?? item.description };
+  for (const field of ["excerpt", "content", "description", "status"]) delete card[field];
+  return card;
+};
+
+const feed = (items) => ({ items, next_cursor: null });
+
 function answer(url, signedIn) {
   const type = url.searchParams.get("type");
   switch (url.pathname) {
-    case "/api/v1/posts": {
+    case "/api/v1/posts/feed": {
       const title = type === "impact" ? "Rezultat de pe server" : "Noutate de pe server";
       const posts = [post(1, title, type), post(2, `Alt articol (${type})`, type)];
       if (signedIn) posts.push(post(3, "CIORNĂ SECRETĂ", type, { status: "draft" }));
-      return posts;
+      return feed(posts.map(summarised));
     }
-    case "/api/v1/events":
+    case "/api/v1/events/feed":
       // Naive values, as SQLite returns them.
-      return [
-        event(1, "Eveniment viitor de pe server", "2099-05-01T10:00:00"),
-        event(2, "Eveniment trecut de pe server", "2001-05-01T10:00:00"),
-      ];
+      return feed(
+        [
+          url.searchParams.get("when") === "past"
+            ? event(2, "Eveniment trecut de pe server", "2001-05-01T10:00:00")
+            : event(1, "Eveniment viitor de pe server", "2099-05-01T10:00:00"),
+        ].map(summarised),
+      );
     case "/api/v1/team-members":
       return [member];
     case "/api/v1/team-members/1":
       return member;
     case "/api/v1/team-presentation":
       return { title: "Prezentare de pe server", description: "Text de pe server.", updated_at: "2026-01-01T00:00:00" };
+    case "/api/v1/documents/feed":
+      return {
+        ...feed([
+          document(1, "Regulament de pe server", "Regulamente"),
+          document(2, "Raport de pe server", "Rapoarte"),
+        ]),
+        categories: ["Rapoarte", "Regulamente"],
+      };
     case "/api/v1/faq":
       return [
         {
@@ -96,8 +116,6 @@ function answer(url, signedIn) {
           updated_at: "2026-01-01T23:30:00",
         },
       ];
-    case "/api/v1/documents":
-      return [document(1, "Regulament de pe server", "Regulamente"), document(2, "Raport de pe server", "Rapoarte")];
     default:
       return undefined;
   }

@@ -5,6 +5,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_fiel
 
 from app.schemas.media_library import MediaInfo
 from app.schemas.media import AltText, HttpsUrl
+from app.schemas.page import Page
 
 PostType = Literal["news", "impact"]
 PostCategory = Literal["general", "important", "opportunity", "event_update"]
@@ -76,3 +77,34 @@ class PostResponse(PostFields):
     @property
     def is_expired(self) -> bool:
         return self.expires_at is not None and self.expires_at <= datetime.now(timezone.utc)
+
+
+class PostSummary(BaseModel):
+    """What a card needs; the full article is on its own endpoint."""
+
+    id: int
+    title: str
+    slug: str
+    post_type: PostType
+    summary: str
+    cover_image_url: str | None
+    cover_image_alt: str | None
+    cover_image_media: MediaInfo | None
+    published_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    category: PostCategory
+    tags: list[PostTag]
+    is_pinned: bool
+    expires_at: UtcDatetime | None
+    content_updated_at: UtcDatetime | None
+
+    @computed_field
+    @property
+    def is_expired(self) -> bool:
+        return self.expires_at is not None and self.expires_at <= datetime.now(timezone.utc)
+
+
+class PostPage(Page[PostSummary]):
+    categories: list[PostCategory]
+    tags: list[PostTag]

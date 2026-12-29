@@ -3,6 +3,9 @@
 import re
 import unicodedata
 
+from sqlalchemy import ColumnElement, func, literal
+from sqlalchemy.orm import InstrumentedAttribute
+
 EXCERPT_LENGTH = 180
 # The same range as the frontend removes.
 _DIACRITICS = re.compile(r"[\u0300-\u036f]+")
@@ -68,3 +71,22 @@ def _cut(text: str, position: int) -> str:
     if end < len(text) and " " in piece:
         piece = piece.rsplit(" ", 1)[0]
     return f"{'…' if start > 0 else ''}{piece}{'…' if end < len(text) else ''}"
+
+
+def contains(query: str, text: str) -> bool:
+    """Whether `text` holds the already folded `query`.
+
+    Registered as the SQL function `search_contains`.
+    """
+    return query in fold(text)
+
+
+def contains_text(query: str, *columns: InstrumentedAttribute) -> ColumnElement:
+    """The feeds' filter: the columns, joined by spaces, contain the query.
+
+    Not `LIKE`, so `%` and `_` are ordinary characters.
+    """
+    text = func.coalesce(columns[0], "")
+    for column in columns[1:]:
+        text = text + literal(" ") + func.coalesce(column, "")
+    return func.search_contains(fold(query), text) == 1

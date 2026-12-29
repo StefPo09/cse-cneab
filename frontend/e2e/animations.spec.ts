@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
+import { feedPage } from "./feed";
+
 const post = {
   id: 1,
   slug: "articol-de-test",
   title: "Articol de test",
-  excerpt: "Rezumat de test.",
-  content: "Conținut de test.",
+  summary: "Rezumat de test.",
   cover_image_url: null,
   post_type: "news",
   published_at: "2026-01-01T00:00:00Z",
@@ -22,7 +23,8 @@ const json = (body: unknown, status = 200) => ({
 async function stubPublicRequests(page: Page) {
   await page.route("**/api/v1/**", (route) => {
     const path = new URL(route.request().url()).pathname;
-    return route.fulfill(json(path.includes("/posts") ? [post] : []));
+    if (!path.endsWith("/feed")) return route.fulfill(json([]));
+    return route.fulfill(json(feedPage(path.includes("/posts") ? [post] : [])));
   });
   await page.route("**/_next/image**", (route) => route.abort());
 }
