@@ -77,7 +77,12 @@ export function EventsCalendar({
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div
+        role="region"
+        aria-label="Zilele lunii"
+        tabIndex={0}
+        className="overflow-x-auto"
+      >
         <div className="min-w-[700px]">
           <div className="grid grid-cols-7 border-b border-border-subtle">
             {weekdays.map((weekday) => (
@@ -115,8 +120,13 @@ export function EventsCalendar({
                             <Link
                               href={`/evenimente/${event.slug}`}
                               title={event.title}
-                              className="block truncate border-l-2 border-brand-emerald bg-brand-emerald-soft px-1.5 py-1 text-xs font-medium text-brand-navy hover:underline"
+                              className={`block truncate border-l-2 px-1.5 py-1 text-xs font-medium hover:underline ${
+                                event.status === "cancelled"
+                                  ? "border-alert-red bg-alert-red-bg text-alert-red"
+                                  : "border-brand-emerald bg-brand-emerald-soft text-brand-navy"
+                              }`}
                             >
+                              {event.status === "cancelled" && "Anulat: "}
                               {event.title}
                             </Link>
                           </li>

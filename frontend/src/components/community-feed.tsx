@@ -11,18 +11,15 @@ import {
 } from "@/lib/api";
 import { formatDate, wallTime } from "@/lib/dates";
 import { useResource } from "@/lib/use-resource";
+import { eventHasEnded } from "@/lib/events";
 import { LoadError } from "@/components/load-error";
 import { CompactEventSkeletons, PostCardSkeletons } from "@/components/skeleton";
 import { PostCard } from "@/components/post-card";
 
 function getUpcoming(events: Event[], now: number): Event[] {
-  const today = wallTime(now).getTime();
   return events
-    .filter((event) => wallTime(event.ends_at ?? event.starts_at).getTime() >= today)
-    .sort(
-      (first, second) =>
-        wallTime(first.starts_at).getTime() - wallTime(second.starts_at).getTime(),
-    )
+    .filter((event) => !eventHasEnded(event, now))
+    .sort((first, second) => first.starts_at.localeCompare(second.starts_at))
     .slice(0, 3);
 }
 
@@ -127,6 +124,11 @@ export function UpcomingActivities({
               {formatDate(event.starts_at)}
               {event.location ? ` · ${event.location}` : ""}
             </p>
+            {event.status === "cancelled" && (
+              <p className="mt-1 text-xs font-bold uppercase text-alert-red">
+                Anulat
+              </p>
+            )}
             <h4 className="mt-1 font-serif text-xl font-semibold leading-snug text-brand-navy">
               <Link
                 href={`/evenimente/${event.slug}`}

@@ -1,6 +1,9 @@
 "use client";
 
-import { ImageFields, PublishingChecklist } from "@/components/admin-media";
+import { useState } from "react";
+
+import { EventFields, readEventFields } from "@/components/admin-event-fields";
+import { PublishingChecklist } from "@/components/admin-media";
 import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
 import {
@@ -8,7 +11,6 @@ import {
   changedUrl,
   formatDate,
   slugify,
-  toLocalDateTime,
   useAdminAction,
   type EventInputStatus,
 } from "@/components/admin-shared";
@@ -20,6 +22,8 @@ import { useResource } from "@/lib/use-resource";
 export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: string }) {
   const events = useResource(getAdminEvents);
   const { busy, error, notice, run } = useAdminAction(events.refresh);
+  // A new key empties the optional fields, including the state they keep.
+  const [created, setCreated] = useState(0);
 
   return (
     <div className="space-y-8">
@@ -43,58 +47,25 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
             const saved = await run(
               () =>
                 createEvent({
+                  ...readEventFields(values),
                   title,
                   slug: slugify(title),
-                  description: String(values.get("description") ?? "").trim(),
-                  location: String(values.get("location") ?? "").trim() || null,
-                  starts_at: String(values.get("starts_at") ?? ""),
-                  ends_at: String(values.get("ends_at") ?? "") || null,
                   cover_image_url:
                     String(values.get("cover_image_url") ?? "").trim() || null,
-                  cover_image_alt:
-                    String(values.get("cover_image_alt") ?? "").trim() || null,
                   status: String(values.get("status") ?? "published") as EventInputStatus,
                 }),
               "Evenimentul a fost adăugat și echipa a fost notificată.",
             );
-            if (saved) form.reset();
+            if (saved) {
+              form.reset();
+              setCreated((count) => count + 1);
+            }
           }}
         >
           <Field label="Titlul evenimentului">
             <input name="title" required maxLength={200} className="admin-input" />
           </Field>
-          <Field label="Locație">
-            <input name="location" maxLength={200} className="admin-input" />
-          </Field>
-          <Field label="Începe la">
-            <input
-              name="starts_at"
-              type="datetime-local"
-              required
-              className="admin-input"
-            />
-          </Field>
-          <Field label="Se încheie la (opțional)">
-            <input
-              name="ends_at"
-              type="datetime-local"
-              className="admin-input"
-            />
-          </Field>
-          <ImageFields
-            urlName="cover_image_url"
-            altName="cover_image_alt"
-            urlLabel="Link imagine (opțional)"
-            httpsOnly
-          />
-          <Field label="Descriere" full>
-            <textarea
-              name="description"
-              required
-              rows={4}
-              className="admin-input resize-y"
-            />
-          </Field>
+          <EventFields key={created} />
           {isAdmin && (
             <Field label="Publicare">
               <select name="status" className="admin-input">
@@ -119,7 +90,7 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
               <AdminListSkeleton label="Se încarcă evenimentele..." />
             )
           ) : events.data.length === 0 ? (
-            <p className="text-sm text-text-secondary">Nu există evenimente publicate.</p>
+            <p className="text-sm text-text-secondary">Nu există evenimente.</p>
           ) : (
             events.data.map((item) => (
               <div
@@ -163,7 +134,7 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
                     >
                       <option value="published">Publicat</option>
                       <option value="draft">Ciornă</option>
-                      <option value="cancelled">Anulat</option>
+                      <option value="cancelled">Anulat (rămâne vizibil public)</option>
                       <option value="archived">Arhivat</option>
                     </select>
                     <details className="motion-disclosure relative text-xs open:z-20">
@@ -171,25 +142,22 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
                         Editează
                       </summary>
                       <form
-                        className="absolute right-0 z-10 mt-2 grid w-[min(90vw,32rem)] gap-3 border border-border-subtle bg-bg-surface p-4 text-left shadow-lg"
+                        className="absolute right-0 z-10 mt-2 grid max-h-[70vh] w-[min(90vw,32rem)] gap-3 overflow-y-auto border border-border-subtle bg-bg-surface p-4 text-left shadow-lg"
                         onSubmit={async (event) => {
                           event.preventDefault();
                           const values = new FormData(event.currentTarget);
                           await run(
                             () =>
                               updateAdminEvent(item.id, {
+                                ...readEventFields(values),
                                 title: String(values.get("title") ?? ""),
-                                description: String(values.get("description") ?? ""),
-                                location: String(values.get("location") ?? "") || null,
-                                starts_at: String(values.get("starts_at") ?? ""),
-                                ends_at: String(values.get("ends_at") ?? "") || null,
                                 ...changedUrl(
                                   "cover_image_url",
                                   values.get("cover_image_url"),
                                   item.cover_image_url,
                                 ),
-                                cover_image_alt:
-                                  String(values.get("cover_image_alt") ?? "") || null,
+                                rescheduled: values.get("rescheduled") === "on",
+                                change_note: String(values.get("change_note") ?? "") || null,
                               }),
                             "Evenimentul a fost actualizat.",
                           );
@@ -203,50 +171,24 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
                             className="admin-input"
                           />
                         </Field>
-                        <Field label="Locație">
+                        <label className="flex items-center gap-2 text-sm font-medium">
                           <input
-                            name="location"
-                            defaultValue={item.location ?? ""}
-                            className="admin-input"
+                            name="rescheduled"
+                            type="checkbox"
+                            defaultChecked={item.rescheduled}
                           />
-                        </Field>
-                        <Field label="Începe la">
-                          <input
-                            name="starts_at"
-                            type="datetime-local"
-                            defaultValue={toLocalDateTime(item.starts_at)}
-                            required
-                            className="admin-input"
-                          />
-                        </Field>
-                        <Field label="Se încheie la">
-                          <input
-                            name="ends_at"
-                            type="datetime-local"
-                            defaultValue={
-                              item.ends_at
-                                ? toLocalDateTime(item.ends_at)
-                                : ""
-                            }
-                            className="admin-input"
-                          />
-                        </Field>
-                        <ImageFields
-                          urlName="cover_image_url"
-                          altName="cover_image_alt"
-                          urlLabel="Link imagine (opțional)"
-                          url={item.cover_image_url}
-                          alt={item.cover_image_alt}
-                        />
-                        <Field label="Descriere">
+                          Reprogramat (afișează un anunț public)
+                        </label>
+                        <Field label="Explicație publică pentru anulare sau reprogramare">
                           <textarea
-                            name="description"
-                            defaultValue={item.description}
-                            rows={4}
-                            required
+                            name="change_note"
+                            defaultValue={item.change_note ?? ""}
+                            maxLength={500}
+                            rows={2}
                             className="admin-input resize-y"
                           />
                         </Field>
+                        <EventFields event={item} />
                         <button disabled={busy} className="admin-secondary-button w-fit">
                           Salvează
                         </button>
