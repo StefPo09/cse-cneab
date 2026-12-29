@@ -182,7 +182,7 @@ export function AdminLoginForm() {
           <button
             type="submit"
             disabled={busy}
-            className="bg-brand-emerald px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-navy disabled:cursor-wait disabled:opacity-60"
+            className="cursor-pointer bg-brand-emerald px-5 py-3 text-sm font-semibold text-white transition enabled:hover:bg-brand-navy enabled:hover:shadow-lg enabled:hover:shadow-brand-navy/25 motion-safe:enabled:hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-60"
           >
             {submitting ? "Se verifică..." : "Intră în panou"}
           </button>
