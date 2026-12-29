@@ -168,7 +168,7 @@ export function AdminLoginForm() {
                 onClick={() => setShowPassword((shown) => !shown)}
                 aria-label={showPassword ? "Ascunde parola" : "Arată parola"}
                 aria-controls="login-password"
-                className="flex items-center px-3.5 text-text-secondary transition hover:text-brand-navy"
+                className="flex cursor-pointer items-center px-3.5 text-text-secondary transition hover:text-brand-navy"
               >
                 <EyeIcon crossed={showPassword} />
               </button>
