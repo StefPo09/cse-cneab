@@ -455,3 +455,9 @@ fotografiile membrilor au un câmp pentru text alternativ, iar fără el se
 folosește o descriere generică. Nu se adaugă portrete fără acordul și fișierele
 primite, iar infrastructura de upload se adaugă numai după o decizie despre
 furnizor, buget, drepturi și backup.
+
+Imaginile de la `https://cneab.ro/wp/wp-content/uploads/` (fără parametri în
+adresă, nu SVG) sunt redimensionate și convertite automat de site în AVIF sau
+WebP. Celelalte adrese se încarcă direct de la sursă, la dimensiunea
+originală, deci pregătește-le deja micșorate. Adresele care redirecționează nu
+sunt urmate de optimizator: folosește adresa finală a fișierului.
