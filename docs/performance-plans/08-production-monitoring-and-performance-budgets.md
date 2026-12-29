@@ -71,3 +71,11 @@ The repository includes frontend Web Vitals instrumentation in `frontend/src/com
 - Recording personally identifiable user behavior unnecessarily.
 - Introducing a large observability stack without an operational need.
 - Treating synthetic CI timings as a substitute for real-user measurements.
+
+## Decisions taken at implementation (2026-12)
+- No external provider: daily histogram counts in SQLite, kept 30 days, so no visitor data leaves the server.
+- Operational view: an administrator section in the panel; alerts as admin notifications with a 6 hour cooldown.
+- Logs: JSON in production, optional daily rotating file kept 14 days; Uvicorn's access log is off in production (it holds addresses and query strings).
+- No network context and no sampling: not needed at this traffic; a per-minute cap protects the collector.
+- Budgets: gzip size of the JavaScript each page asks for, baseline plus 10%, in the existing Playwright run.
+- Feature documentation belongs in `reference/monitoring.md`; `docs/` holds plans only.
