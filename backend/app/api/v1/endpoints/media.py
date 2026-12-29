@@ -319,7 +319,7 @@ async def serve_media(
 
     headers = {
         "X-Content-Type-Options": "nosniff",
-        # Short and never shared (docs/public-caching.md), so that unpublishing
+        # Short and never shared (reference/public-caching.md), so that unpublishing
         # also takes the file down quickly.
         "Cache-Control": "private, max-age=60" if public else "private, no-store",
     }

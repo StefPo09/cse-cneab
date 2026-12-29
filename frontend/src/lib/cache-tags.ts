@@ -1,4 +1,4 @@
-/** Server cache tags, one per kind of public content (docs/public-caching.md). */
+/** Server cache tags, one per kind of public content (reference/public-caching.md). */
 export const CACHE_TAGS = [
   "posts",
   "events",

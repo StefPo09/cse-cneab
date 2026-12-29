@@ -1,4 +1,4 @@
-"""Which API answers a browser may keep (docs/public-caching.md)."""
+"""Which API answers a browser may keep (reference/public-caching.md)."""
 
 from uuid import uuid4
 

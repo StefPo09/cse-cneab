@@ -12,6 +12,8 @@ At the start of every session, read these rules, then follow them for the whole 
 
 - In plan mode, keep discussing what the user wants to implement. Present the plan (including through `ExitPlanMode`) only when the user asks for it.
 
+- `docs/` holds only plans still to be implemented. Documentation of existing features goes in `reference/`.
+
 ### Models
 
 - Plan with Opus 5.6.
@@ -96,7 +98,7 @@ Detail pages build their Open Graph tags with `lib/share-metadata.ts` (HTTPS cov
 
 ### Public caching
 
-`docs/public-caching.md` holds the policy. The API sends `no-store` except for the public GETs listed in `app/core/cache_policy.py`, asked without a session (`private, max-age=60`). All server fetches (detail pages, the lists in `lib/server/public.ts`, the sitemap) use `use cache` with the tags in `lib/cache-tags.ts`; wrap a new admin change to tagged content in `publicChange` (`lib/api.ts`), which calls the staff-only `/revalidare` after success. `e2e/public-caching.spec.ts` has its own stub and server (`e2e/support/stub-cache-data.mjs`, ports 3015 and 3016), because it changes the answers.
+`reference/public-caching.md` holds the policy. The API sends `no-store` except for the public GETs listed in `app/core/cache_policy.py`, asked without a session (`private, max-age=60`). All server fetches (detail pages, the lists in `lib/server/public.ts`, the sitemap) use `use cache` with the tags in `lib/cache-tags.ts`; wrap a new admin change to tagged content in `publicChange` (`lib/api.ts`), which calls the staff-only `/revalidare` after success. `e2e/public-caching.spec.ts` has its own stub and server (`e2e/support/stub-cache-data.mjs`, ports 3015 and 3016), because it changes the answers.
 
 ### Public search
 
@@ -118,7 +120,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 
 ### Two-factor sign-in
 
-- Optional, per account (`app/core/two_factor.py`, endpoints in `endpoints/two_factor.py` and `endpoints/auth.py`); see `docs/two-factor-authentication.md`. Needs `TWO_FACTOR_ENCRYPTION_KEY`; without it enrolled accounts fail closed.
+- Optional, per account (`app/core/two_factor.py`, endpoints in `endpoints/two_factor.py` and `endpoints/auth.py`); see `reference/two-factor-authentication.md`. Needs `TWO_FACTOR_ENCRYPTION_KEY`; without it enrolled accounts fail closed.
 - With it on, `/auth/login` creates no session, only a single-use challenge bound to the browser. A passkey sign-in already verifies the user, so it asks for no second step. Any new way of signing in must decide how it treats the second factor.
 - Sensitive changes need `recently_confirmed`; with 2FA on, confirming with the password also needs a second factor. Record them with `record_event` and never log codes or secrets. E-mail codes are sent directly, never queued.
 - `cancel_reset_links` also ends unfinished two-factor steps.
@@ -138,7 +140,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.
 - Creating content awaits `add_staff_notifications()` before the commit: one notification per active staff user (with `details`), plus a row in `email_deliveries` for each with an address. A worker started in the API lifespan (`core/email_queue.py`) builds and sends the e-mails, retries after 1 min, 5 min, 30 min, 2 h and 12 h, then marks them failed and alerts admins (that alert is never e-mailed). Requests never call SMTP. Notifications made from feedback carry `feedback_id`, so deleting the message deletes them. Complaint e-mails contain the full message and contact details by decision of the owner; do not put them in subjects or logs.
 - Poll votes (one per IP) and feedback limits store an HMAC of the client IP, login delays an HMAC of the client IP, and browser bans an HMAC of the browser identifier, keyed with `AUTH_SECRET_KEY`. Raw values are never stored.
-- Content stores media and documents as URLs: external links, or `/api/v1/media/files/…` for uploads (`docs/media-storage.md`). New or changed media links must be HTTPS or an upload (`schemas/media.py`); response schemas stay lenient for older rows, so edit forms send a URL only when it changed (`changedUrl`). Approved external image sources are listed in `src/lib/image-sources.ts`, read by `next.config.ts` and by `ContentImage`; show content pictures with that component, so uploads use their own sizes and other hosts load directly instead of failing in the optimizer.
+- Content stores media and documents as URLs: external links, or `/api/v1/media/files/…` for uploads (`reference/media-storage.md`). New or changed media links must be HTTPS or an upload (`schemas/media.py`); response schemas stay lenient for older rows, so edit forms send a URL only when it changed (`changedUrl`). Approved external image sources are listed in `src/lib/image-sources.ts`, read by `next.config.ts` and by `ContentImage`; show content pictures with that component, so uploads use their own sizes and other hosts load directly instead of failing in the optimizer.
 - Uploads are files in `MEDIA_DIR` plus a `media_assets` row. A file is public only while published content references it, so a new place that stores a media URL must be added to `_REFERENCES` and checked with `check_media_reference` (`app/core/media.py`). Database backups carry the files (`cse_cneab_*.media`).
 
 ### Database changes
@@ -159,5 +161,5 @@ The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way
 
 - Retention, approved by the owner: closed ideas and complaints (resolved, archived, rejected) are deleted 365 days after closing (`core/feedback_retention.py`), open ones never; backups, external copies included, are kept 30 days; the admin handles deletion requests. Do not change these periods without the owner's approval.
 - The forms and `/confidentialitate` state who receives messages and how they are kept. When that behaviour changes, update the page and `privacy-notice.tsx` together.
-- Media: do not add placeholder portraits of team members without confirmation. Uploads stay on local disk (`docs/media-storage.md`); another storage provider needs the owner's approval.
+- Media: do not add placeholder portraits of team members without confirmation. Uploads stay on local disk (`reference/media-storage.md`); another storage provider needs the owner's approval.
 - Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.

@@ -1,4 +1,4 @@
-/** Server and browser caching of public content (docs/public-caching.md). */
+/** Server and browser caching of public content (reference/public-caching.md). */
 import { expect, test } from "@playwright/test";
 import type { APIRequestContext, Page } from "@playwright/test";
 

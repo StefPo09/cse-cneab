@@ -7,6 +7,17 @@ Platforma pentru Consiliul Școlar al Elevilor de la Colegiul Național Economic
 - `frontend/` - Next.js, React, TypeScript și Tailwind CSS
 - `backend/` - FastAPI, SQLAlchemy și Alembic
 
+## Documentație și planuri
+
+Documentația funcțiilor existente este în `reference/`:
+
+- [Fișiere încărcate și linkuri media](reference/media-storage.md)
+- [Cache pentru conținutul public](reference/public-caching.md)
+- [Autentificarea în doi pași](reference/two-factor-authentication.md)
+- [Pagina „Implică-te”](reference/get-involved-page.md)
+
+Folderul `docs/` conține numai planuri de implementat.
+
 ## Pornire rapidă cu SQLite
 
 În Git Bash:
@@ -290,7 +301,7 @@ link valabil 30 de minute, folosit o singură dată (cel mult 3 pe oră). Necesi
 serverul de e-mail configurat și `FRONTEND_URL` cu adresa publică a site-ului.
 Resetarea nu deblochează un browser blocat.
 
-Autentificarea în doi pași (opțională) cere `TWO_FACTOR_ENCRYPTION_KEY`; vezi [docs/two-factor-authentication.md](docs/two-factor-authentication.md).
+Autentificarea în doi pași (opțională) cere `TWO_FACTOR_ENCRYPTION_KEY`; vezi [reference/two-factor-authentication.md](reference/two-factor-authentication.md).
 
 ## Baza de date
 
@@ -303,7 +314,7 @@ serverului care rulează backendul.
 Imaginile și documentele se pot încărca din panou („Bibliotecă media”) sau
 direct din formularele de conținut. Ele stau în `MEDIA_DIR` (implicit
 `backend/media/`), care trebuie păstrat între deployment-uri și este inclus în
-backup. Detalii: [`docs/media-storage.md`](docs/media-storage.md).
+backup. Detalii: [`reference/media-storage.md`](reference/media-storage.md).
 
 ## Backup și restaurare
 

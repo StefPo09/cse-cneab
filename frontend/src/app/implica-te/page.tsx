@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { NewsHeader } from "@/components/news-header";
 
-// Who may change this text and what needs approval: docs/get-involved-page.md.
+// Who may change this text and what needs approval: reference/get-involved-page.md.
 export const metadata: Metadata = {
   title: "Implică-te | Consiliul Elevilor CNEAB",
   description:
