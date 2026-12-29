@@ -53,6 +53,14 @@ _TITLES = {
     "palette": ["approved brand palette stays identical across the whole app"],
     "login-errors": ["admin login reports rejected credentials accessibly"],
     "navigation": ["admin panel navigation matches each staff role"],
+    "two-factor": [
+        "two-factor login asks for a code and reports a wrong one accessibly",
+        "two-factor login sends an e-mail code only when chosen and allows a recovery code",
+        "two-factor setup shows the QR code and downloads the recovery codes once",
+        "two-factor settings need a confirmed identity and protect the last method",
+        "security section asks for the second factor and lists two-factor activity",
+        "administrator resets the second step after confirming identity",
+    ],
     "ban-routes": [
         "fifth failed-window login attempt redirects immediately to the block notice",
         "banned IP is redirected from the authentication page to the block notice",

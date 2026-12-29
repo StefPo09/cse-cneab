@@ -16,6 +16,7 @@ import { Field, SectionTitle } from "@/components/admin-ui";
 import { AdminPanelContext } from "@/components/admin-shared";
 import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
+import { AdminTwoFactorRecovery } from "@/components/admin-two-factor-recovery";
 import { useResource } from "@/lib/use-resource";
 
 // The API keeps the first account an active administrator.
@@ -317,6 +318,10 @@ export function AdminAccounts({ currentUsername }: { currentUsername: string }) 
           </article>
         ))}
       </div>
+
+      {accountList.data && (
+        <AdminTwoFactorRecovery accounts={accounts} currentUsername={loggedInUsername} />
+      )}
 
       <h3 className="mt-7 font-serif text-lg font-bold text-brand-navy">
         Cont nou

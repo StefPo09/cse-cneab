@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from cryptography.fernet import Fernet
 from pydantic import EmailStr, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -67,6 +68,8 @@ class Settings(BaseSettings):
         PUBLIC_SITE_ORIGIN,
     ]
     auth_secret_key: str | None = None
+    # Encrypts authenticator secrets; without it nobody can enable two-factor sign-in.
+    two_factor_encryption_key: str | None = None
     session_ttl_seconds: int = Field(default=28800, ge=300, le=43200)
     smtp_host: str | None = None
     smtp_port: int = Field(default=587, ge=1, le=65535)
@@ -115,6 +118,17 @@ class Settings(BaseSettings):
             _check_webauthn_origin(origin, rp_id, production)
         self.webauthn_rp_id, self.webauthn_origins = rp_id, origins
         return self
+
+    @field_validator("two_factor_encryption_key")
+    @classmethod
+    def require_fernet_key(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        try:
+            Fernet(value.strip())
+        except (ValueError, TypeError) as error:
+            raise ValueError("TWO_FACTOR_ENCRYPTION_KEY must be a Fernet key (see .env.example).") from error
+        return value.strip()
 
     @field_validator("database_url")
     @classmethod

@@ -290,6 +290,8 @@ link valabil 30 de minute, folosit o singură dată (cel mult 3 pe oră). Necesi
 serverul de e-mail configurat și `FRONTEND_URL` cu adresa publică a site-ului.
 Resetarea nu deblochează un browser blocat.
 
+Autentificarea în doi pași (opțională) cere `TWO_FACTOR_ENCRYPTION_KEY`; vezi [docs/two-factor-authentication.md](docs/two-factor-authentication.md).
+
 ## Baza de date
 
 Aplicația folosește doar SQLite (`DATABASE_URL=sqlite+aiosqlite:///...`), cu

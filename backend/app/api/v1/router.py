@@ -13,6 +13,7 @@ from app.api.v1.endpoints.polls import router as polls_router
 from app.api.v1.endpoints.posts import router as posts_router
 from app.api.v1.endpoints.search import router as search_router
 from app.api.v1.endpoints.security import router as security_router
+from app.api.v1.endpoints.two_factor import router as two_factor_router
 from app.api.v1.endpoints.team_members import router as team_members_router
 from app.api.v1.endpoints.team_presentation import router as team_presentation_router
 from app.api.v1.endpoints.users import bans_router, users_router
@@ -22,6 +23,7 @@ api_router.include_router(health_router, prefix="/health", tags=["health"])
 api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
 api_router.include_router(passkeys_router, prefix="/auth/passkey", tags=["auth"])
 api_router.include_router(security_router, prefix="/security", tags=["security"])
+api_router.include_router(two_factor_router, prefix="/security/two-factor", tags=["security"])
 api_router.include_router(users_router, prefix="/users", tags=["users"])
 api_router.include_router(bans_router, prefix="/login-bans", tags=["users"])
 api_router.include_router(notifications_router, prefix="/notifications", tags=["notifications"])
