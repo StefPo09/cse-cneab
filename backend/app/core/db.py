@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from sqlalchemy.orm import DeclarativeBase
 
 from app.core.config import settings
+from app.core.db_monitoring import instrument
 from app.core.search_text import contains, rank
 
 
@@ -12,7 +13,18 @@ class Base(DeclarativeBase):
     pass
 
 
-engine = create_async_engine(settings.database_url, echo=settings.environment == "development")
+# How long a writer waits for another one before giving up.
+BUSY_TIMEOUT_MS = 5000
+# A WAL file that grew larger is cut back after its next checkpoint.
+WAL_SIZE_LIMIT = 64 * 1024 * 1024
+
+# Parameters stay out of logs and error messages: they hold personal data.
+engine = create_async_engine(
+    settings.database_url,
+    echo=settings.environment == "development",
+    hide_parameters=True,
+)
+instrument(engine.sync_engine)
 SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
@@ -24,8 +36,9 @@ def _configure_sqlite(dbapi_connection, _record) -> None:
     dbapi_connection.create_function("search_rank", 3, rank, deterministic=True)
     cursor = dbapi_connection.cursor()
     try:
-        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
         cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute(f"PRAGMA journal_size_limit={WAL_SIZE_LIMIT}")
         cursor.execute("PRAGMA foreign_keys=ON")
     finally:
         cursor.close()

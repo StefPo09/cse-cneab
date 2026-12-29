@@ -27,6 +27,8 @@ jobs:
             group: polls
           - name: "Passkeys: WebAuthn, recovery and sessions"
             group: passkeys
+          - name: "Database: query plans, concurrency, integrity and backups"
+            group: database
           - name: "Backend core regression tests"
             group: backend-core
     steps:

@@ -13,6 +13,7 @@ from sqlalchemy.exc import OperationalError
 from app.api.v1.router import api_router
 from app.core.cache_policy import apply_cache_policy
 from app.core.config import settings
+from app.core.database_maintenance import run_maintenance_worker
 from app.core.auth import (
     BROWSER_COOKIE,
     BROWSER_COOKIE_MAX_AGE,
@@ -22,6 +23,7 @@ from app.core.auth import (
     verify_browser_cookie,
 )
 from app.core.db import SessionLocal
+from app.core.db_monitoring import is_lock_error
 from app.core.email_queue import run_worker
 from app.core.media import MAX_BYTES
 from app.core.media_files import MEDIA_URL_PREFIX
@@ -66,10 +68,12 @@ async def _warn_if_two_factor_key_is_missing() -> None:
 async def lifespan(_: FastAPI):
     await _warn_if_two_factor_key_is_missing()
     # Sends queued e-mails in the background, so requests never wait for SMTP,
-    # and deletes ideas and complaints past their retention period.
+    # deletes ideas and complaints past their retention period and checks the
+    # health of the database.
     workers = [
         asyncio.create_task(run_worker()),
         asyncio.create_task(run_retention_worker()),
+        asyncio.create_task(run_maintenance_worker()),
     ]
     try:
         yield
@@ -87,6 +91,19 @@ app = FastAPI(
     redoc_url=None if production else "/redoc",
     openapi_url=None if production else "/openapi.json",
 )
+
+@app.exception_handler(OperationalError)
+async def database_busy(_: Request, error: OperationalError) -> JSONResponse:
+    """A writer waited the whole busy timeout. Nothing is retried here: the
+    request may not be safe to repeat, so the person decides."""
+    if not is_lock_error(error.orig):
+        raise error
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "Serverul este ocupat momentan. Încearcă din nou în câteva secunde."},
+        headers={"Retry-After": "5"},
+    )
+
 
 app.add_middleware(
     CORSMiddleware,

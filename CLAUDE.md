@@ -43,6 +43,7 @@ uv run pytest -q
 uv run pytest -q app/tests/test_health.py::test_feedback_submission
 uv run alembic revision --autogenerate -m "message"
 uv run python -m app.core.database_backup backup   # also: verify, restore, drill
+uv run python -m app.core.database_maintenance check  # also: status, checkpoint
 uv run python -m app.core.users list             # also: create-admin, reset-password, list-bans, unban, import-env
 ```
 
@@ -144,6 +145,8 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - Uploads are files in `MEDIA_DIR` plus a `media_assets` row. A file is public only while published content references it, so a new place that stores a media URL must be added to `_REFERENCES` and checked with `check_media_reference` (`app/core/media.py`). Database backups carry the files (`cse_cneab_*.media`).
 
 ### Database changes
+
+The API watches the database (`core/database_maintenance.py`) and `core/db_monitoring.py` logs slow statements, long write transactions and lock timeouts without parameters (`hide_parameters=True` on the engine; keep it). A lock timeout answers 503 and is never retried. `reference/database.md` holds the measured limits, thresholds and restore steps. Add an index only with `EXPLAIN QUERY PLAN` evidence.
 
 New models must be imported in `app/models/__init__.py` for Alembic to see them. `test_migrations.py` applies every migration to a fresh SQLite database and runs `alembic check`, so any difference between models and migrations fails the tests. Some migrations also seed or correct data (BEx members, team presentation). Foreign keys are enforced by the app engine only (`core/db.py`); keep them off in Alembic, where table rebuilds would otherwise cascade deletes.
 

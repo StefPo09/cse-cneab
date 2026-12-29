@@ -311,6 +311,10 @@ Aplicația folosește doar SQLite (`DATABASE_URL=sqlite+aiosqlite:///...`), cu
 WAL și chei străine activate. Fișierul trebuie să stea pe un disc local al
 serverului care rulează backendul.
 
+Backendul verifică singur integritatea bazei, fișierul WAL, blocajele și vechimea
+backupului și anunță administratorii. Comenzile manuale, limitele măsurate și
+procedura de restaurare sunt în [`reference/database.md`](reference/database.md).
+
 ## Fișiere încărcate
 
 Imaginile și documentele se pot încărca din panou („Bibliotecă media”) sau

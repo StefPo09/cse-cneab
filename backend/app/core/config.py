@@ -57,6 +57,8 @@ class Settings(BaseSettings):
     app_name: str = "CȘE CNEAB API"
     environment: str = "production"
     database_url: str = "sqlite+aiosqlite:///./cse_cneab.db"
+    # Statements and write transactions this slow are logged.
+    slow_query_ms: int = Field(default=250, ge=1, le=60000)
     backend_host: str = "127.0.0.1"
     backend_port: int = Field(default=8000, ge=1, le=65535)
     backup_dir: Path = Path("./backups")

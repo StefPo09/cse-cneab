@@ -15,6 +15,7 @@ _test_database = Path(_test_database_directory.name) / "test.sqlite3"
 os.environ["ENVIRONMENT"] = "test"
 os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{_test_database.as_posix()}"
 os.environ["MEDIA_DIR"] = str(Path(_test_database_directory.name) / "media")
+os.environ["BACKUP_DIR"] = str(Path(_test_database_directory.name) / "backups")
 
 BEX_MEMBERS = (
     "Munteanu Iustinian",
