@@ -4,7 +4,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet
-from pydantic import EmailStr, Field, field_validator, model_validator
+from pydantic import EmailStr, Field, PrivateAttr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -89,6 +89,7 @@ class Settings(BaseSettings):
     webauthn_rp_name: str = "CȘE CNEAB"
     webauthn_origins: list[str] | None = None
     webauthn_challenge_ttl_seconds: int = Field(default=300, ge=30, le=600)
+    _public_site_passkeys: bool = PrivateAttr(default=False)
 
     @model_validator(mode="after")
     def require_production_settings(self):
@@ -111,6 +112,9 @@ class Settings(BaseSettings):
         origins = self.webauthn_origins
         if (rp_id is None) != (origins is None):
             raise ValueError("Set both WEBAUTHN_RP_ID and WEBAUTHN_ORIGINS, or neither.")
+        # A deployed server left in development mode must not ask the public
+        # site's browsers for a "localhost" passkey.
+        self._public_site_passkeys = rp_id is None and not production
         if rp_id is None:
             # Production never falls back to localhost: it uses the public site.
             default = PUBLIC_SITE_ORIGIN if production else "http://localhost:3000"
@@ -122,6 +126,12 @@ class Settings(BaseSettings):
             _check_webauthn_origin(origin, rp_id, production)
         self.webauthn_rp_id, self.webauthn_origins = rp_id, origins
         return self
+
+    def webauthn_relying_party(self, origin: str | None) -> tuple[str, list[str]]:
+        """The RP ID and accepted origins for a ceremony started from `origin`."""
+        if self._public_site_passkeys and origin == PUBLIC_SITE_ORIGIN:
+            return urlsplit(PUBLIC_SITE_ORIGIN).hostname, [PUBLIC_SITE_ORIGIN]
+        return self.webauthn_rp_id, self.webauthn_origins
 
     @field_validator("two_factor_encryption_key")
     @classmethod
