@@ -25,14 +25,16 @@ import { TeamGrid } from "@/components/team-grid";
 import { PresentationText, TeamPresentationCopy } from "@/components/team-presentation-copy";
 import {
   readDocuments,
-  readEvents,
   readFaqs,
+  readLatestEvents,
   readLatestNews,
   readNews,
+  readPastEvents,
   readResults,
   readTeam,
   readTeamMember,
   readTeamPresentation,
+  readUpcomingEvents,
 } from "@/lib/server/public";
 
 const archiveGrid = "grid gap-5 sm:grid-cols-2 lg:grid-cols-3";
@@ -50,7 +52,7 @@ export function ServerNewsArchive() {
 }
 
 async function NewsData() {
-  return <NewsArchive initialPosts={await readNews()} />;
+  return <NewsArchive initialPage={await readNews()} />;
 }
 
 export function ServerResultsArchive() {
@@ -66,7 +68,7 @@ export function ServerResultsArchive() {
 }
 
 async function ResultsData() {
-  return <ResultsArchive initialPosts={await readResults()} />;
+  return <ResultsArchive initialPage={await readResults()} />;
 }
 
 export function ServerEventsList() {
@@ -78,7 +80,8 @@ export function ServerEventsList() {
 }
 
 async function EventsData() {
-  return <EventsList initialData={await readEvents()} />;
+  const [upcoming, past] = await Promise.all([readUpcomingEvents(), readPastEvents()]);
+  return <EventsList initialUpcoming={upcoming} initialPast={past} />;
 }
 
 export function ServerLatestNews() {
@@ -98,7 +101,7 @@ export function ServerLatestNews() {
 }
 
 async function LatestNewsData() {
-  return <LatestNews initialPosts={await readLatestNews()} />;
+  return <LatestNews initialPosts={(await readLatestNews())?.items ?? null} />;
 }
 
 export function ServerUpcomingActivities() {
@@ -110,7 +113,7 @@ export function ServerUpcomingActivities() {
 }
 
 async function UpcomingData() {
-  return <UpcomingActivities initialData={await readEvents()} />;
+  return <UpcomingActivities initialEvents={(await readLatestEvents())?.items ?? null} />;
 }
 
 export function ServerDocuments() {
@@ -122,7 +125,7 @@ export function ServerDocuments() {
 }
 
 async function DocumentData() {
-  return <PublicDocuments initialDocuments={await readDocuments()} />;
+  return <PublicDocuments initialPage={await readDocuments()} />;
 }
 
 export function ServerFaq() {

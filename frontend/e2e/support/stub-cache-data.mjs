@@ -40,6 +40,7 @@ createServer(async (request, response) => {
   }
   const answer = answers.get(path);
   if (answer) return send(answer.status, answer.body);
-  const isList = /^\/(posts|events|team-members)$/.test(path);
+  if (/^\/(posts|events)\/feed$/.test(path)) return send(200, { items: [], next_cursor: null });
+  const isList = path === "/team-members";
   return send(isList ? 200 : 404, isList ? [] : { detail: "Not found" });
 }).listen(Number(process.argv[2]), "127.0.0.1");

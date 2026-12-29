@@ -67,7 +67,7 @@ def local_wall_time(value: datetime) -> datetime:
 
 
 def local_time(value: datetime | None) -> str | None:
-    """Romanian time, without needing a time zone database on Windows."""
+    """Romanian time, for messages."""
     if value is None:
         return None
     value = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value

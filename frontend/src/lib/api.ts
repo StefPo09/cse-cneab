@@ -1,6 +1,6 @@
 import type { EventCategory } from "@/lib/events";
 import type { CacheTag } from "@/lib/cache-tags";
-import { PUBLIC_PATHS } from "@/lib/public-paths";
+import { PUBLIC_PATHS, publicPath } from "@/lib/public-paths";
 import { createPasskey, getPasskey } from "@/lib/webauthn";
 
 export const ROLE_LABELS = {
@@ -187,6 +187,60 @@ export type Event = {
   rescheduled: boolean;
   change_note: string | null;
 };
+
+export type Page<T> = {
+  items: T[];
+  /** `null` on the last page. */
+  next_cursor: string | null;
+};
+
+export type PostSummary = Pick<
+  Post,
+  | "id"
+  | "title"
+  | "slug"
+  | "post_type"
+  | "cover_image_url"
+  | "cover_image_alt"
+  | "published_at"
+  | "created_at"
+  | "updated_at"
+  | "category"
+  | "tags"
+  | "is_pinned"
+  | "expires_at"
+  | "is_expired"
+  | "content_updated_at"
+> & { summary: string };
+
+/** A page of posts, with the filter choices of the whole section. */
+export type PostPage = Page<PostSummary> & {
+  categories: Post["category"][];
+  tags: Post["tags"];
+};
+
+export type EventSummary = Pick<
+  Event,
+  | "id"
+  | "title"
+  | "slug"
+  | "location"
+  | "starts_at"
+  | "ends_at"
+  | "cover_image_url"
+  | "updated_at"
+  | "status"
+  | "category"
+  | "rescheduled"
+> & { summary: string };
+
+export type EventPage = Page<EventSummary> & {
+  categories: EventCategory[];
+  /** When this page arrived; added by whoever fetched it. */
+  now: number;
+};
+
+export type DocumentPage = Page<AdminDocument> & { categories: string[] };
 
 export type FeedbackInput = {
   name?: string;
@@ -882,10 +936,6 @@ export function searchSite(query: string): Promise<SearchResponse | null> {
   return getPublicItem<SearchResponse>(`/api/v1/search?q=${encodeURIComponent(query)}`);
 }
 
-export function getPublicDocuments(): Promise<AdminDocument[] | null> {
-  return getPublicItems<AdminDocument>(PUBLIC_PATHS.documents);
-}
-
 export async function getHealth(): Promise<HealthResponse | null> {
   try {
     const response = await fetch("/api/v1/health", {
@@ -919,21 +969,56 @@ async function getPublicItems<T>(
   }
 }
 
-export function getLatestPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(PUBLIC_PATHS.latestNews);
+async function getPage<P extends Page<unknown>>(
+  path: string,
+  params: Record<string, string | number | null | undefined> = {},
+): Promise<P | null> {
+  const page = await getPublicItem<P>(publicPath(path, params));
+  return page && Array.isArray(page.items) ? page : null;
 }
 
-export function getPublishedPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(PUBLIC_PATHS.news);
+export function getNewsPage(
+  filters: { search: string; category: string; tag: string },
+  cursor: string | null,
+): Promise<PostPage | null> {
+  const { search: q, category, tag } = filters;
+  return getPage("/posts/feed", { type: "news", q, category, tag, cursor });
 }
 
-export function getPublishedImpactPosts(): Promise<Post[] | null> {
-  return getPublicItems<Post>(PUBLIC_PATHS.results);
+export function getImpactPage(cursor: string | null): Promise<Page<PostSummary> | null> {
+  return getPage("/posts/feed", { type: "impact", cursor });
 }
 
-export function getPublishedEvents(): Promise<Event[] | null> {
-  // Without the session cookie, so staff see the same events as everyone else.
-  return getPublicItems<Event>(PUBLIC_PATHS.events, { credentials: "omit" });
+export function getEventsPage(params: {
+  when?: "upcoming" | "past";
+  /** "2026-12" */
+  month?: string;
+  cursor?: string | null;
+  category?: string;
+  limit?: number;
+}): Promise<EventPage | null> {
+  // "Upcoming" is judged from the moment the events arrived.
+  return getPage<EventPage>("/events/feed", params).then(
+    (page) => page && { ...page, now: Date.now() },
+  );
+}
+
+export function getDocumentsPage(
+  search: string,
+  category: string | null,
+  cursor: string | null,
+): Promise<DocumentPage | null> {
+  return getPage("/documents/feed", { q: search, category, cursor });
+}
+
+export async function getLatestPosts(): Promise<PostSummary[] | null> {
+  const page = await getPublicItem<Page<PostSummary>>(PUBLIC_PATHS.latestNews);
+  return page && Array.isArray(page.items) ? page.items : null;
+}
+
+export async function getUpcomingEvents(): Promise<EventSummary[] | null> {
+  const page = await getPublicItem<Page<EventSummary>>(PUBLIC_PATHS.latestEvents);
+  return page && Array.isArray(page.items) ? page.items : null;
 }
 
 export function getActiveTeamMembers(): Promise<TeamMember[] | null> {

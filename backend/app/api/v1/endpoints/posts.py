@@ -2,14 +2,25 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import String, and_, case, func, or_, select, type_coerce
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
 from app.core.notifications import add_staff_notifications, describe
+from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
+from app.core.search_text import contains_text
 from app.models.post import Post
-from app.schemas.post import PostCreate, PostResponse, PostUpdate
+from app.schemas.page import Page, shorten
+from app.schemas.post import (
+    PostCategory,
+    PostCreate,
+    PostPage,
+    PostResponse,
+    PostSummary,
+    PostTag,
+    PostUpdate,
+)
 
 router = APIRouter()
 
@@ -54,6 +65,78 @@ async def _check_pin_limit(db: AsyncSession, post: Post) -> None:
             status_code=409,
             detail=f"Pot fi fixate cel mult {MAX_PINNED} articole în aceeași secțiune. Anulează mai întâi o fixare.",
         )
+
+
+MAX_QUERY_LENGTH = 100
+
+SUMMARY_LENGTH = 180
+
+
+def _summary(post: Post) -> PostSummary:
+    return PostSummary(
+        id=post.id,
+        title=post.title,
+        slug=post.slug,
+        post_type=post.post_type,
+        summary=post.excerpt or shorten(post.content, SUMMARY_LENGTH),
+        cover_image_url=post.cover_image_url,
+        cover_image_alt=post.cover_image_alt,
+        published_at=post.published_at,
+        created_at=post.created_at,
+        updated_at=post.updated_at,
+        category=post.category,
+        tags=post.tags,
+        is_pinned=post.is_pinned,
+        expires_at=post.expires_at,
+        content_updated_at=post.content_updated_at,
+    )
+
+
+# Declared before "/{post_id}", which would otherwise take "feed" for an ID.
+@router.get("/feed", response_model=PostPage)
+async def post_feed(
+    post_type: Literal["news", "impact"] | None = Query(default=None, alias="type"),
+    q: str = Query(default="", max_length=MAX_QUERY_LENGTH),
+    category: PostCategory | None = None,
+    tag: PostTag | None = None,
+    active: bool = Query(default=False, description="Leave out expired posts."),
+    cursor: str | None = Query(default=None, max_length=MAX_CURSOR_LENGTH),
+    limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
+    db: AsyncSession = Depends(get_db),
+) -> PostPage:
+    """Published posts, pinned first, then newest. The same for visitors and staff."""
+    public = [Post.status == "published"]
+    if post_type:
+        public.append(Post.post_type == post_type)
+    statement = select(Post).where(*public)
+    if active:
+        statement = statement.where(_not_expired())
+    if category:
+        statement = statement.where(Post.category == category)
+    if tag:
+        # A JSON list of values from a closed list, so the quoted value is exact.
+        statement = statement.where(type_coerce(Post.tags, String).contains(f'"{tag}"'))
+    if q.strip():
+        statement = statement.where(contains_text(q.strip(), Post.title, Post.excerpt, Post.content))
+    # One text key, so that a cursor also remembers which group it stopped in.
+    pinned = case((and_(Post.is_pinned.is_(True), _not_expired()), "1"), else_="0")
+    posts, next_cursor = await paginate(
+        db,
+        statement,
+        pinned.concat(func.coalesce(Post.published_at, Post.created_at)),
+        Post.id,
+        descending=True,
+        cursor=cursor,
+        limit=limit,
+    )
+    # The filter choices: what the whole section holds, not only this page.
+    used = (await db.execute(select(Post.category, Post.tags).where(*public))).all()
+    return PostPage(
+        items=[_summary(post) for post in posts],
+        next_cursor=next_cursor,
+        categories=sorted({row.category for row in used}),
+        tags=sorted({value for row in used for value in row.tags}),
+    )
 
 
 @router.get("", response_model=list[PostResponse])

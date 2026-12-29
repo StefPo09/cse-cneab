@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ContentImage } from "@/components/content-image";
-import type { Post } from "@/lib/api";
+import type { PostSummary } from "@/lib/api";
 import { formatDate } from "@/lib/dates";
 import { updatedDate } from "@/lib/posts";
 import { PostLabels, PostTags } from "@/components/post-labels";
@@ -13,14 +13,13 @@ export function PostCard({
   sizes = "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 400px",
   eager = false,
 }: {
-  post: Post;
+  post: PostSummary;
   headingLevel?: "h2" | "h4";
   sizes?: string;
   /** For a card that is visible without scrolling. */
   eager?: boolean;
 }) {
   const Heading = headingLevel;
-  const summary = post.excerpt ?? post.content.slice(0, 180);
   const href =
     post.post_type === "impact"
       ? `/rezultate/${post.slug}`
@@ -69,9 +68,9 @@ export function PostCard({
           <Heading className="mt-2 font-serif text-xl font-semibold leading-snug text-brand-navy group-hover:text-brand-emerald">
             {post.title}
           </Heading>
-          {summary && (
+          {post.summary && (
             <p className="mt-2 line-clamp-3 text-sm leading-6 text-text-secondary">
-              {summary}
+              {post.summary}
             </p>
           )}
           <PostTags post={post} className="mt-3" />

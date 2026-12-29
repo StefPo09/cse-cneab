@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 
-import type { Event, Post, TeamMember } from "@/lib/api";
+import type { EventSummary, Page, PostSummary, TeamMember } from "@/lib/api";
 import type { CacheTag } from "@/lib/cache-tags";
 import { backendUrl } from "@/lib/server/backend";
 import { PUBLIC_CACHE_LIFE } from "@/lib/server/cache-life";
@@ -20,12 +20,33 @@ async function getPublicItems<T>(path: string, tag: CacheTag): Promise<T[]> {
   return response.json() as Promise<T[]>;
 }
 
+/** Every item of a feed, a page at a time; summaries carry no article bodies. */
+async function getFeed<T>(path: string, tag: CacheTag): Promise<T[]> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+  cacheTag(tag);
+
+  const items: T[] = [];
+  let cursor: string | null = null;
+  do {
+    const next: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
+    const response = await fetch(`${backendUrl}/api/v1${path}?limit=100${next}`);
+    if (!response.ok) {
+      throw new Error(`Nu am putut încărca sitemap-ul (${response.status}).`);
+    }
+    const page = (await response.json()) as Page<T>;
+    items.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  return items;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Built on request: the production build must not need the API.
   await connection();
   const [posts, events, members] = await Promise.all([
-    getPublicItems<Post>("/posts?status=published&limit=100", "posts"),
-    getPublicItems<Event>("/events?limit=100", "events"),
+    getFeed<PostSummary>("/posts/feed", "posts"),
+    getFeed<EventSummary>("/events/feed", "events"),
     getPublicItems<TeamMember>("/team-members?active_only=true&limit=100", "team-members"),
   ]);
 

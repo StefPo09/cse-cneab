@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { feedPage } from "./feed";
 import { SSR_URL, STUB_URL } from "./support/servers";
 
 const base = {
@@ -50,7 +51,22 @@ for (const viewport of [
 ]) {
   test(`announcements: labels and archive filters work at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await page.route("**/api/v1/**", (route) => route.fulfill(json(posts)));
+    // The server filters; this stands in for it.
+    await page.route("**/api/v1/**", (route) => {
+      const asked = new URL(route.request().url()).searchParams;
+      const items = posts.filter(
+        (post) =>
+          (!asked.get("category") || post.category === asked.get("category")) &&
+          (!asked.get("tag") || post.tags.includes(asked.get("tag") as never)),
+      );
+      return route.fulfill(
+        json({
+          ...feedPage(items.map((post) => ({ ...post, summary: post.excerpt }))),
+          categories: ["general", "important", "opportunity"],
+          tags: ["burse", "concursuri", "cultura"],
+        }),
+      );
+    });
     await page.goto("/noutati");
 
     const pinned = card(page, "Depunerea dosarelor de bursă");
@@ -78,8 +94,8 @@ test("announcements: the homepage asks only for posts that have not expired", as
   const requested: string[] = [];
   await page.route("**/api/v1/**", (route) => {
     const url = new URL(route.request().url());
-    if (url.pathname.endsWith("/posts")) requested.push(url.search);
-    return route.fulfill(json([]));
+    if (url.pathname.endsWith("/posts/feed")) requested.push(url.search);
+    return route.fulfill(json(feedPage()));
   });
   await page.goto("/");
 

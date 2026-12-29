@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+import { feedPage } from "./feed";
+
 const transparentGif = Buffer.from(
   "R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=",
   "base64",
@@ -11,7 +13,7 @@ async function stubPublicRequests(page: Page) {
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: "[]",
+      body: route.request().url().includes("/feed") ? JSON.stringify(feedPage()) : "[]",
     }),
   );
   await page.route("**/_next/image**", (route) =>
@@ -840,7 +842,7 @@ test("admin sees failed emails and resends them", async ({ page }) => {
 });
 
 test("both forms say who receives the message and link to the privacy page", async ({ page }) => {
-  await page.route("**/api/v1/**", (route) => route.fulfill(json([])));
+  await stubPublicRequests(page);
   await page.goto("/");
 
   for (const button of ["Trimite ideea", "Trimite sesizarea"]) {

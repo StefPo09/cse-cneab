@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { feedPage } from "./feed";
 import { DETAIL_STUB_URL, SSR_URL, STUB_URL } from "./support/servers";
 
 // Far from Romania, so a date that depends on the zone would break hydration.
@@ -57,13 +58,30 @@ for (const { path: route, shown } of pages) {
   });
 }
 
-test("server rendering: search and filters work on the data from the server", async ({ page }) => {
+test("server rendering: only search and category filters ask the server again", async ({ page }) => {
   const seen = watch(page);
+  const asked: string[] = [];
+  await page.route("**/api/v1/**/feed?**", (route) => {
+    const url = new URL(route.request().url());
+    asked.push(`${url.pathname}${url.search}`);
+    const posts = url.pathname.endsWith("/posts/feed");
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        feedPage(
+          posts
+            ? [{ id: 2, slug: "articol-2", title: "Alt articol (news)", summary: "Rezumat.", post_type: "news", published_at: "2026-01-01T00:00:00", created_at: "2026-01-01T00:00:00" }]
+            : [{ id: 2, title: "Raport de pe server", category: "Rapoarte", file_url: "https://example.com/fisier.pdf", published_at: "2026-03-05T12:00:00" }],
+        ),
+      ),
+    });
+  });
 
   await page.goto(`${SSR_URL}/noutati`);
   await page.getByLabel("Caută în noutăți").fill("alt articol");
-  await expect(page.getByRole("heading", { name: "Alt articol (news)" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Noutate de pe server" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Alt articol (news)" })).toBeVisible();
 
   await page.goto(`${SSR_URL}/evenimente`);
   await page.getByRole("button", { name: "Trecute" }).click();
@@ -72,10 +90,14 @@ test("server rendering: search and filters work on the data from the server", as
 
   await page.goto(`${SSR_URL}/documente`);
   await page.getByRole("button", { name: "Rapoarte" }).click();
-  await expect(page.getByRole("heading", { name: "Raport de pe server" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Regulament de pe server" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Raport de pe server" })).toBeVisible();
 
-  expect(seen.requests).toEqual([]);
+  expect(asked).toEqual([
+    "/api/v1/posts/feed?type=news&q=alt+articol",
+    "/api/v1/documents/feed?category=Rapoarte",
+  ]);
+  expect(seen.requests).toEqual(["/api/v1/posts/feed", "/api/v1/documents/feed"]);
   expect(seen.errors).toEqual([]);
 });
 
@@ -95,7 +117,7 @@ test("server rendering: coming back to a page loads fresh data", async ({ page }
     route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify([]),
+      body: JSON.stringify(feedPage()),
     }),
   );
   const seen = watch(page);
@@ -108,7 +130,7 @@ test("server rendering: coming back to a page loads fresh data", async ({ page }
   await page.goBack();
 
   await expect(page.getByText("Momentan nu sunt noutăți publicate")).toBeVisible();
-  expect(seen.requests).toContain("/api/v1/posts");
+  expect(seen.requests).toContain("/api/v1/posts/feed");
 });
 
 test("server rendering: the visitor's cookies never reach the public reads", async ({ page, context, request }) => {

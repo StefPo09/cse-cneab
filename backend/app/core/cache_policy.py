@@ -17,8 +17,9 @@ PUBLIC_MAX_AGE_SECONDS = 60
 # Polls are left out on purpose: the answer depends on the voter and must be fresh.
 _PUBLIC_PATHS = re.compile(
     r"/api/v1/(?:"
-    r"(?:posts|events)(?:/\d+|/by-slug/[^/]+)?"
-    r"|(?:documents|team-members)(?:/\d+)?"
+    r"(?:posts|events)(?:/feed|/\d+|/by-slug/[^/]+)?"
+    r"|documents(?:/feed|/\d+)?"
+    r"|team-members(?:/\d+)?"
     r"|team-presentation"
     r"|faq"
     r")"

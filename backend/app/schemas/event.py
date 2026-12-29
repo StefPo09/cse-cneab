@@ -6,6 +6,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.core.notifications import local_wall_time
 from app.schemas.media import AltText, HttpsUrl
+from app.schemas.page import Page
 
 EventCategory = Literal["cultural", "educational", "volunteering", "competition", "sports", "community"]
 Registration = Literal["unknown", "required", "not_required"]
@@ -126,3 +127,24 @@ class EventResponse(BaseModel):
     change_note: str | None
     created_at: datetime
     updated_at: datetime
+
+
+class EventSummary(BaseModel):
+    """What a card or the calendar needs; the full description is on the event."""
+
+    id: int
+    title: str
+    slug: str
+    summary: str
+    location: str | None
+    starts_at: datetime
+    ends_at: datetime | None
+    cover_image_url: str | None
+    updated_at: datetime
+    status: str
+    category: str | None
+    rescheduled: bool
+
+
+class EventPage(Page[EventSummary]):
+    categories: list[str]

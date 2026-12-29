@@ -5,29 +5,15 @@ import type { ReactNode } from "react";
 
 import {
   getLatestPosts,
-  getPublishedEvents,
-  type Event,
-  type Post,
+  getUpcomingEvents,
+  type EventSummary,
+  type PostSummary,
 } from "@/lib/api";
 import { formatDate, wallTime } from "@/lib/dates";
 import { useResource } from "@/lib/use-resource";
-import { eventHasEnded } from "@/lib/events";
 import { LoadError } from "@/components/load-error";
 import { CompactEventSkeletons, PostCardSkeletons } from "@/components/skeleton";
 import { PostCard } from "@/components/post-card";
-
-function getUpcoming(events: Event[], now: number): Event[] {
-  return events
-    .filter((event) => !eventHasEnded(event, now))
-    .sort((first, second) => first.starts_at.localeCompare(second.starts_at))
-    .slice(0, 3);
-}
-
-// "Upcoming" is judged from the moment the events arrived.
-async function loadUpcoming() {
-  const events = await getPublishedEvents();
-  return events && { events, now: Date.now() };
-}
 
 function FeedUnavailable({ onRetry }: { onRetry: () => void }) {
   return (
@@ -39,7 +25,7 @@ function FeedUnavailable({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-export function LatestNews({ initialPosts }: { initialPosts: Post[] | null }) {
+export function LatestNews({ initialPosts }: { initialPosts: PostSummary[] | null }) {
   const posts = useResource(getLatestPosts, undefined, initialPosts);
 
   if (!posts.data) {
@@ -76,12 +62,8 @@ export function LatestNews({ initialPosts }: { initialPosts: Post[] | null }) {
   );
 }
 
-export function UpcomingActivities({
-  initialData,
-}: {
-  initialData: { events: Event[]; now: number } | null;
-}) {
-  const events = useResource(loadUpcoming, undefined, initialData);
+export function UpcomingActivities({ initialEvents }: { initialEvents: EventSummary[] | null }) {
+  const events = useResource(getUpcomingEvents, undefined, initialEvents);
 
   if (!events.data) {
     return events.status === "error" ? (
@@ -91,9 +73,7 @@ export function UpcomingActivities({
     );
   }
 
-  const upcomingEvents = getUpcoming(events.data.events, events.data.now);
-
-  if (upcomingEvents.length === 0) {
+  if (events.data.length === 0) {
     return (
       <p className="border border-dashed border-border-subtle bg-bg-page px-5 py-6 text-sm leading-6 text-text-secondary">
         Nu sunt activități viitoare anunțate momentan. Revenim cu vești!
@@ -103,7 +83,7 @@ export function UpcomingActivities({
 
   return (
     <div className="motion-fade grid gap-3">
-      {upcomingEvents.map((event) => (
+      {events.data.map((event) => (
         <article
           key={event.id}
           className="brand-card flex gap-4 bg-bg-surface p-5"
@@ -138,7 +118,7 @@ export function UpcomingActivities({
               </Link>
             </h4>
             <p className="mt-1 line-clamp-2 text-sm leading-5 text-text-secondary">
-              {event.description}
+              {event.summary}
             </p>
             <Link
               href={`/evenimente/${event.slug}`}

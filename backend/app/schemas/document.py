@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.media import HttpsUrl
+from app.schemas.page import Page
 
 
 def _validate_file_url(value: str | None) -> str | None:
@@ -55,3 +56,8 @@ class DocumentResponse(DocumentFields):
     id: int
     published_at: datetime
     created_at: datetime
+
+
+class DocumentPage(Page[DocumentResponse]):
+    # Every public category, not only those of this page.
+    categories: list[str]

@@ -76,7 +76,7 @@ function Preview({ post }: { post: Post }) {
         Card pe pagina principală și în arhivă
       </p>
       <div className="max-w-sm">
-        <PostCard post={post} />
+        <PostCard post={{ ...post, summary: post.excerpt || post.content }} />
       </div>
       <p className="text-xs font-semibold text-text-secondary">Pagina articolului</p>
       <div className="bg-bg-surface">

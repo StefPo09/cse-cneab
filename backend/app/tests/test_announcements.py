@@ -132,6 +132,43 @@ def test_only_two_posts_of_a_section_can_be_pinned(admin) -> None:
     assert admin.patch(draft_url, json={"status": "published"}).status_code == 200
 
 
+def test_the_feed_pages_pinned_posts_first_without_repeats(admin, reader) -> None:
+    create(admin, "nou", published_at="2026-03-01T10:00:00")
+    create(admin, "mijloc", published_at="2026-02-01T10:00:00")
+    create(admin, "fixat", published_at="2026-01-01T10:00:00", is_pinned=True)
+    create(
+        admin, "fixat-expirat", published_at="2025-12-01T10:00:00",
+        is_pinned=True, expires_at="2026-01-02T10:00:00Z",
+    )
+
+    slugs, cursor = [], ""
+    while cursor is not None:
+        page = reader.get(f"/api/v1/posts/feed?limit=1{cursor and f'&cursor={cursor}'}").json()
+        slugs += [post["slug"] for post in page["items"]]
+        cursor = page["next_cursor"]
+
+    assert slugs == ["fixat", "nou", "mijloc", "fixat-expirat"]
+    current = reader.get("/api/v1/posts/feed?active=true").json()["items"]
+    assert [post["slug"] for post in current] == ["fixat", "nou", "mijloc"]
+
+
+def test_the_feed_filters_and_names_the_choices_of_the_section(admin, reader) -> None:
+    create(admin, "burse", category="important", tags=["burse", "examene"])
+    create(admin, "sport", category="opportunity", tags=["sport"])
+    create(admin, "ciorna", status="draft", category="event_update", tags=["cultura"])
+
+    page = reader.get("/api/v1/posts/feed?type=news&category=important&tag=burse").json()
+
+    assert [post["slug"] for post in page["items"]] == ["burse"]
+    assert page["items"][0]["tags"] == ["burse", "examene"]
+    assert page["items"][0]["is_expired"] is False
+    # All that readers can choose from, and nothing that only a draft has.
+    assert page["categories"] == ["important", "opportunity"]
+    assert page["tags"] == ["burse", "examene", "sport"]
+    assert reader.get("/api/v1/posts/feed?category=important&tag=sport").json()["items"] == []
+    assert reader.get("/api/v1/posts/feed?tag=altceva").status_code == 422
+
+
 def test_drafts_and_archived_posts_stay_private(admin, reader) -> None:
     create(admin, "ciorna", status="draft", is_pinned=True, category="important")
     create(admin, "arhivat", status="archived", expires_at=in_hours(1))

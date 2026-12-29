@@ -51,12 +51,18 @@ export function eventInstant(value: string): Date {
 }
 
 /** Without an end time, an event lasts until the end of its first day. */
-export function eventHasEnded(event: Event, now: number = Date.now()): boolean {
+export function eventHasEnded(
+  event: Pick<Event, "starts_at" | "ends_at">,
+  now: number = Date.now(),
+): boolean {
   const end = event.ends_at ?? `${event.starts_at.slice(0, 10)}T23:59:59`;
   return eventInstant(end).getTime() < now;
 }
 
-export function eventState(event: Event, now: number = Date.now()): EventState {
+export function eventState(
+  event: Pick<Event, "starts_at" | "ends_at" | "status">,
+  now: number = Date.now(),
+): EventState {
   if (event.status === "cancelled") return "cancelled";
   if (eventHasEnded(event, now)) return "completed";
   return eventInstant(event.starts_at).getTime() > now ? "upcoming" : "ongoing";

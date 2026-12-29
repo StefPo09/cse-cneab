@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import fixtures from "./event-fixtures.json";
+import { feedPage } from "./feed";
 
 const open = fixtures["eveniment-deschis"];
 const cancelled = fixtures["eveniment-anulat"];
@@ -17,9 +18,23 @@ const json = (body: unknown, status = 200) => ({
   body: JSON.stringify(body),
 });
 
+/** The events feed, filtered as the server would; everything here is upcoming. */
+function eventsFeed(url: string, events: (typeof open | typeof cancelled)[]) {
+  const asked = new URL(url).searchParams;
+  const items = events.filter(
+    (event) =>
+      asked.get("when") !== "past" &&
+      (!asked.get("category") || event.category === asked.get("category")),
+  );
+  return json({
+    ...feedPage(items.map((event) => ({ ...event, summary: event.description }))),
+    categories: events.map((event) => event.category),
+  });
+}
+
 async function stubEventList(page: Page) {
   await page.route("**/api/v1/**", (route) =>
-    route.fulfill(json([open, cancelled])),
+    route.fulfill(eventsFeed(route.request().url(), [open, cancelled])),
   );
 }
 
@@ -186,7 +201,11 @@ test("the homepage and the calendar mark a cancelled event", async ({ page }) =>
   // A few days before it, so it is upcoming and in the month the calendar opens on.
   await page.clock.setFixedTime("2099-01-10T12:00:00Z");
   await page.route("**/api/v1/**", (route) =>
-    route.fulfill(json(route.request().url().includes("/events") ? [cancelled] : [])),
+    route.fulfill(
+      route.request().url().includes("/events/")
+        ? eventsFeed(route.request().url(), [cancelled])
+        : json(route.request().url().includes("/feed") ? feedPage() : []),
+    ),
   );
 
   await page.goto("/");

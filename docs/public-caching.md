@@ -55,7 +55,8 @@ pagină îl poate arăta încă până la 5 minute după `expires_at`.
 ## Browser
 
 `backend/app/core/cache_policy.py` pune `Cache-Control: private, max-age=60` și
-`Vary: Cookie` doar pe răspunsurile `200` la `GET` pentru conținutul din tabel,
+`Vary: Cookie` doar pe răspunsurile `200` la `GET` pentru conținutul din tabel
+(inclusiv paginile `/posts/feed`, `/events/feed` și `/documents/feed`),
 cerute fără sesiune și fără cookie nou în răspuns. Restul `/api/v1` primește
 `no-store`. Copia din browser nu poate fi invalidată; de aici durata scurtă.
 
