@@ -1,4 +1,4 @@
-"""python -m loadtest [--profile smoke|read|writes|mixed] (see docs/load-testing.md)."""
+"""python -m loadtest [--profile smoke|read|writes|mixed] (see reference/load-testing.md)."""
 
 import argparse
 import asyncio
@@ -20,7 +20,7 @@ import httpx
 
 from loadtest.engine import Run, check_limits
 from loadtest.guard import HOST, child_environment
-from loadtest.integrity import verify
+from loadtest.integrity import pending_emails, verify
 from loadtest.journeys import PROFILES, SMOKE_JOURNEYS, VirtualUser
 from loadtest.report import markdown, summarize, summarize_stage
 from loadtest.rules import check_rules
@@ -98,13 +98,6 @@ async def run_stage(run: Run, users: list[VirtualUser], profile: str, seconds: f
     return perf_counter() - started
 
 
-async def pending_emails(database: Path) -> int:
-    with closing(sqlite3.connect(database)) as connection:
-        return connection.execute(
-            "SELECT COUNT(*) FROM email_deliveries WHERE status = 'pending'"
-        ).fetchone()[0]
-
-
 async def execute(options: argparse.Namespace, work: Path, processes: list[subprocess.Popen]) -> dict:
     database = work / "loadtest.sqlite3"
     api_port, web_port = free_port(), free_port()
@@ -128,6 +121,7 @@ async def execute(options: argparse.Namespace, work: Path, processes: list[subpr
             SMTP_PORT=str(sink.port),
             SMTP_STARTTLS="false",
             SMTP_FROM_EMAIL="loadtest@example.com",
+            LOADTEST_EMAIL_INTERVAL=str(options.email_interval),
         )
         with log.open("w", encoding="utf-8") as output:
             server = subprocess.Popen(
@@ -183,8 +177,8 @@ async def execute(options: argparse.Namespace, work: Path, processes: list[subpr
         run.stage = "rules"
         rules = await check_rules(run, manifest, sessions)
 
-        for _ in range(int(options.drain_seconds)):
-            if await pending_emails(database) == 0:
+        for _ in range(90 if smoke else 0):
+            if pending_emails(database) == 0:
                 break
             await asyncio.sleep(1)
 
@@ -194,7 +188,8 @@ async def execute(options: argparse.Namespace, work: Path, processes: list[subpr
         await asyncio.to_thread(stop, server)
 
         database_bytes = sum(path.stat().st_size for path in work.glob("loadtest.sqlite3*"))
-        integrity = verify(database, run.accepted, sink.messages)
+        backlog = pending_emails(database)
+        integrity = verify(database, run.accepted, sink.messages, drained=smoke)
         strangers = sorted(name for name in sink.recipients if not name.endswith("@example.com"))
 
     failures = [f"Rule broken: {rule['name']} {rule['statuses']}" for rule in rules if not rule["passed"]]
@@ -202,7 +197,7 @@ async def execute(options: argparse.Namespace, work: Path, processes: list[subpr
     unexpected: dict[str, int] = {}
     for sample in run.samples:
         if not sample.expected:
-            key = f"{sample.name} -> {sample.status or 'no answer'}"
+            key = f"{sample.name} -> {sample.status or sample.error}"
             unexpected[key] = unexpected.get(key, 0) + 1
     failures += [f"Unexpected answer: {key} ({count} times)" for key, count in unexpected.items()]
     if server_stats["busy_errors"]:
@@ -225,7 +220,7 @@ async def execute(options: argparse.Namespace, work: Path, processes: list[subpr
             "max_rps": options.max_rps,
             "stage_seconds": None if smoke else options.duration,
             "frontend": "yes" if web else "no",
-            "email_worker_interval_seconds": 1,
+            "email_worker_interval_seconds": options.email_interval,
         },
         "dataset": manifest["dataset"],
         "cold": summarize([sample for sample in run.samples if sample.stage == "cold"]),
@@ -234,6 +229,7 @@ async def execute(options: argparse.Namespace, work: Path, processes: list[subpr
         "server": server_stats,
         "database_mb": round(database_bytes / 1024 / 1024, 1),
         "emails_sent": sink.messages,
+        "emails_waiting": backlog,
         "failures": failures,
     }
 
@@ -252,10 +248,15 @@ def parse(arguments: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--duration", type=float, default=30, help="seconds per stage")
     parser.add_argument("--think", type=float, default=1.0, help="average pause between journeys, seconds")
     parser.add_argument("--max-rps", type=float, default=200, help="cap on requests per second")
-    parser.add_argument("--drain-seconds", type=float, default=90, help="wait for queued e-mails")
+    parser.add_argument(
+        "--email-interval", type=float,
+        help="seconds between e-mail batches (default: 1 for smoke, else 15 as in production)",
+    )
     parser.add_argument("--frontend", action="store_true", help="also load pages; needs `npm run build`")
     parser.add_argument("--report-dir", type=Path, help="where to write report.json and report.md")
     options = parser.parse_args(arguments)
+    if options.email_interval is None:
+        options.email_interval = 1 if options.profile == "smoke" else 15
     try:
         check_limits(options.stages, options.duration, options.max_rps)
         if not 0 <= options.think <= 60:
@@ -270,7 +271,7 @@ def parse(arguments: list[str] | None = None) -> argparse.Namespace:
 def main() -> int:
     options = parse()
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(errors="replace")
+        stream.reconfigure(encoding="utf-8", errors="replace")
     processes: list[subprocess.Popen] = []
     with tempfile.TemporaryDirectory(prefix="cse-cneab-load-", ignore_cleanup_errors=True) as directory:
         work = Path(directory).resolve()

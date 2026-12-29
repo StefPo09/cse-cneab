@@ -1,4 +1,4 @@
-# The longer load profiles (docs/load-testing.md). Everything runs against a
+# The longer load profiles (reference/load-testing.md). Everything runs against a
 # throwaway copy of the app inside the runner, never against a deployed site.
 # The short run that guards every change is the `load-smoke` job in ci.yml.
 name: Load test

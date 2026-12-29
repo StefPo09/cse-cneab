@@ -7,7 +7,17 @@ import sqlite3
 from loadtest.seed_counts import COUNTS
 
 
-def verify(database: Path, accepted: dict[str, int], sent_messages: int) -> list[str]:
+def pending_emails(database: Path) -> int:
+    with closing(sqlite3.connect(database)) as connection:
+        return connection.execute(
+            "SELECT COUNT(*) FROM email_deliveries WHERE status = 'pending'"
+        ).fetchone()[0]
+
+
+def verify(
+    database: Path, accepted: dict[str, int], sent_messages: int, *, drained: bool = True
+) -> list[str]:
+    """`drained` is False when the queue was not given time to empty."""
     problems: list[str] = []
     with closing(sqlite3.connect(database)) as connection:
         def one(statement: str) -> int:
@@ -45,11 +55,16 @@ def verify(database: Path, accepted: dict[str, int], sent_messages: int) -> list
         ):
             problems.append("A section has more than two pinned posts.")
 
-        unsent = one("SELECT COUNT(*) FROM email_deliveries WHERE status != 'sent'")
+        unsent = one(
+            "SELECT COUNT(*) FROM email_deliveries WHERE status "
+            + ("!= 'sent'" if drained else "= 'failed' OR attempts > 0 AND status != 'sent'")
+        )
         if unsent:
             problems.append(f"{unsent} e-mails were not sent.")
         delivered = one("SELECT COUNT(*) FROM email_deliveries WHERE status = 'sent'")
-        if delivered != sent_messages:
+        # Stopping the server can interrupt the one message being sent.
+        in_flight = 0 if drained else 1
+        if not 0 <= sent_messages - delivered <= in_flight:
             problems.append(
                 f"The mail server received {sent_messages} messages for {delivered} deliveries."
             )

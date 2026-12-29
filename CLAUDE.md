@@ -63,6 +63,8 @@ npm run test:e2e                # serves the existing build on :3010 (or E2E_POR
 npx playwright test -g "mobile menu"
 ```
 
+Load tests (from `backend/`; `reference/load-testing.md`): `uv run python -m loadtest --profile mixed` (`--frontend` after `npm run build`). The runner starts its own API with a temporary database and fake mail server and takes no target address; keep it that way. The `load-smoke` group runs the short profile.
+
 `scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. `page.route` cannot reach server-side fetches, so `playwright.config.ts` starts three stubs. The main server uses `frontend/e2e/stub-backend.mjs` (:3011): detail pages by slug, and 503 for lists, so the browser loads those. A second `next start` uses `e2e/support/stub-public-data.mjs`, which serves the lists (`e2e/server-rendering.spec.ts`). A third pair serves the caching tests. `E2E_PORT` and `E2E_STUB_PORT` move the ports when another checkout holds them. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
 
 ## When a check fails
@@ -70,6 +72,8 @@ npx playwright test -g "mobile menu"
 Whether it fails locally or on GitHub: find the cause, fix it and rerun until everything passes. Never skip the hook (`--no-verify`), and never delete, skip or weaken a test to get a pass. After a push, watch the GitHub run (`gh run watch`) until it finishes.
 
 SQLite is the only supported database; `config.py` rejects any other `DATABASE_URL`.
+
+A limit or uniqueness check must hold for simultaneous requests: flush first (that takes SQLite's write lock), then count, and turn `IntegrityError` into 409 (`check_role_limit`, `_flush` in `endpoints/posts.py`). New such writes get a case in `loadtest/rules.py`.
 
 ## Architecture
 

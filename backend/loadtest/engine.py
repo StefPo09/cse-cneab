@@ -32,6 +32,7 @@ class Sample:
     milliseconds: float
     status: int  # 0 when no answer arrived
     expected: bool
+    error: str = ""  # why there was no answer
 
 
 class RateLimiter:
@@ -82,6 +83,9 @@ class Run:
             follow_redirects=False,
             trust_env=False,  # a proxy from the shell must not see these requests
             verify=self._ssl,
+            # uvicorn closes a connection idle for 5 s. Dropping it first avoids
+            # sending on a socket that is just being closed.
+            limits=httpx.Limits(keepalive_expiry=2),
             event_hooks={"request": [self._guard]},
         )
 
@@ -100,12 +104,13 @@ class Run:
         await self.limiter.wait()
         kind = kind or ("read" if method == "GET" else "write")
         started = perf_counter()
+        error = ""
         try:
             response = await client.request(method, url, **options)
             status = response.status_code
-        except httpx.HTTPError:
-            response, status = None, 0
+        except httpx.HTTPError as failure:
+            response, status, error = None, 0, type(failure).__name__
         self.samples.append(Sample(
-            self.stage, name, kind, (perf_counter() - started) * 1000, status, status in expect,
+            self.stage, name, kind, (perf_counter() - started) * 1000, status, status in expect, error,
         ))
         return response if status in expect else None

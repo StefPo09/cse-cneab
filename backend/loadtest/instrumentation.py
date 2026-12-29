@@ -9,6 +9,7 @@ from sqlalchemy import event
 class DatabaseStats:
     def __init__(self) -> None:
         self.busy_errors = 0
+        self.busy_statements: dict[str, int] = {}
         self.statements: dict[str, list[float]] = {}  # count, total ms, slowest ms
 
     def attach(self, engine) -> None:
@@ -32,6 +33,8 @@ class DatabaseStats:
         message = str(context.original_exception).lower()
         if "locked" in message or "busy" in message:
             self.busy_errors += 1
+            statement = " ".join((context.statement or "COMMIT").split())[:240]
+            self.busy_statements[statement] = self.busy_statements.get(statement, 0) + 1
 
     def slowest(self, limit: int = 8) -> list[dict]:
         ranked = sorted(self.statements.items(), key=lambda item: item[1][1], reverse=True)[:limit]
@@ -82,5 +85,6 @@ def process_stats(database: DatabaseStats) -> dict:
         "cpu_seconds": round(process_time(), 2),
         "peak_memory_mb": round(peak_memory_bytes() / 1024 / 1024, 1),
         "busy_errors": database.busy_errors,
+        "busy_statements": database.busy_statements,
         "slow_statements": database.slowest(),
     }

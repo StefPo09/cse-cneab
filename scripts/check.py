@@ -83,7 +83,7 @@ BROWSER_GROUPS["public-site"] = [
 ]
 
 OTHER_GROUPS = ("lint-build", "coverage")
-# A short load test of a throwaway API and the built pages (docs/load-testing.md).
+# A short load test of a throwaway API and the built pages (reference/load-testing.md).
 LOAD_GROUP = "load-smoke"
 ALL_GROUPS = (*OTHER_GROUPS[::-1], *BACKEND_GROUPS, *BROWSER_GROUPS, LOAD_GROUP)
 

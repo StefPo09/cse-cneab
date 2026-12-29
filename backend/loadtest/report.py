@@ -100,7 +100,9 @@ def markdown(report: dict) -> str:
         "",
         f"- CPU time {server['cpu_seconds']} s, peak memory {server['peak_memory_mb']} MB",
         f"- Database {report['database_mb']} MB, busy/locked errors {server['busy_errors']}",
-        f"- E-mails accepted by the fake server: {report['emails_sent']}",
+        f"- E-mails: {report['emails_sent']} accepted by the fake server, "
+        f"{report['emails_waiting']} still queued (one batch every "
+        f"{report['config']['email_worker_interval_seconds']} s)",
         "",
         "Statements by total time (as the application sees it, waiting included):",
         "",
@@ -112,6 +114,12 @@ def markdown(report: dict) -> str:
             f"| {item['count']} | {item['total_ms']} | {item['max_ms']} "
             f"| `{item['statement'][:120].replace('|', '/')}` |"
         )
+    if server["busy_statements"]:
+        lines += ["", "Statements that gave up waiting for the database:", ""]
+        lines += [
+            f"- {count} × `{statement[:120]}`"
+            for statement, count in server["busy_statements"].items()
+        ]
     lines += ["", "## Concurrent writes", ""]
     lines += [
         f"- {'ok' if rule['passed'] else 'FAILED'}: {rule['name']} {rule['statuses']}"

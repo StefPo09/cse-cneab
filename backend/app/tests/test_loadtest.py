@@ -19,7 +19,7 @@ from loadtest.__main__ import parse
 from loadtest.engine import RateLimiter, Run, Sample, check_limits
 from loadtest.guard import UnsafeTarget, child_environment, require_own_server
 from loadtest.instrumentation import DatabaseStats, peak_memory_bytes
-from loadtest.integrity import verify
+from loadtest.integrity import pending_emails, verify
 from loadtest.report import percentile, summarize_stage
 from loadtest.server import require_disposable
 from loadtest.sink import MailSink
@@ -155,6 +155,37 @@ def test_damaged_data_is_reported(tmp_path: Path) -> None:
     assert "received 2 messages for 0 deliveries" in problems
 
 
+def test_a_queued_email_is_backlog_and_a_failed_one_is_not(tmp_path: Path) -> None:
+    database = tmp_path / "queue.sqlite3"
+    engine = create_engine(f"sqlite:///{database.as_posix()}")
+    Base.metadata.create_all(engine)
+    engine.dispose()
+    nothing = {"votes": 0, "feedback": 0, "posts": 0}
+
+    def emails(drained: bool) -> str:
+        problems = verify(database, nothing, sent_messages=0, drained=drained)
+        return " ".join(problem for problem in problems if "e-mails" in problem)
+
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute(
+            "INSERT INTO email_deliveries (notification_id, status, attempts, created_at,"
+            " next_attempt_at) VALUES (1, 'pending', 0, '2027-01-01', '2027-01-01')"
+        )
+    assert pending_emails(database) == 1
+    assert emails(drained=False) == ""
+    assert emails(drained=True) == "1 e-mails were not sent."
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("UPDATE email_deliveries SET attempts = 1")
+    assert emails(drained=False) == "1 e-mails were not sent."
+
+
+@pytest.mark.parametrize(("arguments", "seconds"), [
+    ([], 1), (["--profile", "mixed"], 15), (["--profile", "writes", "--email-interval", "3"], 3),
+])
+def test_capacity_profiles_keep_the_production_email_pace(arguments, seconds) -> None:
+    assert parse(arguments).email_interval == seconds
+
+
 def test_busy_errors_and_statements_are_recorded(tmp_path: Path) -> None:
     database = tmp_path / "busy.sqlite3"
     with closing(sqlite3.connect(database)) as holder:
@@ -170,6 +201,7 @@ def test_busy_errors_and_statements_are_recorded(tmp_path: Path) -> None:
         holder.rollback()
         engine.dispose()
     assert stats.busy_errors == 1
+    assert stats.busy_statements == {"INSERT INTO item VALUES ('x')": 1}
     assert [item["statement"] for item in stats.slowest()] == ["SELECT value FROM item WHERE value = ?"]
     assert peak_memory_bytes() > 1_000_000
 
