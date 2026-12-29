@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 
+import { ContentImage } from "@/components/content-image";
 import { getPublicDocuments, type AdminDocument } from "@/lib/api";
 import { formatDate } from "@/lib/dates";
 import { normalizeSearchText } from "@/lib/search";
@@ -201,12 +201,11 @@ export function PublicDocuments({
                         id={`document-preview-${document.id}`}
                         className="relative mt-4 aspect-video overflow-hidden bg-bg-page"
                       >
-                        <Image
+                        <ContentImage
                           src={document.file_url}
                           alt={`Previzualizare: ${document.title}`}
                           fill
                           sizes="(max-width: 768px) 100vw, 50vw"
-                          unoptimized
                           className="object-contain"
                         />
                       </div>

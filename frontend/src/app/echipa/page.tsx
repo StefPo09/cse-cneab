@@ -87,7 +87,8 @@ export default function TeamPage() {
               src="/bex-logo.png"
               alt="Sigla Biroului Executiv al CȘE CNEAB"
               fill
-              priority
+              loading="eager"
+              fetchPriority="high"
               sizes="(max-width: 768px) 80vw, 300px"
               className="object-contain"
             />
