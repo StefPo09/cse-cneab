@@ -58,3 +58,13 @@ Capture before/after:
 - Removing required interactions to improve synthetic scores.
 - Duplicating the separate admin dashboard code-splitting plan.
 - Adding a new state-management framework without demonstrated need.
+
+## Audit findings (2026-12-29)
+What the production build showed, and what this changes in the plan.
+
+- `src/lib/api.ts` held public and staff requests in one module, so every public page downloaded the staff client and the passkey code. **Fix:** move staff requests to `src/lib/admin-api.ts`; the install prompt, which is on every page, asks who is signed in by itself.
+- The homepage links to `/admin/login`, and Next.js prefetched the sign-in code when the link came into view. **Fix:** `prefetch={false}` on those links.
+- No third-party scripts; the QR library is already in the lazy admin events section. Nothing to do.
+- Turning data components (team, profile, presentation) into Server Components: **not done**. Their client versions stay as the fallback and refresh data when a page is shown again, so no code would leave the bundle.
+- `web-vitals.tsx` is left as it is: plan 08 builds on it.
+- Hydration and long tasks: measured with a 4x CPU throttle, too noisy on a development machine to support a claim. Script bytes are the measured result.
