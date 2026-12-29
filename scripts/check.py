@@ -49,6 +49,12 @@ BACKEND_GROUPS = {
 
 # Browser tests are selected by title; the last group takes everything else.
 _TITLES = {
+    "fonts": [
+        "pages preload and download only the two Montserrat font files",
+        "Romanian diacritics are drawn in Montserrat in headings, text and controls",
+        "moving between pages downloads no font a second time",
+        "text stays readable while the web font is still loading",
+    ],
     "light-mode": ["app stays in light mode and exposes no theme switcher"],
     "palette": ["approved brand palette stays identical across the whole app"],
     "login-errors": ["admin login reports rejected credentials accessibly"],
@@ -66,6 +72,13 @@ _TITLES = {
         "banned IP is redirected from the authentication page to the block notice",
         "banned IP is also redirected when opening the admin workspace directly",
         "login displays the one-attempt-remaining warning after the fourth failed attempt",
+    ],
+    "admin-polling": [
+        "polling pauses in a hidden tab and refreshes when it is shown again",
+        "polling never overlaps a request that is still on its way",
+        "polling backs off after failures and keeps the loaded data",
+        "polling gives up on a read that never answers and tries again",
+        "polling stops for closed sections and after signing out",
     ],
     "passkey-login": [
         "a passkey added in the panel signs in with a virtual authenticator",

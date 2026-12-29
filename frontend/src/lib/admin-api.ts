@@ -29,6 +29,7 @@ import type {
   TwoFactorAccounts,
 } from "@/lib/api";
 import type { CacheTag } from "@/lib/cache-tags";
+import { READ_TIMEOUT_MS } from "@/lib/polling";
 import { createPasskey, getPasskey } from "@/lib/webauthn";
 
 /** Sign-in and staff requests. Only the pages under `/admin` may import this. */
@@ -65,10 +66,28 @@ export function onAuthError(listener: (status: 401 | 403) => void): () => void {
   };
 }
 
+/**
+ * A read that never answers would stop its section from refreshing, so it is
+ * given up. Changes are left alone: the server may already have applied them.
+ */
 async function adminRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  if (init.method && init.method !== "GET") return sendRequest<T>(path, init);
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new Error("Serverul nu a răspuns la timp.")),
+    READ_TIMEOUT_MS,
+  );
+  try {
+    return await sendRequest<T>(path, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     ...init,
     cache: "no-store",

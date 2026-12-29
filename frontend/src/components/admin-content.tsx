@@ -27,6 +27,7 @@ import {
   updateAdminPoll,
 } from "@/lib/admin-api";
 import type { AdminDocument, AdminPoll, Post } from "@/lib/api";
+import { POLL_INTERVALS } from "@/lib/polling";
 import { useResource } from "@/lib/use-resource";
 
 // Only the administrator manages articles and documents, so others skip them.
@@ -36,7 +37,7 @@ const loadNoDocuments = async (): Promise<AdminDocument[]> => [];
 export function AdminContent({ isAdmin }: { isAdmin: boolean }) {
   const posts = useResource(isAdmin ? getAdminPosts : loadNoPosts);
   const documents = useResource(isAdmin ? getAdminDocuments : loadNoDocuments);
-  const polls = useResource(getAdminPolls, 5000);
+  const polls = useResource(getAdminPolls, POLL_INTERVALS.polls);
   const resources = [posts, documents, polls];
   const { busy, error, notice, run } = useAdminAction(() =>
     Promise.all(resources.map((resource) => resource.refresh())),
