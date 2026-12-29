@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { cache } from "react";
 
-import type { AdminDocument, Event, Post, TeamMember, TeamPresentation } from "@/lib/api";
+import type { AdminDocument, Event, Faq, Post, TeamMember, TeamPresentation } from "@/lib/api";
 import type { CacheTag } from "@/lib/cache-tags";
 import { PUBLIC_PATHS } from "@/lib/public-paths";
 import { backendUrl } from "@/lib/server/backend";
@@ -58,3 +58,4 @@ export const readTeamPresentation = cache(() =>
 export const readDocuments = cache(() =>
   read<AdminDocument[]>(PUBLIC_PATHS.documents, "documents"),
 );
+export const readFaqs = cache(() => read<Faq[]>(PUBLIC_PATHS.faq, "faq"));

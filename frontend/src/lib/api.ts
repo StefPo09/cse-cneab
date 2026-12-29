@@ -1,4 +1,5 @@
 import type { MediaInfo } from "@/lib/media";
+import type { EventCategory } from "@/lib/events";
 import type { CacheTag } from "@/lib/cache-tags";
 import { PUBLIC_PATHS } from "@/lib/public-paths";
 import { createPasskey, getPasskey } from "@/lib/webauthn";
@@ -10,6 +11,30 @@ export const ROLE_LABELS = {
   secretary: "Secretar Executiv",
   user: "Utilizator",
 } as const;
+
+export const FAQ_CATEGORIES = {
+  about: "Despre CȘE și reprezentare",
+  bex: "Biroul Executiv",
+  events: "Evenimente și participare",
+  feedback: "Idei, feedback și sesizări",
+  elections: "Alegeri și implicare",
+  documents: "Documente și informații oficiale",
+} as const;
+
+export type FaqCategory = keyof typeof FAQ_CATEGORIES;
+
+export type Faq = {
+  id: number;
+  question: string;
+  answer: string;
+  category: FaqCategory;
+  display_order: number;
+  status: "draft" | "published" | "archived";
+  created_at: string;
+  updated_at: string;
+};
+
+export type FaqInput = Pick<Faq, "question" | "answer" | "category" | "display_order" | "status">;
 
 export type User = {
   username: string;
@@ -154,6 +179,16 @@ export type Event = {
   cover_image_alt?: string | null;
   updated_at: string;
   status?: string;
+  category: EventCategory | null;
+  audience: string | null;
+  registration: "unknown" | "required" | "not_required";
+  registration_url: string | null;
+  registration_deadline: string | null;
+  registration_note: string | null;
+  info_url: string | null;
+  organiser_contact: string | null;
+  rescheduled: boolean;
+  change_note: string | null;
 };
 
 export type FeedbackInput = {
@@ -215,7 +250,21 @@ export type EventInput = {
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
   status: "draft" | "published" | "cancelled" | "archived";
-};
+} & Partial<
+  Pick<
+    Event,
+    | "category"
+    | "audience"
+    | "registration"
+    | "registration_url"
+    | "registration_deadline"
+    | "registration_note"
+    | "info_url"
+    | "organiser_contact"
+    | "rescheduled"
+    | "change_note"
+  >
+>;
 
 export type DocumentInput = {
   title: string;
@@ -784,6 +833,38 @@ export function purgeMedia(id: number): Promise<void> {
   return adminRequest<void>(`/media/${id}/permanent`, { method: "DELETE" });
 }
 
+export function getAdminFaqs(): Promise<Faq[]> {
+  return adminRequest<Faq[]>("/faq?public_only=false");
+}
+
+export function createFaq(faq: FaqInput): Promise<Faq> {
+  return publicChange(
+    "faq",
+    adminRequest<Faq>("/faq", {
+      method: "POST",
+      body: JSON.stringify(faq),
+    }),
+  );
+}
+
+export function updateAdminFaq(id: number, faq: Partial<FaqInput>): Promise<Faq> {
+  return publicChange(
+    "faq",
+    adminRequest<Faq>(`/faq/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(faq),
+    }),
+  );
+}
+
+export function deleteAdminFaq(id: number): Promise<void> {
+  return publicChange("faq", adminRequest<void>(`/faq/${id}`, { method: "DELETE" }));
+}
+
+export function getPublicFaqs(): Promise<Faq[] | null> {
+  return getPublicItems<Faq>(PUBLIC_PATHS.faq);
+}
+
 export function createPoll(poll: {
   question: string;
   description?: string | null;
@@ -849,7 +930,7 @@ export function voteOnPoll(
   });
 }
 
-export type SearchType = "news" | "impact" | "event" | "document" | "member";
+export type SearchType = "news" | "impact" | "event" | "document" | "member" | "faq";
 
 export type SearchItem = {
   id: number;
@@ -922,7 +1003,8 @@ export function getPublishedImpactPosts(): Promise<Post[] | null> {
 }
 
 export function getPublishedEvents(): Promise<Event[] | null> {
-  return getPublicItems<Event>(PUBLIC_PATHS.events);
+  // Without the session cookie, so staff see the same events as everyone else.
+  return getPublicItems<Event>(PUBLIC_PATHS.events, { credentials: "omit" });
 }
 
 export function getActiveTeamMembers(): Promise<TeamMember[] | null> {

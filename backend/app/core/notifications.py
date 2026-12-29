@@ -54,10 +54,21 @@ def _last_sunday(year: int, month: int) -> datetime:
     return last - timedelta(days=(last.weekday() + 1) % 7)
 
 
+def local_wall_time(value: datetime) -> datetime:
+    """Event times are stored as Romanian wall-clock time, without an offset.
+
+    A value that carries an offset is converted; one without already is local.
+    """
+    if value.tzinfo is None:
+        return value
+    value = value.astimezone(timezone.utc)
+    summer = _last_sunday(value.year, 3) <= value < _last_sunday(value.year, 10)
+    return (value + timedelta(hours=3 if summer else 2)).replace(tzinfo=None)
+
+
 def local_time(value: datetime | None) -> str | None:
     """Romanian time, without needing a time zone database on Windows."""
     if value is None:
         return None
-    value = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
-    summer = _last_sunday(value.year, 3) <= value < _last_sunday(value.year, 10)
-    return (value + timedelta(hours=3 if summer else 2)).strftime("%d.%m.%Y %H:%M")
+    value = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+    return local_wall_time(value).strftime("%d.%m.%Y %H:%M")

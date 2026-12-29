@@ -13,6 +13,7 @@ specific unei sesiuni nu se păstrează.
 | Echipa și profilurile | `team-members` | 60 s | imediat la deschiderea paginii |
 | Prezentarea BEx | `team-presentation` | 60 s | imediat la deschiderea paginii |
 | Documentele publice | `documents` | 60 s | imediat la deschiderea paginii |
+| Întrebările frecvente | `faq` | 60 s | imediat la deschiderea paginii |
 | `sitemap.xml` | `posts`, `events`, `team-members` | — | imediat după modificarea din panou |
 | Căutarea publică | — | niciodată | imediat |
 | Fișiere încărcate, folosite de conținut publicat | — (nu trec prin optimizatorul de imagini) | 60 s | cel mult 60 s după retragere |
@@ -40,7 +41,7 @@ regula de 60 s de mai jos.
 ## Invalidare
 
 După ce API-ul confirmă crearea, modificarea sau ștergerea unui articol,
-eveniment, profil, document sau a prezentării BEx, panoul cere `POST /revalidare` cu eticheta respectivă
+eveniment, profil, document, întrebare frecventă sau a prezentării BEx, panoul cere `POST /revalidare` cu eticheta respectivă
 (`lib/api.ts`, `publicChange`). Ruta întreabă API-ul cine e conectat și acceptă
 doar un cont de personal cu parola schimbată; altfel nu invalidează nimic. Nu e
 nevoie de un secret comun între frontend și backend.

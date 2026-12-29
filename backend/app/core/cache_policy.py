@@ -21,6 +21,7 @@ _PUBLIC_PATHS = re.compile(
     r"(?:posts|events)(?:/\d+|/by-slug/[^/]+)?"
     r"|(?:documents|team-members)(?:/\d+)?"
     r"|team-presentation"
+    r"|faq"
     r")"
 )
 

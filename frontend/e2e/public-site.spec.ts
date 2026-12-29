@@ -70,6 +70,7 @@ test("approved brand palette stays identical across the whole app", async ({ pag
     "/echipa",
     "/sondaje",
     "/documente",
+    "/intrebari-frecvente",
     "/implica-te",
     "/admin/login",
   ]) {
@@ -155,6 +156,7 @@ test("public pages and PWA resources are served", async ({ page, request }) => {
     "/echipa",
     "/sondaje",
     "/documente",
+    "/intrebari-frecvente",
     "/implica-te",
     "/admin/login",
     "/robots.txt",

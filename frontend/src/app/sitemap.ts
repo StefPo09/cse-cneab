@@ -25,7 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const [posts, events, members] = await Promise.all([
     getPublicItems<Post>("/posts?status=published&limit=100", "posts"),
-    getPublicItems<Event>("/events?status=published&limit=100", "events"),
+    getPublicItems<Event>("/events?limit=100", "events"),
     getPublicItems<TeamMember>("/team-members?active_only=true&limit=100", "team-members"),
   ]);
 
@@ -38,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteSiteUrl("/echipa"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteSiteUrl("/sondaje"), changeFrequency: "weekly", priority: 0.6 },
     { url: absoluteSiteUrl("/documente"), changeFrequency: "monthly", priority: 0.6 },
+    { url: absoluteSiteUrl("/intrebari-frecvente"), changeFrequency: "monthly", priority: 0.6 },
     { url: absoluteSiteUrl("/confidentialitate"), changeFrequency: "yearly", priority: 0.3 },
   ];
 

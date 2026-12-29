@@ -135,6 +135,16 @@ export function DocumentCardSkeletons({ label }: { label: string }) {
   );
 }
 
+export function FaqSkeletons({ label }: { label: string }) {
+  return (
+    <SkeletonRegion label={label} className="grid gap-3">
+      {repeat(5, (index) => (
+        <Skeleton key={index} className="h-14 w-full" />
+      ))}
+    </SkeletonRegion>
+  );
+}
+
 export function PollSkeletons({ label }: { label: string }) {
   return (
     <SkeletonRegion label={label} className="grid gap-5">

@@ -125,6 +125,12 @@ export default function Home() {
                 </Link>
                 <Link
                   className="site-nav-link rounded-sm px-3 py-2"
+                  href="/intrebari-frecvente"
+                >
+                  Întrebări frecvente
+                </Link>
+                <Link
+                  className="site-nav-link rounded-sm px-3 py-2"
                   href="/admin/login"
                 >
                   Autentificare
@@ -191,6 +197,9 @@ export default function Home() {
               </Link>
               <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/documente">
                 Documente
+              </Link>
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/intrebari-frecvente">
+                Întrebări frecvente
               </Link>
               <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/admin/login">
                 Autentificare
@@ -367,6 +376,23 @@ export default function Home() {
       </section>
 
       <section
+        aria-labelledby="faq-heading"
+        className="bg-brand-gold-soft px-5 py-10"
+      >
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
+          <h2 id="faq-heading" className="font-serif text-2xl font-bold text-brand-navy">
+            Ai o întrebare despre CȘE?
+          </h2>
+          <Link
+            href="/intrebari-frecvente"
+            className="inline-flex items-center gap-2 bg-brand-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-emerald"
+          >
+            Vezi întrebările frecvente <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </section>
+
+      <section
         id="trimite-idee"
         className="scroll-mt-6 bg-bg-surface px-5 py-16 md:py-20"
       >
@@ -438,6 +464,9 @@ export default function Home() {
             </Link>
             <Link className="transition hover:text-white" href="/documente">
               Documente
+            </Link>
+            <Link className="transition hover:text-white" href="/intrebari-frecvente">
+              Întrebări frecvente
             </Link>
             <a className="transition hover:text-white" href="#trimite-idee">
               Contact

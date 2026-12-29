@@ -83,6 +83,19 @@ function answer(url, signedIn) {
       return member;
     case "/api/v1/team-presentation":
       return { title: "Prezentare de pe server", description: "Text de pe server.", updated_at: "2026-01-01T00:00:00" };
+    case "/api/v1/faq":
+      return [
+        {
+          id: 1,
+          question: "Întrebare de pe server?",
+          answer: "Răspuns de pe server.",
+          category: "about",
+          display_order: 0,
+          status: "published",
+          created_at: "2026-01-01T23:30:00",
+          updated_at: "2026-01-01T23:30:00",
+        },
+      ];
     case "/api/v1/documents":
       return [document(1, "Regulament de pe server", "Regulamente"), document(2, "Raport de pe server", "Rapoarte")];
     default:
