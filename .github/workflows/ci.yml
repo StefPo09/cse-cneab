@@ -62,6 +62,8 @@ jobs:
             group: two-factor
           - name: "Browser bans: blocked visitor routes"
             group: ban-routes
+          - name: "Admin polling: hidden tabs, overlap and backoff"
+            group: admin-polling
           - name: "Passkeys: sign-in and security section"
             group: passkey-login
           - name: "Render efficiency: React renders only what changed"

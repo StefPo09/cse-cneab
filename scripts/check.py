@@ -83,6 +83,13 @@ _TITLES = {
         "render efficiency: admin polling renders only what changed and keeps typed text",
         "render efficiency: a new notification does not render the open section again",
     ],
+    "admin-polling": [
+        "polling pauses in a hidden tab and refreshes when it is shown again",
+        "polling never overlaps a request that is still on its way",
+        "polling backs off after failures and keeps the loaded data",
+        "polling gives up on a read that never answers and tries again",
+        "polling stops for closed sections and after signing out",
+    ],
     "passkey-login": [
         "a passkey added in the panel signs in with a virtual authenticator",
         "a cancelled passkey prompt leaves password login usable",
