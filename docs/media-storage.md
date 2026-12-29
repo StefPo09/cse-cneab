@@ -55,8 +55,9 @@ Metadatele documentelor (de exemplu numele autorului) nu sunt șterse.
 Încărcarea nu publică nimic. Un fișier este servit vizitatorilor numai cât timp
 îl folosește un articol publicat, un eveniment publicat, un membru activ sau un
 document public. Altfel îl poate deschide doar personalul autentificat cu drept
-de încărcare. Răspunsurile publice pot fi păstrate în cache 5 minute, deci
-atât durează până dispare un fișier după retragerea conținutului. Copiile
+de încărcare. Browserul poate păstra un fișier public 60 de secunde (niciun
+proxy nu îl păstrează), deci atât durează până dispare după retragerea
+conținutului ([`public-caching.md`](public-caching.md)). Copiile
 descărcate deja nu pot fi retrase.
 
 ## Ștergere

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { ContentImage } from "@/components/content-image";
 import { getActiveTeamMembers, type TeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
@@ -49,7 +50,7 @@ export function TeamGrid({ initialMembers }: { initialMembers: TeamMember[] | nu
                 alt={member.photo_alt}
                 fallbackAlt={`Fotografie portret: ${member.name}`}
                 fill
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 20vw, 230px"
                 className="object-cover"
               />
             ) : (

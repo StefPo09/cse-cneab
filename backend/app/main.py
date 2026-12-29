@@ -9,6 +9,7 @@ from starlette.requests import Request
 from fastapi.responses import JSONResponse
 
 from app.api.v1.router import api_router
+from app.core.cache_policy import apply_cache_policy
 from app.core.config import settings
 from app.core.auth import (
     BROWSER_COOKIE,
@@ -167,5 +168,8 @@ async def log_server_errors(request: Request, call_next):
         )
     return response
 
+
+# Added last, so it sees the final response, cookies included.
+app.middleware("http")(apply_cache_policy)
 
 app.include_router(api_router, prefix="/api/v1")

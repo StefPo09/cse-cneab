@@ -48,7 +48,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Testele Playwright pornesc buildul production local pe portul 3010, separat de
+Testele Playwright pornesc buildul production local pe portul 3010 (și un API fals pe 3011), separat de
 portul 3005 folosit de aplicația production. Toate verificările, locale și din
 GitHub Actions, sunt definite în `scripts/check.py` și rulează automat la push și
 pull request (vezi „Verificări automate” în README-ul din rădăcină). Testele browserului verifică și focalizarea vizibilă la tastatură,

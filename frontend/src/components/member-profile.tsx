@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback } from "react";
 
+import { ContentImage } from "@/components/content-image";
 import { getTeamMember, type TeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { MemberProfileSkeleton } from "@/components/skeleton";
@@ -83,7 +84,8 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
                     fill
                     sizes="(max-width: 768px) 80vw, 280px"
                     className="object-cover"
-                    priority
+                    loading="eager"
+                    fetchPriority="high"
                   />
                 ) : (
                   <PortraitPlaceholder />

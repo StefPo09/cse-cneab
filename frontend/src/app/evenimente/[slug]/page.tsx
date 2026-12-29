@@ -121,7 +121,8 @@ export default async function EventPage({ params }: EventPageProps) {
               fallbackAlt={`Imagine pentru evenimentul ${event.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
-              priority
+              loading="eager"
+              fetchPriority="high"
               className="object-cover"
             />
           </div>

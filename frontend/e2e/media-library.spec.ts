@@ -262,3 +262,19 @@ test("media: text written for one article wins over the upload's own", async ({ 
   await expect(page.getByRole("img", { name: "Scena în timpul balului" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Elevi la balul bobocilor" })).toHaveCount(0);
 });
+
+test("media: changing alternative text expires the cached public pages", async ({ page }) => {
+  await stubPanel(page);
+  const expired: string[] = [];
+  await page.route("**/revalidare", (route) => {
+    expired.push(route.request().postDataJSON().tag);
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto("/admin#media");
+  const item = page.getByRole("article", { name: "balul.jpg" });
+  await item.getByText("Editează textul alternativ").click();
+  await item.getByLabel("Text alternativ nou").fill("Dans în sala festivă");
+  await item.getByRole("button", { name: "Salvează" }).click();
+
+  await expect.poll(() => [...expired].sort()).toEqual(["events", "posts", "team-members"]);
+});

@@ -319,8 +319,9 @@ async def serve_media(
 
     headers = {
         "X-Content-Type-Options": "nosniff",
-        # Short, so that unpublishing also takes the file down quickly.
-        "Cache-Control": "public, max-age=300" if public else "private, no-store",
+        # Short and never shared (docs/public-caching.md), so that unpublishing
+        # also takes the file down quickly.
+        "Cache-Control": "private, max-age=60" if public else "private, no-store",
     }
     # Chrome's PDF viewer does not work under a content security policy.
     if asset.extension != "pdf":

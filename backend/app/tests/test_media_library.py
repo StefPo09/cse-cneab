@@ -266,7 +266,7 @@ def test_an_upload_is_public_only_while_published_content_uses_it() -> None:
     assert public.status_code == 200
     assert public.headers["content-type"] == "image/webp"
     assert public.headers["x-content-type-options"] == "nosniff"
-    assert public.headers["cache-control"] == "public, max-age=300"
+    assert public.headers["cache-control"] == "private, max-age=60"
     assert "set-cookie" not in public.headers
     assert anonymous.get(asset["url"].replace(".webp", "-480.webp")).status_code == 200
     anonymous.cookies.set("cse_admin_session", "expired")
@@ -274,7 +274,9 @@ def test_an_upload_is_public_only_while_published_content_uses_it() -> None:
 
     admin.patch(f"/api/v1/posts/{post.json()['id']}", json={"status": "archived"})
     anonymous.cookies.clear()
-    assert anonymous.get(asset["url"]).status_code == 404
+    hidden = anonymous.get(asset["url"])
+    assert hidden.status_code == 404
+    assert hidden.headers["cache-control"] == "no-store"
     for wrong in ("..%2F..%2Fcse_cneab.db", "0" * 32 + ".webp", asset["url"].rsplit("/", 1)[1] + "x"):
         assert anonymous.get(MEDIA_URL_PREFIX + wrong).status_code == 404
 

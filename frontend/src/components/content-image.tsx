@@ -2,11 +2,13 @@
 
 import Image, { type ImageProps } from "next/image";
 
+import { isOptimizableImage } from "@/lib/image-sources";
 import { isMediaUrl, mediaVariant, type MediaInfo } from "@/lib/media";
 
 /**
- * A picture chosen by an editor. Uploads use their generated sizes and, unless this
- * use has its own, their alternative text; external links are shown as they are.
+ * A picture chosen by staff. An upload uses its generated sizes and, unless this
+ * use has its own, its alternative text. Other addresses may point anywhere:
+ * approved sources are optimized, the rest load directly.
  */
 export function ContentImage({
   src,
@@ -19,11 +21,10 @@ export function ContentImage({
   media?: MediaInfo | null;
   /** The text written for this particular use; it wins over the upload's own. */
   alt?: string | null;
-  fallbackAlt: string;
+  fallbackAlt?: string;
 }) {
   const uploaded = media && isMediaUrl(src) ? media : null;
-  const alt =
-    written || (uploaded?.decorative ? "" : uploaded?.alt || fallbackAlt);
+  const alt = written || (uploaded?.decorative ? "" : uploaded?.alt || fallbackAlt || "");
   return uploaded ? (
     <Image
       {...props}
@@ -32,6 +33,6 @@ export function ContentImage({
       loader={({ width }) => mediaVariant(src, uploaded.widths, width)}
     />
   ) : (
-    <Image {...props} src={src} alt={alt} unoptimized />
+    <Image {...props} src={src} alt={alt} unoptimized={!isOptimizableImage(src)} />
   );
 }
