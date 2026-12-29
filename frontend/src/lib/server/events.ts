@@ -1,7 +1,28 @@
+import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 
 import type { Event } from "@/lib/api";
 import { backendUrl } from "@/lib/server/backend";
+import { PUBLIC_CACHE_LIFE } from "@/lib/server/cache-life";
+
+/** Sends no cookies, so it only ever sees, and keeps, the public answer. */
+async function fetchEvent(slug: string): Promise<Event | null> {
+  "use cache";
+  cacheLife(PUBLIC_CACHE_LIFE);
+  cacheTag("events");
+
+  const response = await fetch(
+    `${backendUrl}/api/v1/events/by-slug/${encodeURIComponent(slug)}`,
+    { cache: "no-store" },
+  );
+  if (response.status === 404) {
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`Nu am putut încărca evenimentul (${response.status}).`);
+  }
+  return (await response.json()) as Event;
+}
 
 export const getPublishedEventBySlug = cache(
   async (slug: string): Promise<Event | null> => {
@@ -9,16 +30,6 @@ export const getPublishedEventBySlug = cache(
       return null;
     }
 
-    const response = await fetch(
-      `${backendUrl}/api/v1/events/by-slug/${encodeURIComponent(slug)}`,
-      { cache: "no-store" },
-    );
-    if (response.status === 404) {
-      return null;
-    }
-    if (!response.ok) {
-      throw new Error(`Nu am putut încărca evenimentul (${response.status}).`);
-    }
-    return (await response.json()) as Event;
+    return fetchEvent(slug);
   },
 );
