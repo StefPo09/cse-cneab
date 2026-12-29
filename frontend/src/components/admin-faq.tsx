@@ -4,15 +4,8 @@ import { LoadError } from "@/components/load-error";
 import { AdminFormSkeleton } from "@/components/skeleton";
 import { AdminNotice, useAdminAction } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
-import {
-  createFaq,
-  deleteAdminFaq,
-  FAQ_CATEGORIES,
-  getAdminFaqs,
-  updateAdminFaq,
-  type Faq,
-  type FaqInput,
-} from "@/lib/api";
+import { createFaq, deleteAdminFaq, getAdminFaqs, updateAdminFaq } from "@/lib/admin-api";
+import { FAQ_CATEGORIES, type Faq, type FaqInput } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
 const STATUS_LABELS: Record<Faq["status"], string> = {

@@ -132,6 +132,7 @@ export default function Home() {
                 <Link
                   className="site-nav-link rounded-sm px-3 py-2"
                   href="/admin/login"
+                  prefetch={false}
                 >
                   Autentificare
                 </Link>
@@ -201,7 +202,7 @@ export default function Home() {
               <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/intrebari-frecvente">
                 Întrebări frecvente
               </Link>
-              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/admin/login">
+              <Link className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="/admin/login" prefetch={false}>
                 Autentificare
               </Link>
               <a className="site-nav-link flex min-h-11 items-center rounded-sm px-3 py-2" href="#contact">
@@ -474,6 +475,7 @@ export default function Home() {
             <Link
               className="transition hover:text-white"
               href="/admin/login"
+              prefetch={false}
             >
               Acces echipă
             </Link>

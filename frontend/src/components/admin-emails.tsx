@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { getEmailStatus, retryEmail } from "@/lib/api";
+import { getEmailStatus, retryEmail } from "@/lib/admin-api";
 import { SectionTitle } from "@/components/admin-ui";
 import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";

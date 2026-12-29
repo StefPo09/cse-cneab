@@ -7,14 +7,8 @@ import { AdminListSkeleton } from "@/components/skeleton";
 import { AdminNotice, formatDate, useAdminAction } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
 import { MediaThumbnail, MediaUploader } from "@/components/media-field";
-import {
-  deleteMedia,
-  getMedia,
-  purgeMedia,
-  restoreMedia,
-  updateMedia,
-  type MediaAsset,
-} from "@/lib/api";
+import { deleteMedia, getMedia, purgeMedia, restoreMedia, updateMedia } from "@/lib/admin-api";
+import type { MediaAsset } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
 const USAGE_LABELS = {

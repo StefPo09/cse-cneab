@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-import { getCurrentUser } from "@/lib/api";
+import type { User } from "@/lib/api";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -16,6 +16,15 @@ const INSTALLABLE_ROLES = new Set([
   "secretary",
 ]);
 
+// Its own request: this component is on every page and must not bring the staff API with it.
+async function signedInUser(): Promise<User | null> {
+  const response = await fetch("/api/v1/auth/me", {
+    cache: "no-store",
+    credentials: "include",
+  });
+  return response.ok ? ((await response.json()) as User) : null;
+}
+
 export function PwaInstallPrompt() {
   const [installPrompt, setInstallPrompt] =
     useState<InstallPromptEvent | null>(null);
@@ -28,8 +37,8 @@ export function PwaInstallPrompt() {
 
     const refreshAuthorization = async () => {
       try {
-        const user = await getCurrentUser();
-        const canInstall = INSTALLABLE_ROLES.has(user.role);
+        const user = await signedInUser();
+        const canInstall = user !== null && INSTALLABLE_ROLES.has(user.role);
         if (!active) return;
 
         setAuthorized(canInstall);

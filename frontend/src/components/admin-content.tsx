@@ -25,10 +25,8 @@ import {
   getAdminPosts,
   updateAdminDocument,
   updateAdminPoll,
-  type AdminDocument,
-  type AdminPoll,
-  type Post,
-} from "@/lib/api";
+} from "@/lib/admin-api";
+import type { AdminDocument, AdminPoll, Post } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
 // Only the administrator manages articles and documents, so others skip them.

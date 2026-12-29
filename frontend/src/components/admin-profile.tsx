@@ -4,7 +4,7 @@ import { LoadError } from "@/components/load-error";
 import { AdminFormSkeleton } from "@/components/skeleton";
 import { AdminNotice, parseProfileEntries, useAdminAction } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
-import { getAdminTeamMembers, updateTeamMember } from "@/lib/api";
+import { getAdminTeamMembers, updateTeamMember } from "@/lib/admin-api";
 import { useResource } from "@/lib/use-resource";
 
 export function AdminProfile({ memberId }: { memberId: number }) {

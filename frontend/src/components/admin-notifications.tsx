@@ -6,7 +6,8 @@ import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
 import { AdminNotice, formatDate, useAdminAction } from "@/components/admin-shared";
 import { SectionTitle } from "@/components/admin-ui";
-import { markNotificationRead, type StaffNotification } from "@/lib/api";
+import { markNotificationRead } from "@/lib/admin-api";
+import type { StaffNotification } from "@/lib/api";
 import type { Resource } from "@/lib/use-resource";
 
 // The panel loads the notifications, because its menu shows how many are unread.

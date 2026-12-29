@@ -21,8 +21,8 @@ import {
   getStaffNotifications,
   onAuthError,
   ROLE_LABELS,
-  type User,
-} from "@/lib/api";
+} from "@/lib/admin-api";
+import type { User } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { AdminNotifications } from "@/components/admin-notifications";
 import { AdminPasswordForm } from "@/components/admin-password-form";
