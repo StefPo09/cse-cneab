@@ -2,6 +2,14 @@
 
 **Partly done.** Feedback, polls, browser bans and e-mails are polled only while their section is open, and a poll is skipped while the previous one is still running. Still to do: pausing in hidden tabs and backing off after repeated failures (notifications are still polled every 5 seconds).
 
+## Findings added before implementation
+- All polling goes through `useResource` (`frontend/src/lib/use-resource.ts`), so visibility and backoff belong there.
+- `refresh()` called after a change or on retry can run alongside a poll already in flight. It must wait and then run once.
+- A read that never answers would block its resource, so staff GET requests need a time limit. Changes are never aborted.
+- `pwa-install-prompt.tsx` calls `/auth/me` every 30 seconds, also in hidden tabs.
+- Polling pauses completely while hidden: the unread badge is not visible then, and important items are also e-mailed.
+- Intervals stay as they are and move to one module; failures double the wait, up to 5 minutes.
+
 ## Goal
 Reduce unnecessary background API traffic and prevent overlapping refreshes while keeping important admin notifications and operational information reasonably current.
 
