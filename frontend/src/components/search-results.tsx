@@ -22,6 +22,7 @@ const GROUP_LABELS: Record<SearchType, string> = {
   event: "Evenimente",
   document: "Documente",
   member: "Biroul executiv",
+  faq: "Întrebări frecvente",
 };
 
 function formatDate(value: string) {

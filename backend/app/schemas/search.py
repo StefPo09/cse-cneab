@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-SearchType = Literal["news", "impact", "event", "document", "member"]
+SearchType = Literal["news", "impact", "event", "document", "member", "faq"]
 
 
 class SearchItem(BaseModel):

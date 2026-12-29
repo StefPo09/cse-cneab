@@ -82,6 +82,15 @@ def test_all_staff_accounts_keep_their_role_permission_matrix() -> None:
         if event.status_code == 201:
             assert admin.delete(f"/api/v1/events/{event.json()['id']}").status_code == 204
 
+        # Only the administrator manages the public FAQ.
+        faq = member.post(
+            "/api/v1/faq",
+            json={"question": f"Permission FAQ {index}?", "answer": "CI", "category": "about"},
+        )
+        assert faq.status_code == (201 if role == "admin" else 403)
+        if role == "admin":
+            assert member.delete(f"/api/v1/faq/{faq.json()['id']}").status_code == 204
+
         # Only the administrator can create site documents and news posts.
         document = member.post(
             "/api/v1/documents",
