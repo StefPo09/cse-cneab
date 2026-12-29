@@ -117,7 +117,8 @@ def test_the_request_rate_is_capped() -> None:
         await asyncio.gather(*(limiter.wait() for _ in range(11)))
         return loop.time() - started
 
-    assert asyncio.run(measure()) >= 0.19
+    # Ten gaps of 20 ms; on Windows a timer may fire one clock tick (16 ms) early.
+    assert asyncio.run(measure()) >= 0.18
 
 
 def test_the_fake_mail_server_counts_what_it_is_given() -> None:
