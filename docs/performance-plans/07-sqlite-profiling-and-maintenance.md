@@ -6,6 +6,24 @@ Improve database performance and operational reliability using evidence from rea
 ## Repository findings
 The backend uses SQLAlchemy async with SQLite. The application connection setup enables WAL mode, foreign-key enforcement and a 5-second busy timeout. Several models already define indexes, and the email-delivery table has a composite index for due work. These existing protections should be preserved and evaluated rather than duplicated.
 
+## Update before implementation (verified against the code and a seeded database)
+
+Already in place, keep as is:
+- WAL, foreign keys and a 5 s busy timeout (`core/db.py`); Python's `sqlite3` opens a transaction only at the first write, so the busy timeout applies to writers.
+- Verified online backups, restore into a new file, a restore drill and 30-day retention (`core/database_backup.py`).
+- Every SMTP send happens after the commit (queue worker and background tasks), so no write transaction waits on the network.
+
+Measured (50 000 notifications and deliveries, 500 posts, events and documents):
+- Notification list: 13.9 ms with a temporary sort, 0.11 ms with `(user_id, created_at)`. It replaces the `user_id` index.
+- Every other profiled query is below 4 ms: no further index.
+
+Decisions:
+- Slow statements, long write transactions and lock timeouts are logged without parameters; a lock timeout answers 503 with `Retry-After`, never retried.
+- The API process runs the checks itself (integrity daily; WAL, size, lock errors and backup age hourly) and alerts administrators; a command line does the same by hand.
+- A missing backup is only logged; a backup older than 48 h alerts, so installations without a schedule are not spammed.
+- The public health endpoint stays unchanged.
+- HTTP metrics and request IDs belong to plan 08; load testing with percentiles to plan 11.
+
 ## Scope
 1. Measure slow database operations and identify expensive query patterns.
 2. Review query plans for frequent list, lookup and dashboard queries.
