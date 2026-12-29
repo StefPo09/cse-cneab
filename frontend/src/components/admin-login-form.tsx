@@ -172,7 +172,7 @@ export function AdminLoginForm() {
               type="button"
               onClick={handlePasskey}
               disabled={busy}
-              className="border-2 border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white disabled:cursor-wait disabled:opacity-60"
+              className="cursor-pointer border-2 border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white disabled:cursor-wait disabled:opacity-60"
             >
               {usingPasskey ? "Se așteaptă passkey-ul..." : "Autentificare cu passkey"}
             </button>
