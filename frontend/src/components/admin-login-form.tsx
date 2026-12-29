@@ -20,6 +20,7 @@ export function AdminLoginForm() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [usingPasskey, setUsingPasskey] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [methods, setMethods] = useState<SecondFactor[] | null>(null);
   const passkeys = usePasskeySupport();
   const busy = submitting || usingPasskey;
@@ -51,6 +52,7 @@ export function AdminLoginForm() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
+    setShowPassword(false);
     setError("");
     const formData = new FormData(event.currentTarget);
 
@@ -128,17 +130,31 @@ export function AdminLoginForm() {
               className="border border-border-subtle bg-bg-page px-3.5 py-3 outline-none transition focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
             />
           </label>
-          <label className="grid gap-1.5 text-sm font-medium text-text-primary">
-            Parolă
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              maxLength={256}
-              className="border border-border-subtle bg-bg-page px-3.5 py-3 outline-none transition focus:border-brand-emerald focus:ring-2 focus:ring-brand-emerald/15"
-            />
-          </label>
+          <div className="grid gap-1.5 text-sm font-medium text-text-primary">
+            <label htmlFor="login-password">Parolă</label>
+            <div className="flex border border-border-subtle bg-bg-page transition focus-within:border-brand-emerald focus-within:ring-2 focus-within:ring-brand-emerald/15">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="current-password"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                maxLength={256}
+                className="min-w-0 flex-1 bg-transparent px-3.5 py-3 outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((shown) => !shown)}
+                aria-label={showPassword ? "Ascunde parola" : "Arată parola"}
+                aria-controls="login-password"
+                className="px-3.5 text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
+              >
+                {showPassword ? "Ascunde" : "Arată"}
+              </button>
+            </div>
+          </div>
           {error && (
             <p role="alert" className="text-sm leading-6 text-alert-red">
               {error}

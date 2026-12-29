@@ -200,6 +200,34 @@ test("admin login reports rejected credentials accessibly", async ({ page }) => 
   );
 });
 
+test("login password can be shown and hidden again", async ({ page }) => {
+  await page.route("**/api/v1/auth/login", (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "Autentificare respinsă pentru test." }),
+    }),
+  );
+  await page.goto("/admin/login");
+  const password = page.getByLabel("Parolă");
+  await password.fill("secret-password");
+  await expect(password).toHaveAttribute("type", "password");
+
+  await page.getByRole("button", { name: "Arată parola" }).click();
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(password).toHaveValue("secret-password");
+
+  await page.getByRole("button", { name: "Ascunde parola" }).click();
+  await expect(password).toHaveAttribute("type", "password");
+
+  // Submitting hides a password that was left visible.
+  await page.getByRole("button", { name: "Arată parola" }).click();
+  await page.getByLabel("Nume de utilizator").fill("test-user");
+  await page.getByRole("button", { name: "Intră în panou" }).click();
+  await expect(page.locator('p[role="alert"]')).toBeVisible();
+  await expect(password).toHaveAttribute("type", "password");
+});
+
 test("admin panel navigation matches each staff role", async ({ page }) => {
   const roleCases = [
     {
