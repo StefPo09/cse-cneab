@@ -84,6 +84,10 @@ aproximativ **150 de cereri/s**: 134 ms p95 la 5 utilizatori, 591 ms la 25,
 Prima trecere (la rece): p50 14–24 ms, cel mult 155 ms. Memoria maximă a
 API-ului: 185 MB.
 
+Valorile de mai sus sunt dinaintea [monitorizării](monitoring.md). O rulare
+`mixed` cu monitorizarea activă a dat rezultate apropiate: p95 773 ms și 136 de
+cereri/s la 50 de utilizatori, fără erori.
+
 ### Intervale verificate
 
 - **Trafic obișnuit:** până la 25 de utilizatori simultani, confortabil.
