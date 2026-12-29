@@ -204,7 +204,9 @@ Resetarea parolei nu șterge passkey-urile. Conturile dezactivate sau fără rol
 echipă nu le pot folosi.
 
 **Configurare.** În producție, fără alte setări, se folosește
-`https://cse-cneab.adv.ro`. Pentru alt domeniu setează în `backend/.env` atât
+`https://cse-cneab.adv.ro`. În afara producției, fără alte setări, merg atât
+`http://localhost:3000`, cât și `https://cse-cneab.adv.ro`; serverul public
+trebuie totuși să ruleze cu `ENVIRONMENT=production`. Pentru alt domeniu setează în `backend/.env` atât
 `WEBAUTHN_RP_ID`, cât și `WEBAUTHN_ORIGINS` (vezi `.env.example`); valorile
 nesigure opresc pornirea. Schimbarea `WEBAUTHN_RP_ID` face inutilizabile
 passkey-urile deja înregistrate. La actualizare rulează `uv sync` (sau

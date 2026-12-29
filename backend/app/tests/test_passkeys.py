@@ -632,3 +632,53 @@ def test_production_passkey_settings_default_to_the_public_site() -> None:
 def test_unsafe_passkey_settings_stop_startup(values) -> None:
     with pytest.raises(ValidationError):
         production(**values)
+
+
+PUBLIC = "https://cse-cneab.adv.ro"
+
+
+@pytest.mark.parametrize("origin, rp_id", [(ORIGIN, "localhost"), (PUBLIC, "cse-cneab.adv.ro")])
+def test_unconfigured_development_serves_localhost_and_the_public_site(
+    origin: str, rp_id: str
+) -> None:
+    """A deployed server left in development mode asked for a "localhost" passkey."""
+    client = password_login()
+    client.headers["Origin"] = origin
+    confirm(client)
+    device = Authenticator()
+    started = client.post("/api/v1/security/passkeys/options").json()
+    assert started["public_key"]["rp"]["id"] == rp_id
+    added = client.post("/api/v1/security/passkeys", json={
+        "ceremony_id": started["ceremony_id"],
+        "credential": device.create(started["public_key"], origin=origin, rp_id=rp_id),
+        "label": "Telefon",
+    })
+    assert added.status_code == 201, added.text
+
+    visitor = browser()
+    visitor.headers["Origin"] = origin
+    login = start_login(visitor)
+    assert login["public_key"]["rpId"] == rp_id
+    signed_in = visitor.post("/api/v1/auth/passkey/verify", json={
+        "ceremony_id": login["ceremony_id"],
+        "credential": device.get(login["public_key"], origin=origin, rp_id=rp_id),
+    })
+    assert signed_in.status_code == 200, signed_in.text
+
+
+def test_only_unconfigured_development_switches_relying_party() -> None:
+    explicit = Settings(
+        _env_file=None,
+        environment="development",
+        webauthn_rp_id="localhost",
+        webauthn_origins=[ORIGIN],
+    )
+    assert explicit.webauthn_relying_party(PUBLIC) == ("localhost", [ORIGIN])
+
+    production = Settings(
+        _env_file=None,
+        environment="production",
+        auth_secret_key="x" * 32,
+        cors_origins=[PUBLIC],
+    )
+    assert production.webauthn_relying_party(ORIGIN) == ("cse-cneab.adv.ro", [PUBLIC])

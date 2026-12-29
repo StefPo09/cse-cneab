@@ -229,7 +229,7 @@ async def confirm_with_passkey(
         passkey = await passkeys.find_passkey(db, payload.credential)
         if passkey is None or passkey.user_id != current.id:
             raise passkeys.PasskeyRejected("not this account's passkey")
-        await passkeys.verify_assertion(db, passkey, payload.credential, challenge)
+        await passkeys.verify_assertion(db, request, passkey, payload.credential, challenge)
     except passkeys.PasskeyRejected as error:
         await db.rollback()
         await record_event(db, current.id, "confirm", request=request, method="passkey", success=False)
@@ -261,7 +261,7 @@ async def add_passkey(
             db, request, payload.ceremony_id, "register",
             user_id=current.id, session_id=current.session_id,
         )
-        passkey = passkeys.verify_registration(current.id, payload.label, payload.credential, challenge)
+        passkey = passkeys.verify_registration(request, current.id, payload.label, payload.credential, challenge)
     except passkeys.PasskeyRejected as error:
         raise HTTPException(status_code=400, detail=REGISTRATION_FAILED) from error
     db.add(passkey)
