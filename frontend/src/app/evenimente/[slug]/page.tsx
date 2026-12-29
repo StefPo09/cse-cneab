@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ContentImage } from "@/components/content-image";
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { ShareActions } from "@/components/share-actions";
 import { getPublishedEventBySlug } from "@/lib/server/events";
@@ -113,13 +114,13 @@ export default async function EventPage({ params }: EventPageProps) {
         </div>
         {event.cover_image_url && (
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
-            <Image
+            <ContentImage
               src={event.cover_image_url}
               alt={event.cover_image_alt || `Imagine pentru evenimentul ${event.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
-              unoptimized
-              priority
+              loading="eager"
+              fetchPriority="high"
               className="object-cover"
             />
           </div>

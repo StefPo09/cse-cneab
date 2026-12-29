@@ -113,8 +113,8 @@ export function NewsArchive({ initialPage }: { initialPage: PostPage | null }) {
             {posts.length} {posts.length === 1 ? "rezultat afișat" : "rezultate afișate"}
           </p>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
+            {posts.map((post, index) => (
+              <PostCard key={post.id} post={post} eager={index === 0} />
             ))}
           </div>
           <LoadMore feed={feed} label="Încarcă mai multe noutăți" />

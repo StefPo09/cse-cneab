@@ -37,8 +37,8 @@ export function ResultsArchive({ initialPage }: { initialPage: Page<PostSummary>
   return (
     <div className="motion-fade">
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {posts.map((post) => (
-          <PostCard key={post.id} post={post} />
+        {posts.map((post, index) => (
+          <PostCard key={post.id} post={post} eager={index === 0} />
         ))}
       </div>
       <LoadMore feed={feed} label="Încarcă mai multe rezultate" />

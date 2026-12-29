@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ContentImage } from "@/components/content-image";
 import { getDocumentsPage, type AdminDocument, type DocumentPage } from "@/lib/api";
 import { formatDate } from "@/lib/dates";
 import { useDebounced } from "@/lib/use-debounced";
@@ -190,12 +190,11 @@ export function PublicDocuments({ initialPage }: { initialPage: DocumentPage | n
                         id={`document-preview-${document.id}`}
                         className="relative mt-4 aspect-video overflow-hidden bg-bg-page"
                       >
-                        <Image
+                        <ContentImage
                           src={document.file_url}
                           alt={`Previzualizare: ${document.title}`}
                           fill
                           sizes="(max-width: 768px) 100vw, 50vw"
-                          unoptimized
                           className="object-contain"
                         />
                       </div>
