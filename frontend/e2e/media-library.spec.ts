@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page, Request } from "@playwright/test";
 
+import { feedPage } from "./feed";
+
 const gif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 const imageUrl = `/api/v1/media/files/${"a".repeat(32)}.webp`;
 const documentUrl = `/api/v1/media/files/${"b".repeat(32)}.pdf`;
@@ -204,13 +206,15 @@ const post = {
   },
 };
 
+/** Answers the public feeds; `items` is keyed by section. */
 async function stubPublic(page: Page, items: Record<string, unknown[]>) {
   await page.route("**/api/v1/**", (route) => {
     const path = new URL(route.request().url()).pathname.replace("/api/v1/", "");
     if (path.startsWith("media/files/")) {
       return route.fulfill({ status: 200, contentType: "image/gif", body: gif });
     }
-    return route.fulfill(json(items[path] ?? []));
+    const section = path.replace("/feed", "");
+    return route.fulfill(json(path.endsWith("/feed") ? feedPage(items[section]) : []));
   });
 }
 

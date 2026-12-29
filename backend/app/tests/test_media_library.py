@@ -286,7 +286,7 @@ def test_the_news_feed_carries_the_upload_details() -> None:
     asset = upload(admin).json()
     created = admin.post(
         "/api/v1/posts",
-        json={"title": "Media", "slug": "media-feed", "content": "x", "cover_image_url": asset["url"]},
+        json={"title": "Media", "slug": "media-feed", "content": "x", "cover_image_url": asset["url"], "status": "published"},
     )
     assert created.status_code == 201
 
