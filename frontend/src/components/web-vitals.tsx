@@ -17,6 +17,8 @@ const reportWebVitals: Parameters<typeof useReportWebVitals>[0] = (metric) => {
     console.info(`[web-vitals] ${name}: ${shown} (${metric.rating})`);
     return;
   }
+  // Scripts and crawlers are not visitors and would distort what real ones see.
+  if (navigator.webdriver) return;
   // A metric may be reported again as it changes; it is counted once.
   if ((name !== "LCP" && name !== "INP" && name !== "CLS") || reported.has(id)) return;
   reported.add(id);

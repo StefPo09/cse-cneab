@@ -22,6 +22,10 @@ async function collectReports(page: Page, status = 204) {
   return reports;
 }
 
+/** Playwright says it is automated; a visitor's browser does not. */
+const asVisitor = (page: Page) =>
+  page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+
 /** Web Vitals are final once the visitor interacts and leaves the page. */
 async function leave(page: Page) {
   await page.waitForLoadState("networkidle");
@@ -38,6 +42,7 @@ const names = (reports: { body: Record<string, unknown> }[]) =>
 test("monitoring: a production page reports its Web Vitals without personal data", async ({ page, context }) => {
   await context.addCookies([{ name: "cse_browser_id", value: "secret", url: `http://127.0.0.1:${SITE_PORT}` }]);
   const reports = await collectReports(page);
+  await asVisitor(page);
   await page.goto("/noutati/noutate-de-distribuit?utm=ana@example.test");
   await leave(page);
 
@@ -60,13 +65,27 @@ test("monitoring: a failing collector does not disturb the page", async ({ page 
   await page.setViewportSize({ width: 390, height: 800 });
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
-  const reports = await collectReports(page, 500);
-  await page.route("**/api/v1/vitals", (route) => route.abort());
+  await collectReports(page);
+  let attempts = 0;
+  await page.route("**/api/v1/vitals", (route) => {
+    attempts += 1;
+    return route.abort();
+  });
+  await asVisitor(page);
   await page.goto("/implica-te");
   await leave(page);
 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // The report was really tried, and its failure stayed out of sight.
+  await expect.poll(() => attempts).toBeGreaterThan(0);
   expect(errors).toEqual([]);
+});
+
+test("monitoring: an automated browser is not counted as a visitor", async ({ page }) => {
+  const reports = await collectReports(page);
+  await page.goto("/implica-te");
+  await leave(page);
+  await page.waitForLoadState("networkidle");
   expect(reports).toEqual([]);
 });
 

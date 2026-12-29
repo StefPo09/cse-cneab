@@ -78,6 +78,7 @@ _TITLES = {
     "monitoring": [
         "monitoring: a production page reports its Web Vitals without personal data",
         "monitoring: a failing collector does not disturb the page",
+        "monitoring: an automated browser is not counted as a visitor",
         "monitoring: the administrator sees alerts, the e-mail queue and the measurements",
         "monitoring: the privacy page says what is measured",
         "performance: JavaScript stays within the bundle budgets",

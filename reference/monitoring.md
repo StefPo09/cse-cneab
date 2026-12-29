@@ -25,7 +25,7 @@ table shows whether a deploy changed anything.
 
 A Web Vitals report holds the metric, its value, a page kind from a closed list and
 `mobile`/`desktop`. No address, account, cookie, IP address or user agent is read or
-stored. Reports are sent only by production builds, at most 600 a minute are counted,
+stored. Reports are sent only by production builds and not by automated browsers, at most 600 a minute are counted,
 and `/confidentialitate` says what is sent: change both together.
 
 ## Where to look
