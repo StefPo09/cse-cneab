@@ -1279,3 +1279,60 @@ export function decideTwoFactorRecovery(id: number, approve: boolean): Promise<v
     ? send(`/users/two-factor-recoveries/${id}/approve`, "POST")
     : send(`/users/two-factor-recoveries/${id}`, "DELETE");
 }
+
+export type VitalRating = "good" | "needs-improvement" | "poor";
+
+/** Mirrors backend/app/schemas/monitoring.py. `*_over`: more than the number. */
+export type Monitoring = {
+  generated_at: string;
+  days: number;
+  release: string;
+  alerts: string[];
+  requests: number;
+  server_errors: number;
+  database_locked: number;
+  email: {
+    pending: number;
+    retrying: number;
+    failed: number;
+    overdue: number;
+    oldest_pending_minutes: number | null;
+    retries_in_period: number;
+    failures_in_period: number;
+  };
+  routes: {
+    route: string;
+    requests: number;
+    server_errors: number;
+    client_errors: number;
+    p75_ms: number | null;
+    p75_over: boolean;
+    p95_ms: number | null;
+    p95_over: boolean;
+    query_p95_ms: number | null;
+    query_p95_over: boolean;
+  }[];
+  vitals: {
+    metric: "LCP" | "INP" | "CLS";
+    page: string;
+    device: "mobile" | "desktop";
+    samples: number;
+    p75: number;
+    p75_over: boolean;
+    rating: VitalRating;
+  }[];
+  trend: {
+    day: string;
+    release: string;
+    requests: number;
+    server_errors: number;
+    p75_ms: number | null;
+    p75_over: boolean;
+    lcp_p75_ms: number | null;
+    lcp_p75_over: boolean;
+  }[];
+};
+
+export function getMonitoring(): Promise<Monitoring> {
+  return adminRequest<Monitoring>("/monitoring");
+}
