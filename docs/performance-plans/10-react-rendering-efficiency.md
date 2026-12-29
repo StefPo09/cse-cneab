@@ -65,3 +65,28 @@ Use representative production-like data volumes; tiny fixtures can hide real lis
 - Introducing virtualization for short lists.
 - Changing business logic or visual design.
 - Treating development-only render counts as a substitute for user-visible performance.
+
+## Findings from the baseline profile (2026-12-29)
+Admin code splitting and server-rendered public lists have shipped since this
+plan was written. Profiled a `next build --profile` with stubbed data:
+
+| Interaction | Components | DOM elements re-rendered |
+| --- | --- | --- |
+| Admin content open, idle 11 s | 2266 | 13614 |
+| Admin notifications, idle 11 s | 14 | 2074 |
+| FAQ search, 8 keystrokes (40 questions) | 336 | 2656 |
+| News search, 8 keystrokes (12 posts) | 400 | 856 |
+| Events, two filter clicks (40 events) | 488 | 1715 |
+| Documents search, 8 keystrokes (12 documents) | 16 | 1024 |
+| Polls, idle 5 s (10 polls with a countdown) | 6 | 1698 |
+
+### Changes justified by it
+1. `useResource` keeps the previous data when a refresh returns the same answer.
+2. Admin sections are memoised and the panel context is stable, so a new
+   notification does not re-render the open section.
+3. A poll vote arriving does not re-render the article and document forms.
+4. Public cards and FAQ entries are memoised, so typing and filtering skip them.
+5. The poll countdown re-renders only itself.
+
+Virtualisation is not warranted: public feeds are paginated and typing in forms
+does not re-render (uncontrolled inputs).
