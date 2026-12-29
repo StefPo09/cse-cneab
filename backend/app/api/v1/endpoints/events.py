@@ -3,6 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
@@ -138,6 +139,15 @@ async def list_events(
     return list(result.scalars().all())
 
 
+async def _flush(db: AsyncSession) -> None:
+    """Catches a slug that another request took since it was looked up."""
+    try:
+        await db.flush()
+    except IntegrityError as error:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Event slug already exists") from error
+
+
 @router.post("", response_model=EventResponse, status_code=status.HTTP_201_CREATED)
 async def create_event(
     payload: EventCreate,
@@ -151,6 +161,7 @@ async def create_event(
     _check_rules(payload.model_dump())
     event = Event(**payload.model_dump())
     db.add(event)
+    await _flush(db)
     await add_staff_notifications(
         db,
         title="Eveniment nou",
@@ -219,6 +230,7 @@ async def update_event(
     _check_rules({**{key: getattr(event, key) for key in EventUpdate.model_fields}, **updates})
     for key, value in updates.items():
         setattr(event, key, value)
+    await _flush(db)
     await db.commit()
     await db.refresh(event)
     return event
