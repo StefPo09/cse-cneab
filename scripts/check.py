@@ -83,7 +83,9 @@ BROWSER_GROUPS["public-site"] = [
 ]
 
 OTHER_GROUPS = ("lint-build", "coverage")
-ALL_GROUPS = (*OTHER_GROUPS[::-1], *BACKEND_GROUPS, *BROWSER_GROUPS)
+# A short load test of a throwaway API and the built pages (docs/load-testing.md).
+LOAD_GROUP = "load-smoke"
+ALL_GROUPS = (*OTHER_GROUPS[::-1], *BACKEND_GROUPS, *BROWSER_GROUPS, LOAD_GROUP)
 
 
 class CheckFailed(Exception):
@@ -240,6 +242,10 @@ def run_group(name: str) -> None:
         _install_frontend()
         _run([_tool("npm"), "run", "lint"], FRONTEND)
         _build_frontend()
+    elif name == LOAD_GROUP:
+        _sync_backend()
+        _build_frontend()
+        _run([_tool("uv"), "run", "python", "-m", "loadtest", "--frontend"], BACKEND)
     elif name in BACKEND_GROUPS:
         _sync_backend()
         if name == "backend-core":
