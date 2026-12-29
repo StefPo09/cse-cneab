@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from app.core.passwords import MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH
@@ -34,3 +36,18 @@ class PasswordForgotResponse(BaseModel):
 class PasswordResetRequest(BaseModel):
     token: str = Field(min_length=1, max_length=200)
     new_password: str = Field(min_length=MIN_PASSWORD_LENGTH, max_length=MAX_PASSWORD_LENGTH)
+
+
+SecondFactor = Literal["totp", "email", "recovery"]
+
+
+class TwoFactorRequired(BaseModel):
+    """The password was right; no session exists until the second step."""
+
+    two_factor_required: Literal[True] = True
+    methods: list[SecondFactor]
+
+
+class TwoFactorVerifyRequest(BaseModel):
+    method: SecondFactor
+    code: str = Field(min_length=1, max_length=40)

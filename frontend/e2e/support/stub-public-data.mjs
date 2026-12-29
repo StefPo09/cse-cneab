@@ -103,6 +103,19 @@ function answer(url, signedIn) {
         ]),
         categories: ["Rapoarte", "Regulamente"],
       };
+    case "/api/v1/faq":
+      return [
+        {
+          id: 1,
+          question: "Întrebare de pe server?",
+          answer: "Răspuns de pe server.",
+          category: "about",
+          display_order: 0,
+          status: "published",
+          created_at: "2026-01-01T23:30:00",
+          updated_at: "2026-01-01T23:30:00",
+        },
+      ];
     default:
       return undefined;
   }

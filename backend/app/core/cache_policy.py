@@ -21,6 +21,7 @@ _PUBLIC_PATHS = re.compile(
     r"|documents(?:/feed|/\d+)?"
     r"|team-members(?:/\d+)?"
     r"|team-presentation"
+    r"|faq"
     r")"
 )
 

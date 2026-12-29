@@ -11,6 +11,30 @@ export const ROLE_LABELS = {
   user: "Utilizator",
 } as const;
 
+export const FAQ_CATEGORIES = {
+  about: "Despre CȘE și reprezentare",
+  bex: "Biroul Executiv",
+  events: "Evenimente și participare",
+  feedback: "Idei, feedback și sesizări",
+  elections: "Alegeri și implicare",
+  documents: "Documente și informații oficiale",
+} as const;
+
+export type FaqCategory = keyof typeof FAQ_CATEGORIES;
+
+export type Faq = {
+  id: number;
+  question: string;
+  answer: string;
+  category: FaqCategory;
+  display_order: number;
+  status: "draft" | "published" | "archived";
+  created_at: string;
+  updated_at: string;
+};
+
+export type FaqInput = Pick<Faq, "question" | "answer" | "category" | "display_order" | "status">;
+
 export type User = {
   username: string;
   display_name: string;
@@ -315,7 +339,7 @@ export type ActiveSession = {
   /** Identifies the session without being its cookie. */
   ref: string;
   current: boolean;
-  method: "password" | "passkey" | null;
+  method: "password" | "passkey" | SecondFactor | null;
   browser: string | null;
   created_at: string;
   last_seen_at: string | null;
@@ -411,8 +435,19 @@ async function publicChange<T>(tag: CacheTag, change: Promise<T>): Promise<T> {
   return result;
 }
 
-export function adminLogin(username: string, password: string): Promise<User> {
-  return adminRequest<User>("/auth/login", {
+export type SecondFactor = "totp" | "email" | "recovery";
+
+/** The password was right, but there is no session until the second step. */
+export type TwoFactorRequired = {
+  two_factor_required: true;
+  methods: SecondFactor[];
+};
+
+export function adminLogin(
+  username: string,
+  password: string,
+): Promise<User | TwoFactorRequired> {
+  return adminRequest<User | TwoFactorRequired>("/auth/login", {
     method: "POST",
     body: JSON.stringify({ username, password }),
   });
@@ -451,8 +486,13 @@ export function getSecurityActivity(): Promise<SecurityEvent[]> {
   return adminRequest<SecurityEvent[]>("/security/activity");
 }
 
-export function confirmWithPassword(password: string): Promise<void> {
-  return post<void>("/security/confirm", { password });
+/** `method` and `code` are needed when the account uses two-factor sign-in. */
+export function confirmWithPassword(
+  password: string,
+  method?: SecondFactor,
+  code?: string,
+): Promise<void> {
+  return post<void>("/security/confirm", { password, method, code });
 }
 
 export async function confirmWithPasskey(): Promise<void> {
@@ -776,6 +816,38 @@ export function deleteAdminDocument(id: number): Promise<void> {
   );
 }
 
+export function getAdminFaqs(): Promise<Faq[]> {
+  return adminRequest<Faq[]>("/faq?public_only=false");
+}
+
+export function createFaq(faq: FaqInput): Promise<Faq> {
+  return publicChange(
+    "faq",
+    adminRequest<Faq>("/faq", {
+      method: "POST",
+      body: JSON.stringify(faq),
+    }),
+  );
+}
+
+export function updateAdminFaq(id: number, faq: Partial<FaqInput>): Promise<Faq> {
+  return publicChange(
+    "faq",
+    adminRequest<Faq>(`/faq/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(faq),
+    }),
+  );
+}
+
+export function deleteAdminFaq(id: number): Promise<void> {
+  return publicChange("faq", adminRequest<void>(`/faq/${id}`, { method: "DELETE" }));
+}
+
+export function getPublicFaqs(): Promise<Faq[] | null> {
+  return getPublicItems<Faq>(PUBLIC_PATHS.faq);
+}
+
 export function createPoll(poll: {
   question: string;
   description?: string | null;
@@ -841,7 +913,7 @@ export function voteOnPoll(
   });
 }
 
-export type SearchType = "news" | "impact" | "event" | "document" | "member";
+export type SearchType = "news" | "impact" | "event" | "document" | "member" | "faq";
 
 export type SearchItem = {
   id: number;
@@ -987,4 +1059,116 @@ export async function submitFeedback(feedback: FeedbackInput): Promise<void> {
 
 export function submitComplaint(complaint: ComplaintInput): Promise<void> {
   return submitFeedback({ ...complaint, category: "sesizare" });
+}
+
+const send = <T>(path: string, method: string, body?: unknown) =>
+  adminRequest<T>(path, {
+    method,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+export function sendLoginCode(): Promise<void> {
+  return send("/auth/2fa/email", "POST");
+}
+
+export function verifySecondFactor(method: SecondFactor, code: string): Promise<User> {
+  return send("/auth/2fa/verify", "POST", { method, code });
+}
+
+export type TwoFactorStatus = {
+  available: boolean;
+  email_available: boolean;
+  enabled: boolean;
+  email: {
+    address: string | null;
+    enabled: boolean;
+    needs_verification: boolean;
+    enabled_at: string | null;
+    last_used_at: string | null;
+  };
+  authenticators: {
+    id: number;
+    label: string;
+    enabled_at: string;
+    last_used_at: string | null;
+  }[];
+  preferred_method: "totp" | "email" | null;
+  recovery_codes_remaining: number;
+};
+
+export type AuthenticatorSetup = { id: number; secret: string; uri: string; qr: string };
+
+export type NewRecoveryCodes = { recovery_codes: string[] | null };
+
+export async function getTwoFactorStatus(): Promise<TwoFactorStatus> {
+  const data = await adminRequest<Partial<TwoFactorStatus>>("/security/two-factor");
+  // Missing fields must not take the whole security section down with them.
+  return {
+    available: data.available ?? true,
+    email_available: data.email_available ?? false,
+    enabled: data.enabled ?? false,
+    email: data.email ?? {
+      address: null,
+      enabled: false,
+      needs_verification: false,
+      enabled_at: null,
+      last_used_at: null,
+    },
+    authenticators: data.authenticators ?? [],
+    preferred_method: data.preferred_method ?? null,
+    recovery_codes_remaining: data.recovery_codes_remaining ?? 0,
+  };
+}
+
+const TWO_FACTOR = "/security/two-factor";
+
+export const twoFactor = {
+  sendConfirmationCode: (password: string) =>
+    send<void>(`${TWO_FACTOR}/confirm-code`, "POST", { password }),
+  startEmail: () => send<void>(`${TWO_FACTOR}/email/start`, "POST"),
+  confirmEmail: (code: string) =>
+    send<NewRecoveryCodes>(`${TWO_FACTOR}/email/confirm`, "POST", { code }),
+  removeEmail: () => send<void>(`${TWO_FACTOR}/email`, "DELETE"),
+  startAuthenticator: (label: string) =>
+    send<AuthenticatorSetup>(`${TWO_FACTOR}/totp/start`, "POST", { label }),
+  confirmAuthenticator: (id: number, code: string) =>
+    send<NewRecoveryCodes>(`${TWO_FACTOR}/totp/${id}/confirm`, "POST", { code }),
+  removeAuthenticator: (id: number) => send<void>(`${TWO_FACTOR}/totp/${id}`, "DELETE"),
+  setPreferred: (method: "totp" | "email") =>
+    send<void>(`${TWO_FACTOR}/preferred`, "PUT", { method }),
+  regenerateCodes: () => send<NewRecoveryCodes>(`${TWO_FACTOR}/recovery-codes`, "POST"),
+  disable: () => send<void>(`${TWO_FACTOR}/disable`, "POST"),
+};
+
+export type TwoFactorAccounts = {
+  enabled_user_ids: number[];
+  pending: {
+    id: number;
+    user_id: number;
+    requested_by: number | null;
+    reason: string;
+    created_at: string;
+  }[];
+};
+
+export async function getTwoFactorAccounts(): Promise<TwoFactorAccounts> {
+  // Missing lists must not take the whole accounts section down with them.
+  const data = await adminRequest<Partial<TwoFactorAccounts>>("/users/two-factor");
+  return { enabled_user_ids: data.enabled_user_ids ?? [], pending: data.pending ?? [] };
+}
+
+export function requestTwoFactorRecovery(
+  userId: number,
+  reason: string,
+): Promise<{ status: "completed" | "pending" }> {
+  return send(`/users/${userId}/two-factor-recovery`, "POST", {
+    reason,
+    identity_verified: true,
+  });
+}
+
+export function decideTwoFactorRecovery(id: number, approve: boolean): Promise<void> {
+  return approve
+    ? send(`/users/two-factor-recoveries/${id}/approve`, "POST")
+    : send(`/users/two-factor-recoveries/${id}`, "DELETE");
 }

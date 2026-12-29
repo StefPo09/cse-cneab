@@ -14,6 +14,7 @@ from app.models.passkey import WebAuthnChallenge
 from app.models.password_reset_token import PasswordResetToken
 from app.models.password_change_attempt import PasswordChangeAttempt
 from app.models.role import Role
+from app.models.two_factor import TwoFactorChallenge
 from app.models.user import User
 
 MAX_LOGIN_FAILURES = 5
@@ -89,7 +90,9 @@ async def revoke_sessions(db: AsyncSession, user_id: int, *, keep: str | None = 
 
 
 async def cancel_reset_links(db: AsyncSession, user_id: int) -> None:
+    """Runs on every password, address or access change; unfinished two-factor steps end too."""
     await db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id == user_id))
+    await db.execute(delete(TwoFactorChallenge).where(TwoFactorChallenge.user_id == user_id))
 
 
 async def end_user_access(db: AsyncSession, user_id: int) -> None:

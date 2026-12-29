@@ -5,6 +5,7 @@ from app.models.auth_session import AuthSession
 from app.models.document import Document
 from app.models.email_delivery import EmailDelivery
 from app.models.event import Event
+from app.models.faq import Faq
 from app.models.feedback import Feedback
 from app.models.feedback_rate_limit import FeedbackRateLimit
 from app.models.known_browser import KnownBrowser
@@ -21,6 +22,14 @@ from app.models.role import Role
 from app.models.security_event import SecurityEvent
 from app.models.team_member import TeamMember
 from app.models.team_presentation import TeamPresentation
+from app.models.two_factor import (
+    AccountRecoveryRequest,
+    RecoveryCode,
+    TotpCredential,
+    TwoFactorChallenge,
+    TwoFactorEmailSend,
+    TwoFactorSettings,
+)
 from app.models.user import User
 
 __all__ = [
@@ -29,6 +38,7 @@ __all__ = [
     "Document",
     "EmailDelivery",
     "Event",
+    "Faq",
     "Feedback",
     "KnownBrowser",
     "LoginAttempt",
@@ -47,6 +57,12 @@ __all__ = [
     "TeamMember",
     "TeamPresentation",
     "User",
+    "AccountRecoveryRequest",
+    "RecoveryCode",
+    "TotpCredential",
+    "TwoFactorChallenge",
+    "TwoFactorEmailSend",
+    "TwoFactorSettings",
     "WebAuthnChallenge",
     "WebAuthnUserHandle",
 ]

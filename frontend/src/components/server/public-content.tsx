@@ -10,11 +10,13 @@ import { EventsList } from "@/components/events-list";
 import { MemberProfile } from "@/components/member-profile";
 import { NewsArchive } from "@/components/news-archive";
 import { PublicDocuments } from "@/components/public-documents";
+import { PublicFaq } from "@/components/public-faq";
 import { ResultsArchive } from "@/components/results-archive";
 import {
   CompactEventSkeletons,
   DocumentCardSkeletons,
   EventCardSkeletons,
+  FaqSkeletons,
   MemberProfileSkeleton,
   PostCardSkeletons,
   TeamCardSkeletons,
@@ -23,6 +25,7 @@ import { TeamGrid } from "@/components/team-grid";
 import { PresentationText, TeamPresentationCopy } from "@/components/team-presentation-copy";
 import {
   readDocuments,
+  readFaqs,
   readLatestEvents,
   readLatestNews,
   readNews,
@@ -123,6 +126,18 @@ export function ServerDocuments() {
 
 async function DocumentData() {
   return <PublicDocuments initialPage={await readDocuments()} />;
+}
+
+export function ServerFaq() {
+  return (
+    <Suspense fallback={<FaqSkeletons label="Se încarcă întrebările..." />}>
+      <FaqData />
+    </Suspense>
+  );
+}
+
+async function FaqData() {
+  return <PublicFaq initialFaqs={await readFaqs()} />;
 }
 
 export function ServerTeamGrid() {

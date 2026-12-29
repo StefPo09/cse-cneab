@@ -8,16 +8,21 @@ import {
   confirmWithPassword,
   getSecurityActivity,
   getSecurityOverview,
+  getTwoFactorStatus,
   removePasskey,
   renamePasskey,
   revokeOtherSessions,
   revokeSession,
+  twoFactor,
   type Passkey,
+  type SecondFactor,
   type SecurityEvent,
 } from "@/lib/api";
 import { AdminNotice, formatDate, useAdminAction } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
+import { AdminTwoFactor } from "@/components/admin-two-factor";
 import { LoadError } from "@/components/load-error";
+import { METHOD_LABELS } from "@/components/second-factor-form";
 import { AdminListSkeleton } from "@/components/skeleton";
 import { useResource } from "@/lib/use-resource";
 import { passkeyErrorMessage, usePasskeySupport } from "@/lib/webauthn";
@@ -31,7 +36,13 @@ const TRANSPORTS: Record<string, string> = {
   "smart-card": "smart card",
 };
 
-const METHODS: Record<string, string> = { password: "parolă", passkey: "passkey" };
+const METHODS: Record<string, string> = {
+  password: "parolă",
+  passkey: "passkey",
+  totp: "aplicație de autentificare",
+  email: "cod pe e-mail",
+  recovery: "cod de recuperare",
+};
 
 const EVENTS: Record<string, string> = {
   passkey_added: "Passkey adăugat",
@@ -43,6 +54,18 @@ const EVENTS: Record<string, string> = {
   password_changed: "Parolă schimbată",
   password_reset: "Parolă resetată prin e-mail",
   password_reset_by_admin: "Parolă resetată de administrator",
+  email_changed: "Adresa de e-mail schimbată",
+  email_2fa_enabled: "Verificare pe e-mail activată",
+  email_2fa_disabled: "Verificare pe e-mail dezactivată",
+  authenticator_added: "Aplicație de autentificare adăugată",
+  authenticator_removed: "Aplicație de autentificare eliminată",
+  preferred_method_changed: "Metoda preferată schimbată",
+  recovery_codes_regenerated: "Coduri de recuperare regenerate",
+  recovery_code_used: "Cod de recuperare folosit",
+  two_factor_disabled: "Autentificare în doi pași dezactivată",
+  admin_recovery_requested: "Recuperare cerută de administrator",
+  admin_recovery: "Doi pași resetat de administrator",
+  admin_role_removed: "Rolul de administrator retras",
 };
 
 function eventLabel(item: SecurityEvent) {
@@ -50,6 +73,7 @@ function eventLabel(item: SecurityEvent) {
     return item.success ? "Autentificare reușită" : "Autentificare nereușită";
   }
   if (item.event === "confirm") return "Confirmare a identității nereușită";
+  if (item.event === "setup") return "Cod de configurare greșit";
   return EVENTS[item.event] ?? item.event;
 }
 
@@ -65,10 +89,12 @@ async function readable<T>(action: () => Promise<T>): Promise<T> {
 export function AdminSecurity() {
   const overview = useResource(getSecurityOverview);
   const activity = useResource(getSecurityActivity);
+  const second = useResource(getTwoFactorStatus);
   const supported = usePasskeySupport();
   const { busy, error, notice, run } = useAdminAction(() =>
-    Promise.all([overview.refresh(), activity.refresh()]),
+    Promise.all([overview.refresh(), activity.refresh(), second.refresh()]),
   );
+  const [chosen, setChosen] = useState<SecondFactor | null>(null);
   const [removing, setRemoving] = useState<number | null>(null);
 
   if (!overview.data) {
@@ -94,11 +120,23 @@ export function AdminSecurity() {
     return done;
   };
 
+  // What an account with two-factor sign-in can confirm with, besides the password.
+  const status = second.data;
+  const methods: SecondFactor[] = [];
+  if (status?.enabled) {
+    if (status.authenticators.length > 0) methods.push("totp");
+    if (status.email.enabled && !status.email.needs_verification) methods.push("email");
+    if (status.recovery_codes_remaining > 0) methods.push("recovery");
+  }
+  const method = chosen && methods.includes(chosen) ? chosen : methods[0];
+
   async function handleConfirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const password = String(new FormData(form).get("password") ?? "");
-    if (await change(() => confirmWithPassword(password), "Identitate confirmată.")) {
+    const values = new FormData(form);
+    const password = String(values.get("password") ?? "");
+    const code = String(values.get("code") ?? "").trim() || undefined;
+    if (await change(() => confirmWithPassword(password, method, code), "Identitate confirmată.")) {
       form.reset();
     }
   }
@@ -209,8 +247,9 @@ export function AdminSecurity() {
         ) : (
           <>
             <p className="mt-2 text-sm text-text-secondary">
-              Este necesar înainte de a adăuga sau elimina un passkey și de a
-              închide toate celelalte sesiuni.
+              Este necesar înainte de a adăuga sau elimina un passkey, de a
+              schimba autentificarea în doi pași și de a închide toate celelalte
+              sesiuni.
             </p>
             <form onSubmit={handleConfirm} className="mt-3 flex flex-wrap items-end gap-3">
               <Field label="Parola actuală">
@@ -223,6 +262,49 @@ export function AdminSecurity() {
                   className="admin-input"
                 />
               </Field>
+              {status?.enabled && (
+                <>
+                  <Field label="Metoda de verificare">
+                    <select
+                      value={method}
+                      onChange={(event) => setChosen(event.target.value as SecondFactor)}
+                      className="admin-input"
+                    >
+                      {methods.map((item) => (
+                        <option key={item} value={item}>
+                          {METHOD_LABELS[item]}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  {method === "email" && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={(event) => {
+                        const form = event.currentTarget.form!;
+                        const password = String(new FormData(form).get("password") ?? "");
+                        void change(
+                          () => twoFactor.sendConfirmationCode(password),
+                          "Am trimis codul pe e-mail.",
+                        );
+                      }}
+                      className="admin-secondary-button"
+                    >
+                      Trimite codul
+                    </button>
+                  )}
+                  <Field label="Cod de verificare">
+                    <input
+                      name="code"
+                      required
+                      maxLength={40}
+                      autoComplete="one-time-code"
+                      className="admin-input"
+                    />
+                  </Field>
+                </>
+              )}
               <button type="submit" disabled={busy} className="admin-primary-button">
                 Confirmă cu parola
               </button>
@@ -276,6 +358,19 @@ export function AdminSecurity() {
           </form>
         )}
       </section>
+
+      {status ? (
+        <AdminTwoFactor status={status} confirmed={confirmed} busy={busy} change={change} />
+      ) : (
+        <section className="admin-panel p-5 sm:p-7">
+          <SectionTitle title="Autentificare în doi pași" />
+          {second.status === "error" ? (
+            <LoadError message={second.error?.message ?? ""} onRetry={second.refresh} />
+          ) : (
+            <AdminListSkeleton label="Se încarcă autentificarea în doi pași..." />
+          )}
+        </section>
+      )}
 
       <section className="admin-panel p-5 sm:p-7">
         <SectionTitle title="Sesiuni active" />

@@ -18,7 +18,7 @@ class AuthSession(Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # "password" or "passkey". These are empty on sessions older than the columns.
+    # "password", "passkey" or the second factor used ("totp", "email", "recovery"). These are empty on sessions older than the columns.
     auth_method: Mapped[str | None] = mapped_column(String(10), nullable=True)
     browser_label: Mapped[str | None] = mapped_column(String(80), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

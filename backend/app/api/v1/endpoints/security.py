@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import passkeys
+from app.core import passkeys, two_factor
 from app.core.accounts import revoke_sessions
 from app.core.auth import CurrentUser, require_roles
 from app.core.config import settings
@@ -148,6 +148,41 @@ async def activity(
     ]
 
 
+async def _check_second_factor(
+    db: AsyncSession,
+    request: Request,
+    current: CurrentUser,
+    user: User,
+    payload: PasswordConfirmation,
+) -> None:
+    """The password alone must not be enough to change or remove the second factor."""
+    if payload.method is None or not payload.code:
+        raise HTTPException(status_code=400, detail="Introdu și codul de verificare.")
+    now = two_factor.utc_now()
+    expired = HTTPException(status_code=400, detail="Codul a expirat. Cere unul nou.")
+    await two_factor.check_lock(db, user.id, now)
+    challenge = None
+    if payload.method == "email":
+        challenge = await two_factor.find_challenge(db, user.id, "reauth", current.session_id, now)
+        if challenge is None or not await two_factor.spend_attempt(db, challenge.token_hash, now):
+            raise expired
+    if not await two_factor.check_code(db, user, payload.method, payload.code, now, challenge):
+        await two_factor.note_failure(db, user.id, now)
+        await db.commit()
+        raise HTTPException(status_code=400, detail="Codul este incorect sau a expirat.")
+    if challenge is not None and not await two_factor.consume_challenge(db, challenge.token_hash):
+        await db.rollback()
+        raise expired
+    await two_factor.clear_failures(db, user.id)
+    if payload.method == "recovery":
+        await record_event(db, user.id, "recovery_code_used", request=request)
+        notify_owner(
+            db, user, "Cod de recuperare folosit",
+            "Un cod de recuperare a fost folosit pentru a confirma identitatea în contul tău.",
+            request=request,
+        )
+
+
 @router.post("/confirm", status_code=status.HTTP_204_NO_CONTENT)
 async def confirm_with_password(
     payload: PasswordConfirmation,
@@ -158,6 +193,8 @@ async def confirm_with_password(
     user = await db.get(User, current.id)
     try:
         await check_current_password(db, user, payload.password, datetime.now(timezone.utc))
+        if await two_factor.is_enabled(db, user.id):
+            await _check_second_factor(db, request, current, user, payload)
     except HTTPException:
         await record_event(db, current.id, "confirm", request=request, method="password", success=False)
         await db.commit()

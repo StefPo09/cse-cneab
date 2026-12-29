@@ -7,6 +7,7 @@ import { cache } from "react";
 import type {
   DocumentPage,
   EventPage,
+  Faq,
   PostPage,
   TeamMember,
   TeamPresentation,
@@ -68,3 +69,4 @@ export const readTeamPresentation = cache(() =>
   read<TeamPresentation>(PUBLIC_PATHS.teamPresentation, "team-presentation"),
 );
 export const readDocuments = cache(() => read<DocumentPage>(PUBLIC_PATHS.documents, "documents"));
+export const readFaqs = cache(() => read<Faq[]>(PUBLIC_PATHS.faq, "faq"));

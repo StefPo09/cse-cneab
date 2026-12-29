@@ -26,4 +26,5 @@ export const PUBLIC_PATHS = {
   teamMember: (id: number) => `/api/v1/team-members/${id}`,
   teamPresentation: "/api/v1/team-presentation",
   documents: publicPath("/documents/feed"),
+  faq: "/api/v1/faq",
 };

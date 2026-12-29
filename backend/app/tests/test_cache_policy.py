@@ -36,9 +36,9 @@ def sign_in(client: TestClient) -> None:
     "path",
     [
         "posts", "events", "documents", "posts/feed", "events/feed", "documents/feed",
-        "team-members", "team-presentation",
+        "team-members", "team-presentation", "faq",
     ],
-    ids=["news", "events", "documents", "news-feed", "events-feed", "documents-feed", "team", "presentation"],
+    ids=["news", "events", "documents", "news-feed", "events-feed", "documents-feed", "team", "presentation", "faq"],
 )
 def test_public_content_may_be_kept_briefly_by_the_visitor(client: TestClient, path: str) -> None:
     response = client.get(f"/api/v1/{path}")
@@ -52,9 +52,9 @@ def test_public_content_may_be_kept_briefly_by_the_visitor(client: TestClient, p
     "path",
     [
         "posts", "events", "documents?public_only=false", "posts/feed", "events/feed",
-        "documents/feed", "team-members", "team-presentation",
+        "documents/feed", "team-members", "team-presentation", "faq?public_only=false",
     ],
-    ids=["news", "events", "documents", "news-feed", "events-feed", "documents-feed", "team", "presentation"],
+    ids=["news", "events", "documents", "news-feed", "events-feed", "documents-feed", "team", "presentation", "faq"],
 )
 def test_signed_in_staff_never_receive_a_cacheable_answer(client: TestClient, path: str) -> None:
     sign_in(client)

@@ -69,6 +69,17 @@ const sharedDocument = {
   published_at: "2026-01-01T00:00:00Z",
 };
 
+const faq = {
+  id: 1,
+  question: "Întrebare frecventă de test?",
+  answer: "Răspuns de test.",
+  category: "about",
+  display_order: 0,
+  status: "published",
+  created_at: "2026-01-01T00:00:00Z",
+  updated_at: "2026-01-01T00:00:00Z",
+};
+
 const json = (body: unknown, status = 200) => ({
   status,
   contentType: "application/json",
@@ -106,6 +117,7 @@ const publicLists = [
   { path: "/echipa", api: "team-members", label: "Se încarcă echipa...", items: [member], shown: "Membru de test", empty: "vor fi prezentați aici în curând", failed: "Echipa nu este disponibilă" },
   { path: "/documente", api: "documents/feed", label: "Se încarcă documentele...", items: [sharedDocument], shown: "Document de test", empty: "Momentan nu sunt documente publicate", failed: "Documentele nu au putut fi încărcate" },
   { path: "/sondaje", api: "polls", label: "Se încarcă sondajele...", items: [poll], shown: "Întrebare de test?", empty: "Momentan nu există sondaje deschise", failed: "Sondajele nu au putut fi încărcate" },
+  { path: "/intrebari-frecvente", api: "faq", label: "Se încarcă întrebările...", items: [faq], shown: "Întrebare frecventă de test?", empty: "Momentan nu sunt întrebări publicate", failed: "Întrebările nu au putut fi încărcate" },
 ];
 
 for (const list of publicLists) {

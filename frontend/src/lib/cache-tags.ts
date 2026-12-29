@@ -5,6 +5,7 @@ export const CACHE_TAGS = [
   "team-members",
   "team-presentation",
   "documents",
+  "faq",
 ] as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[number];
