@@ -10,7 +10,6 @@ import { getTeamMember, type TeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { MemberProfileSkeleton } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
-import { ContentImage } from "@/components/content-image";
 import { SearchLink } from "@/components/search-link";
 
 export function MemberProfile({ initialMember }: { initialMember: TeamMember | null }) {

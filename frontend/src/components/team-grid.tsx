@@ -8,7 +8,6 @@ import { useResource } from "@/lib/use-resource";
 import { LoadError } from "@/components/load-error";
 import { TeamCardSkeletons } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
-import { ContentImage } from "@/components/content-image";
 
 export function TeamGrid({ initialMembers }: { initialMembers: TeamMember[] | null }) {
   const { data: members, status, refresh } = useResource(
