@@ -22,7 +22,9 @@ async function signedInUser(): Promise<User | null> {
     cache: "no-store",
     credentials: "include",
   });
-  return response.ok ? ((await response.json()) as User) : null;
+  // Read a refusal too: an unread answer keeps the request open.
+  const body: unknown = await response.json().catch(() => null);
+  return response.ok ? (body as User) : null;
 }
 
 export function PwaInstallPrompt() {
