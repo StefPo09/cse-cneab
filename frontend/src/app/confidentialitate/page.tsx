@@ -82,6 +82,15 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
+        <Section title="Măsurători de performanță">
+          <p>
+            Ca să știm dacă site-ul merge repede, browserul tău trimite cât a durat
+            afișarea paginii, ce fel de pagină era și dacă e telefon sau
+            calculator. Nu folosim cookie-uri pentru asta și nu trimitem adresa
+            paginii sau ce ai scris. Păstrăm doar numărători zilnice, 30 de zile.
+          </p>
+        </Section>
+
         <Section title="Cum ceri ștergerea">
           {contactEmail ? (
             <p>

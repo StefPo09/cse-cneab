@@ -32,6 +32,8 @@ def main() -> None:
         host=settings.backend_host,
         port=settings.backend_port,
         reload=settings.environment.casefold() != "production",
+        # The application logs each request itself, without addresses or queries.
+        access_log=settings.environment.casefold() != "production",
     )
 
 

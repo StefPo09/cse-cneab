@@ -68,6 +68,8 @@ jobs:
             group: passkey-login
           - name: "Render efficiency: React renders only what changed"
             group: render-efficiency
+          - name: "Monitoring: Web Vitals, admin report and bundle budgets"
+            group: monitoring
           - name: "Public site: pages, PWA and accessibility"
             group: public-site
     steps:

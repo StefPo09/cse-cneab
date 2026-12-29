@@ -51,6 +51,7 @@ const loaders = {
   accounts: () => import("@/components/admin-accounts").then((m) => m.AdminAccounts),
   bans: () => import("@/components/admin-bans").then((m) => m.AdminBans),
   emails: () => import("@/components/admin-emails").then((m) => m.AdminEmails),
+  monitoring: () => import("@/components/admin-monitoring").then((m) => m.AdminMonitoring),
   media: () => import("@/components/admin-library").then((m) => m.AdminMedia),
   security: () => import("@/components/admin-security").then((m) => m.AdminSecurity),
 };
@@ -64,6 +65,7 @@ const AdminFaq = memo(dynamic(loaders.faq, { loading: sectionLoading }));
 const AdminAccounts = memo(dynamic(loaders.accounts, { loading: sectionLoading }));
 const AdminBans = memo(dynamic(loaders.bans, { loading: sectionLoading }));
 const AdminEmails = memo(dynamic(loaders.emails, { loading: sectionLoading }));
+const AdminMonitoring = memo(dynamic(loaders.monitoring, { loading: sectionLoading }));
 const AdminMedia = memo(dynamic(loaders.media, { loading: sectionLoading }));
 const AdminSecurity = memo(dynamic(loaders.security, { loading: sectionLoading }));
 
@@ -352,6 +354,12 @@ function StaffPanel({
         label: "E-mailuri",
         preload: loaders.emails,
         render: () => <AdminEmails />,
+      },
+      {
+        id: "monitorizare",
+        label: "Monitorizare",
+        preload: loaders.monitoring,
+        render: () => <AdminMonitoring />,
       },
     );
   }
