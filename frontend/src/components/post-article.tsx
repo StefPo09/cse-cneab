@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 
+import { ContentImage } from "@/components/content-image";
 import { ShareActions } from "@/components/share-actions";
 import type { Post } from "@/lib/api";
 import { formatDate } from "@/lib/dates";
@@ -66,7 +66,7 @@ export function PostArticle({
         </header>
         {post.cover_image_url && (
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
-            <Image
+            <ContentImage
               src={post.cover_image_url}
               alt={
                 post.cover_image_alt ||
@@ -74,8 +74,8 @@ export function PostArticle({
               }
               fill
               sizes="(max-width: 896px) 100vw, 896px"
-              unoptimized
-              priority
+              loading="eager"
+              fetchPriority="high"
               className="object-cover"
             />
           </div>

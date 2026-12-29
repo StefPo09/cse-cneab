@@ -65,7 +65,7 @@ export default function Home() {
               alt="Sigla oficială CȘE CNEAB"
               width={56}
               height={56}
-              priority
+              loading="eager"
               className="size-12 object-contain"
             />
             <span className="leading-tight">
@@ -223,6 +223,7 @@ export default function Home() {
             fill
             sizes="100vw"
             preload
+            fetchPriority="high"
             className="object-cover object-center"
           />
           <div

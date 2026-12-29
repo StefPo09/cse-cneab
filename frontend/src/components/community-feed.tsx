@@ -68,7 +68,12 @@ export function LatestNews({ initialPosts }: { initialPosts: Post[] | null }) {
   return (
     <div className="motion-fade grid gap-4 md:grid-cols-2">
       {posts.data.map((post) => (
-        <PostCard key={post.id} post={post} headingLevel="h4" />
+        <PostCard
+          key={post.id}
+          post={post}
+          headingLevel="h4"
+          sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 300px"
+        />
       ))}
     </div>
   );

@@ -158,6 +158,11 @@ async function openAdmin(page: Page, role: string) {
 }
 
 test("faq: the administrator adds, publishes and deletes a question", async ({ page }) => {
+  const revalidated: unknown[] = [];
+  await page.route("**/revalidare", (route) => {
+    revalidated.push(route.request().postDataJSON());
+    return route.fulfill({ status: 204 });
+  });
   const sent = await openAdmin(page, "admin");
   const section = page.locator("#intrebari");
   const form = section.getByRole("form", { name: "Întrebare nouă" });
@@ -191,6 +196,8 @@ test("faq: the administrator adds, publishes and deletes a question", async ({ p
   await card.getByRole("button", { name: "Șterge întrebarea" }).click();
   await expect(section.getByRole("status")).toHaveText("Întrebarea a fost ștearsă.");
   expect(sent[2]).toMatchObject({ method: "DELETE", path: "/faq/2" });
+  // Each accepted change expires the server's copy of the public page.
+  await expect.poll(() => revalidated).toEqual([{ tag: "faq" }, { tag: "faq" }, { tag: "faq" }]);
 });
 
 test("faq: other staff roles have no FAQ administration", async ({ page }) => {
