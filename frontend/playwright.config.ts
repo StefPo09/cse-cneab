@@ -1,6 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
 import {
+  CACHE_PORT,
+  CACHE_STUB_PORT,
+  CACHE_STUB_URL,
   DETAIL_STUB_URL,
   SITE_PORT,
   SSR_PORT,
@@ -43,5 +46,12 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     nextServer(SSR_PORT, STUB_URL),
+    // Answers that tests change, to see what the server keeps.
+    {
+      command: `node e2e/support/stub-cache-data.mjs ${CACHE_STUB_PORT}`,
+      url: CACHE_STUB_URL,
+      reuseExistingServer: false,
+    },
+    nextServer(CACHE_PORT, CACHE_STUB_URL),
   ],
 });

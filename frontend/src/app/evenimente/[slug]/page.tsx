@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { AddToCalendar } from "@/components/add-to-calendar";
 import { EventBadges } from "@/components/event-badges";
@@ -48,6 +49,8 @@ export default async function EventPage({ params }: EventPageProps) {
   if (!event) {
     notFound();
   }
+  // The event may be a cached copy; its status is judged at the time of the visit.
+  await connection();
   const state = eventState(event);
 
   return (
