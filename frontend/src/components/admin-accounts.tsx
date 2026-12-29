@@ -10,8 +10,8 @@ import {
   resetAccountPassword,
   ROLE_LABELS,
   updateAccount,
-  type User,
-} from "@/lib/api";
+} from "@/lib/admin-api";
+import type { User } from "@/lib/api";
 import { Field, SectionTitle } from "@/components/admin-ui";
 import { AdminPanelContext } from "@/components/admin-shared";
 import { LoadError } from "@/components/load-error";

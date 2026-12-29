@@ -81,7 +81,7 @@ A limit or uniqueness check must hold for simultaneous requests: flush first (th
 
 The browser only calls same-origin `/api/v1/*`, which `next.config.ts` rewrites to `BACKEND_URL` (set it at both build time and runtime). There are three separate data paths in the frontend:
 
-- `src/lib/api.ts`: client-side fetches with relative URLs, plus the shared TypeScript types. These types are hand-written mirrors of `backend/app/schemas/`, so change both together. Public list, feed and item getters return `null` on failure; admin calls throw an `ApiError` carrying the API's `detail` and the status; the panel listens (`onAuthError`) to leave on 401 and re-check the session on 403.
+- `src/lib/api.ts` and `src/lib/admin-api.ts`: client-side fetches with relative URLs. `api.ts` holds the shared TypeScript types and the requests a visitor may make; sign-in and staff requests go in `admin-api.ts`, which only the pages under `/admin` import, so public pages never download them (`reference/javascript-delivery.md`, `e2e/javascript-delivery.spec.ts`). The types are hand-written mirrors of `backend/app/schemas/`, so change both together. Public list, feed and item getters return `null` on failure; admin calls throw an `ApiError` carrying the API's `detail` and the status; the panel listens (`onAuthError`) to leave on 401 and re-check the session on 403.
 - `src/lib/server/public.ts` + `src/components/server/public-content.tsx`: public lists, the team presentation and member profiles are fetched on the server (after `connection()`, anonymously, 3 s timeout, cached under a tag) and passed to the client component as `initialData`, each inside its own Suspense boundary. On `null` the component loads in the browser as before. Paths shared by both sides are in `src/lib/public-paths.ts`. Forward no cookie here, and keep per-visitor data (polls: `has_voted` depends on the IP) client-side.
 - the other `src/lib/server/*` files and `app/sitemap.ts`: server-side fetches straight to `BACKEND_URL`, used for article and event detail pages (metadata, 404s) and the sitemap.
 
@@ -107,7 +107,7 @@ Detail pages build their Open Graph tags with `lib/share-metadata.ts` (HTTPS cov
 
 ### Public caching
 
-`reference/public-caching.md` holds the policy. The API sends `no-store` except for the public GETs listed in `app/core/cache_policy.py`, asked without a session (`private, max-age=60`). All server fetches (detail pages, the lists in `lib/server/public.ts`, the sitemap) use `use cache` with the tags in `lib/cache-tags.ts`; wrap a new admin change to tagged content in `publicChange` (`lib/api.ts`), which calls the staff-only `/revalidare` after success. `e2e/public-caching.spec.ts` has its own stub and server (`e2e/support/stub-cache-data.mjs`, ports 3015 and 3016), because it changes the answers.
+`reference/public-caching.md` holds the policy. The API sends `no-store` except for the public GETs listed in `app/core/cache_policy.py`, asked without a session (`private, max-age=60`). All server fetches (detail pages, the lists in `lib/server/public.ts`, the sitemap) use `use cache` with the tags in `lib/cache-tags.ts`; wrap a new admin change to tagged content in `publicChange` (`lib/admin-api.ts`), which calls the staff-only `/revalidare` after success. `e2e/public-caching.spec.ts` has its own stub and server (`e2e/support/stub-cache-data.mjs`, ports 3015 and 3016), because it changes the answers.
 
 ### Public search
 

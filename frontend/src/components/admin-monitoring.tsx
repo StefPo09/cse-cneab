@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 
-import { getMonitoring, type Monitoring, type VitalRating } from "@/lib/api";
+import { getMonitoring } from "@/lib/admin-api";
+import type { Monitoring, VitalRating } from "@/lib/api";
 import { SectionTitle } from "@/components/admin-ui";
 import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
