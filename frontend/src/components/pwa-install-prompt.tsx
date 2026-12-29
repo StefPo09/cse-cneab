@@ -25,8 +25,12 @@ export function PwaInstallPrompt() {
   useEffect(() => {
     let active = true;
     let serviceWorkerRegistrationStarted = false;
+    let checking = false;
 
     const refreshAuthorization = async () => {
+      // Returning to the tab fires both `focus` and `visibilitychange`.
+      if (checking) return;
+      checking = true;
       try {
         const user = await getCurrentUser();
         const canInstall = INSTALLABLE_ROLES.has(user.role);
@@ -47,6 +51,8 @@ export function PwaInstallPrompt() {
         }
       } catch {
         if (active) setAuthorized(false);
+      } finally {
+        checking = false;
       }
     };
 
@@ -71,7 +77,8 @@ export function PwaInstallPrompt() {
     window.addEventListener("focus", refreshAuthorization);
     document.addEventListener("visibilitychange", handleVisibilityChange);
     const authCheck = window.setInterval(() => {
-      void refreshAuthorization();
+      // A hidden tab checks again when it is shown.
+      if (!document.hidden) void refreshAuthorization();
     }, 30_000);
 
     return () => {
