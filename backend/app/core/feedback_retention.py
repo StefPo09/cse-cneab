@@ -10,6 +10,7 @@ import logging
 from sqlalchemy import delete
 
 from app.core.db import SessionLocal
+from app.core.observability import job_context
 from app.models.feedback import CLOSED_STATUSES, RETENTION, Feedback
 
 logger = logging.getLogger(__name__)
@@ -39,8 +40,9 @@ async def purge_expired_feedback(now: datetime | None = None) -> int:
 
 async def run_retention_worker() -> None:
     while True:
-        try:
-            await purge_expired_feedback()
-        except Exception:
-            logger.exception("Expired ideas and complaints could not be deleted.")
+        with job_context("retention"):
+            try:
+                await purge_expired_feedback()
+            except Exception:
+                logger.exception("Expired ideas and complaints could not be deleted.")
         await asyncio.sleep(INTERVAL_SECONDS)

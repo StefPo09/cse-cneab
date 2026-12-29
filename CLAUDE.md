@@ -132,6 +132,10 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - The frontend detects a ban by matching the start of the Romanian error text (`admin-login-form.tsx`), so change that text in `main.py`, `endpoints/auth.py` and the form together. The notice page is still named `/ip-blocat`.
 - The middleware rejects requests whose `Content-Length` exceeds 1 MB (10 MB for `POST /api/v1/media`). CORS allows only the listed methods and headers.
 
+### Monitoring
+
+`reference/monitoring.md` has the policy and runbook. Every request gets an `X-Request-ID` and one log line (route template, never the path or query); background jobs wrap each run in `job_context`. `core/monitoring.py` adds latency, query time and Web Vitals into daily histogram counts (`metric_buckets`, 30 days), shows them in the admin section „Monitorizare” and alerts admins. Never add visitor data or free text as a metric name or label. `POST /api/v1/vitals` is anonymous and skips the ban middleware; its closed lists are in `schemas/monitoring.py` and `lib/vitals.ts`, and `/confidentialitate` says what is sent. JavaScript size budgets are in `frontend/e2e/support/performance-budgets.json`; raise one only for an intended change (`UPDATE_BUDGETS=1`).
+
 ### Domain conventions
 
 - Event times are Romanian wall-clock times without a zone, as the admin panel sends them; compare them with `romanian_now()` (`app/core/timezones.py`), not UTC. An event without an end time counts as current until its day is over (the events feed and `lib/events.ts`).

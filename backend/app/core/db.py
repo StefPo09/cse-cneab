@@ -12,7 +12,12 @@ class Base(DeclarativeBase):
     pass
 
 
-engine = create_async_engine(settings.database_url, echo=settings.environment == "development")
+# `hide_parameters` keeps what people typed out of error messages in the logs.
+engine = create_async_engine(
+    settings.database_url,
+    echo=settings.environment == "development",
+    hide_parameters=True,
+)
 SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 
