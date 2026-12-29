@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import { ContentImage } from "@/components/content-image";
 import { getDocumentsPage, type AdminDocument, type DocumentPage } from "@/lib/api";
@@ -35,6 +35,100 @@ function previewType(document: AdminDocument): "image" | "pdf" | null {
   return /\.pdf(?:$|[?#])/.test(path) ? "pdf" : null;
 }
 
+// Memoised: typing in the search or opening one preview leaves the others alone.
+const DocumentCard = memo(function DocumentCard({
+  document,
+  previewOpen,
+  onToggle,
+}: {
+  document: AdminDocument;
+  previewOpen: boolean;
+  onToggle: (id: number) => void;
+}) {
+  return (
+    <article
+      id={`document-${document.id}`}
+      tabIndex={-1}
+      className="brand-card brand-card-gold flex flex-col bg-bg-surface p-5"
+    >
+      <p className="w-fit rounded-full bg-brand-gold-soft px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-brand-navy">
+        {document.category}
+      </p>
+      <h2 className="mt-2 font-serif text-xl font-bold text-brand-navy">
+        {document.title}
+      </h2>
+      {document.description && (
+        <p className="mt-2 flex-1 text-sm leading-6 text-text-secondary">
+          {document.description}
+        </p>
+      )}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
+        <p className="text-xs text-text-secondary">
+          {document.file_name || "Document"} ·{" "}
+          {formatDate(document.published_at)}
+        </p>
+        {safeFileUrl(document.file_url) && (
+          <a
+            href={document.file_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-semibold text-brand-emerald hover:text-brand-navy"
+          >
+            Deschide documentul <span aria-hidden="true">↗</span>
+          </a>
+        )}
+      </div>
+      <div className="mt-3">
+        {previewType(document) ? (
+          <button
+            type="button"
+            aria-expanded={previewOpen}
+            aria-controls={`document-preview-${document.id}`}
+            onClick={() => onToggle(document.id)}
+            className="text-sm font-semibold text-brand-navy underline underline-offset-2 hover:text-brand-emerald"
+          >
+            {previewOpen
+              ? "Închide previzualizarea"
+              : "Previzualizează"}
+          </button>
+        ) : (
+          <p className="text-xs text-text-secondary">
+            Previzualizarea nu este disponibilă pentru acest tip de
+            fișier.
+          </p>
+        )}
+      </div>
+      {previewOpen &&
+        previewType(document) === "image" && (
+          <div
+            id={`document-preview-${document.id}`}
+            className="relative mt-4 aspect-video overflow-hidden bg-bg-page"
+          >
+            <ContentImage
+              src={document.file_url}
+              alt={`Previzualizare: ${document.title}`}
+              fill
+              sizes="(max-width: 768px) 100vw, 50vw"
+              className="object-contain"
+            />
+          </div>
+        )}
+      {previewOpen &&
+        previewType(document) === "pdf" && (
+          <iframe
+            id={`document-preview-${document.id}`}
+            src={document.file_url}
+            title={`Previzualizare PDF: ${document.title}`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            sandbox="allow-scripts"
+            className="mt-4 h-[28rem] w-full border border-border-subtle bg-bg-page"
+          />
+        )}
+    </article>
+  );
+});
+
 export function PublicDocuments({ initialPage }: { initialPage: DocumentPage | null }) {
   const [category, setCategory] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -50,6 +144,10 @@ export function PublicDocuments({ initialPage }: { initialPage: DocumentPage | n
   const filtered = Boolean(query || search || category);
   const { hasMore, loadingMore, moreFailed, loadMore } = feed;
   const linkedCardShown = useRef(false);
+  const togglePreview = useCallback(
+    (id: number) => setPreviewId((current) => (current === id ? null : id)),
+    [],
+  );
 
   // Search results link to one card, which may be on a later page.
   useEffect(() => {
@@ -130,91 +228,12 @@ export function PublicDocuments({ initialPage }: { initialPage: DocumentPage | n
           ) : (
             <div aria-busy={feed.stale} className="grid gap-4 md:grid-cols-2">
               {documents.map((document) => (
-                <article
+                <DocumentCard
                   key={document.id}
-                  id={`document-${document.id}`}
-                  tabIndex={-1}
-                  className="brand-card brand-card-gold flex flex-col bg-bg-surface p-5"
-                >
-                  <p className="w-fit rounded-full bg-brand-gold-soft px-3 py-1 text-xs font-bold uppercase tracking-[0.14em] text-brand-navy">
-                    {document.category}
-                  </p>
-                  <h2 className="mt-2 font-serif text-xl font-bold text-brand-navy">
-                    {document.title}
-                  </h2>
-                  {document.description && (
-                    <p className="mt-2 flex-1 text-sm leading-6 text-text-secondary">
-                      {document.description}
-                    </p>
-                  )}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
-                    <p className="text-xs text-text-secondary">
-                      {document.file_name || "Document"} ·{" "}
-                      {formatDate(document.published_at)}
-                    </p>
-                    {safeFileUrl(document.file_url) && (
-                      <a
-                        href={document.file_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm font-semibold text-brand-emerald hover:text-brand-navy"
-                      >
-                        Deschide documentul <span aria-hidden="true">↗</span>
-                      </a>
-                    )}
-                  </div>
-                  <div className="mt-3">
-                    {previewType(document) ? (
-                      <button
-                        type="button"
-                        aria-expanded={previewId === document.id}
-                        aria-controls={`document-preview-${document.id}`}
-                        onClick={() =>
-                          setPreviewId((current) =>
-                            current === document.id ? null : document.id,
-                          )
-                        }
-                        className="text-sm font-semibold text-brand-navy underline underline-offset-2 hover:text-brand-emerald"
-                      >
-                        {previewId === document.id
-                          ? "Închide previzualizarea"
-                          : "Previzualizează"}
-                      </button>
-                    ) : (
-                      <p className="text-xs text-text-secondary">
-                        Previzualizarea nu este disponibilă pentru acest tip de
-                        fișier.
-                      </p>
-                    )}
-                  </div>
-                  {previewId === document.id &&
-                    previewType(document) === "image" && (
-                      <div
-                        id={`document-preview-${document.id}`}
-                        className="relative mt-4 aspect-video overflow-hidden bg-bg-page"
-                      >
-                        <ContentImage
-                          src={document.file_url}
-                          alt={`Previzualizare: ${document.title}`}
-                          fill
-                          sizes="(max-width: 768px) 100vw, 50vw"
-                          className="object-contain"
-                        />
-                      </div>
-                    )}
-                  {previewId === document.id &&
-                    previewType(document) === "pdf" && (
-                      <iframe
-                        id={`document-preview-${document.id}`}
-                        src={document.file_url}
-                        title={`Previzualizare PDF: ${document.title}`}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        sandbox="allow-scripts"
-                        className="mt-4 h-[28rem] w-full border border-border-subtle bg-bg-page"
-                      />
-                    )}
-                </article>
+                  document={document}
+                  previewOpen={previewId === document.id}
+                  onToggle={togglePreview}
+                />
               ))}
             </div>
           )}

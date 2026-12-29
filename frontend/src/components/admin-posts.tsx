@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 
 import { ImageFields } from "@/components/admin-media";
 import { changedUrl, localDateTimeToUtc, slugify, toLocalDateTime } from "@/components/admin-shared";
@@ -231,7 +231,7 @@ function PostForm({
   );
 }
 
-export function AdminPosts({
+export const AdminPosts = memo(function AdminPosts({
   busy,
   posts,
   onAction,
@@ -306,4 +306,4 @@ export function AdminPosts({
       </div>
     </div>
   );
-}
+});
