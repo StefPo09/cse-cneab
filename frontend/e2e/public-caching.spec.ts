@@ -135,7 +135,21 @@ test.describe("caching: server pages", () => {
       updated_at: "2026-01-01T00:00:00Z",
     });
 
+    const questions = (question: string) => [
+      {
+        id: 1,
+        question,
+        answer: "Răspuns de test.",
+        category: "about",
+        display_order: 0,
+        status: "published",
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
+    ];
+
     for (const [tag, path, api, body] of [
+      ["faq", "/intrebari-frecvente", "/faq", questions],
       ["documents", "/documente", "/documents", shared],
       ["team-presentation", "/echipa", "/team-presentation", presentation],
     ] as const) {
@@ -214,6 +228,7 @@ test("caching: public lists may use the browser cache, votes and the panel may n
   expect(await modeOf("/noutati", "/api/v1/posts")).toBe("default");
   expect(await modeOf("/evenimente", "/api/v1/events")).toBe("default");
   expect(await modeOf("/documente", "/api/v1/documents")).toBe("default");
+  expect(await modeOf("/intrebari-frecvente", "/api/v1/faq")).toBe("default");
   expect(await modeOf("/echipa", "/api/v1/team-members")).toBe("default");
   expect(await modeOf("/echipa", "/api/v1/team-presentation")).toBe("default");
   expect(await modeOf("/cautare?q=test", "/api/v1/search")).toBe("default");

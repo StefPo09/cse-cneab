@@ -36,6 +36,7 @@ const pages = [
   { path: "/echipa", shown: ["Membru de pe server", "Prezentare de pe server"] },
   { path: "/echipa/1", shown: ["Biografie de pe server."] },
   { path: "/documente", shown: ["Regulament de pe server", "5 martie 2026"] },
+  { path: "/intrebari-frecvente", shown: ["Întrebare de pe server?"] },
 ];
 
 for (const { path: route, shown } of pages) {
@@ -74,6 +75,17 @@ test("server rendering: search and filters work on the data from the server", as
   await expect(page.getByRole("heading", { name: "Raport de pe server" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Regulament de pe server" })).toHaveCount(0);
 
+  expect(seen.requests).toEqual([]);
+  expect(seen.errors).toEqual([]);
+});
+
+test("server rendering: a linked question opens on the page from the server", async ({ page }) => {
+  const seen = watch(page);
+  await page.goto(`${SSR_URL}/intrebari-frecvente#faq-1`);
+
+  await expect(page.getByRole("button", { name: "Întrebare de pe server?" })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByText("Răspuns de pe server.")).toBeVisible();
+  await expect(page.getByText("Actualizat la 1 ianuarie 2026")).toBeVisible();
   expect(seen.requests).toEqual([]);
   expect(seen.errors).toEqual([]);
 });

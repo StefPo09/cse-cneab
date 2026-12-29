@@ -9,4 +9,5 @@ export const PUBLIC_PATHS = {
   teamMember: (id: number) => `/api/v1/team-members/${id}`,
   teamPresentation: "/api/v1/team-presentation",
   documents: "/api/v1/documents?public_only=true&limit=100",
+  faq: "/api/v1/faq",
 };

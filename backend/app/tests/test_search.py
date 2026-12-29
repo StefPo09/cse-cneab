@@ -12,6 +12,7 @@ from app.core.search_text import excerpt, fold, rank
 from app.main import app
 from app.models.document import Document
 from app.models.event import Event
+from app.models.faq import Faq
 from app.models.feedback import Feedback
 from app.models.post import Post
 from app.models.team_member import TeamMember
@@ -66,23 +67,25 @@ def search(query: str, **params) -> dict:
 
 
 def test_search_finds_every_public_type_with_canonical_links(rows) -> None:
-    news, impact, event, document, member = rows(
+    news, impact, event, document, member, faq = rows(
         _post("news", f"{WORD} în curte", excerpt="Pe scurt"),
         _post("impact", "Proiect", content=f"Am plantat o {WORD}.", post_type="impact"),
         _event("event", "Târg", location=f"Sala {WORD}"),
         Document(title="Regulament", category=WORD, file_url="https://example.org/a.pdf"),
         TeamMember(name="Ana Test", position="Membru", projects=["Grădina", f"Proiectul {WORD}"]),
+        Faq(question="Întrebare", answer=f"Despre {WORD}.", category="about", status="published"),
     )
 
     groups = search(WORD)
 
-    assert list(groups) == ["news", "impact", "event", "document", "member"]
+    assert list(groups) == ["news", "impact", "event", "document", "member", "faq"]
     assert {kind: group["items"][0]["href"] for kind, group in groups.items()} == {
         "news": f"/noutati/{news.slug}",
         "impact": f"/rezultate/{impact.slug}",
         "event": f"/evenimente/{event.slug}",
         "document": f"/documente#document-{document.id}",
         "member": f"/echipa/{member.id}",
+        "faq": f"/intrebari-frecvente#faq-{faq.id}",
     }
     assert groups["news"]["items"][0]["date"].startswith("2026-05-01")
     assert groups["document"]["items"][0]["category"] == WORD
@@ -109,6 +112,8 @@ def test_search_never_returns_private_records(rows, seed_accounts, monkeypatch) 
             contact_email=f"{fold(WORD)}@example.org",
             contact_url=f"https://example.org/{fold(WORD)}",
         ),
+        Faq(question=f"{WORD} ciornă", answer="Text", category="about", status="draft"),
+        Faq(question=f"{WORD} arhivat", answer="Text", category="about", status="archived"),
         Feedback(name=WORD, category="sesizare", message=WORD, email="a@example.org"),
     )
 
