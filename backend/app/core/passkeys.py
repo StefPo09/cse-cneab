@@ -48,6 +48,10 @@ def request_browser_hash(request: Request) -> str:
     return browser_identifier_hash(browser_id)
 
 
+def _relying_party(request: Request) -> tuple[str, list[str]]:
+    return settings.webauthn_relying_party(request.headers.get("origin"))
+
+
 async def _new_challenge(
     db: AsyncSession,
     request: Request,
@@ -141,7 +145,7 @@ async def authentication_options(
         db, request, purpose, user_id=user_id, session_id=session_id
     )
     options = generate_authentication_options(
-        rp_id=settings.webauthn_rp_id,
+        rp_id=_relying_party(request)[0],
         challenge=challenge,
         timeout=settings.webauthn_challenge_ttl_seconds * 1000,
         allow_credentials=allowed,
@@ -166,15 +170,16 @@ async def find_passkey(db: AsyncSession, credential: dict) -> Passkey | None:
 
 
 async def verify_assertion(
-    db: AsyncSession, passkey: Passkey, credential: dict, challenge: bytes
+    db: AsyncSession, request: Request, passkey: Passkey, credential: dict, challenge: bytes
 ) -> None:
     """Check the signature and record the use in the caller's transaction."""
+    rp_id, origins = _relying_party(request)
     try:
         verified = verify_authentication_response(
             credential=credential,
             expected_challenge=challenge,
-            expected_rp_id=settings.webauthn_rp_id,
-            expected_origin=settings.webauthn_origins,
+            expected_rp_id=rp_id,
+            expected_origin=origins,
             credential_public_key=passkey.public_key,
             credential_current_sign_count=passkey.sign_count,
             require_user_verification=True,
@@ -222,7 +227,7 @@ async def registration_options(
         db, request, "register", user_id=user.id, session_id=session_id
     )
     options = generate_registration_options(
-        rp_id=settings.webauthn_rp_id,
+        rp_id=_relying_party(request)[0],
         rp_name=settings.webauthn_rp_name,
         user_id=handle,
         user_name=user.username,
@@ -238,13 +243,16 @@ async def registration_options(
     return ceremony_id, options_to_json_dict(options)
 
 
-def verify_registration(user_id: int, label: str, credential: dict, challenge: bytes) -> Passkey:
+def verify_registration(
+    request: Request, user_id: int, label: str, credential: dict, challenge: bytes
+) -> Passkey:
+    rp_id, origins = _relying_party(request)
     try:
         verified = verify_registration_response(
             credential=credential,
             expected_challenge=challenge,
-            expected_rp_id=settings.webauthn_rp_id,
-            expected_origin=settings.webauthn_origins,
+            expected_rp_id=rp_id,
+            expected_origin=origins,
             require_user_verification=True,
         )
         _check_same_origin(credential)

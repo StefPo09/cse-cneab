@@ -60,7 +60,7 @@ async def login_verify(
         user = await db.get(User, owner_id)
         if not await _eligible(db, user):
             raise passkeys.PasskeyRejected("account without access")
-        await passkeys.verify_assertion(db, passkey, payload.credential, challenge)
+        await passkeys.verify_assertion(db, request, passkey, payload.credential, challenge)
     except passkeys.PasskeyRejected as error:
         await db.rollback()
         if owner_id is not None:
