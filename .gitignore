@@ -11,6 +11,7 @@ __pycache__/
 *.sqlite*
 backend/backups/
 backend/media/
+backend/logs/
 .env
 .env.local
 frontend/playwright-report/

@@ -3,6 +3,7 @@ import type { EventCategory } from "@/lib/events";
 import type { CacheTag } from "@/lib/cache-tags";
 import { PUBLIC_PATHS, publicPath } from "@/lib/public-paths";
 import { createPasskey, getPasskey } from "@/lib/webauthn";
+import { READ_TIMEOUT_MS } from "@/lib/polling";
 
 export const ROLE_LABELS = {
   admin: "Administrator",
@@ -390,10 +391,28 @@ export function onAuthError(listener: (status: 401 | 403) => void): () => void {
   };
 }
 
+/**
+ * A read that never answers would stop its section from refreshing, so it is
+ * given up. Changes are left alone: the server may already have applied them.
+ */
 async function adminRequest<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
+  if (init.method && init.method !== "GET") return sendRequest<T>(path, init);
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new Error("Serverul nu a răspuns la timp.")),
+    READ_TIMEOUT_MS,
+  );
+  try {
+    return await sendRequest<T>(path, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function sendRequest<T>(path: string, init: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     ...init,
     cache: "no-store",
@@ -1259,4 +1278,61 @@ export function decideTwoFactorRecovery(id: number, approve: boolean): Promise<v
   return approve
     ? send(`/users/two-factor-recoveries/${id}/approve`, "POST")
     : send(`/users/two-factor-recoveries/${id}`, "DELETE");
+}
+
+export type VitalRating = "good" | "needs-improvement" | "poor";
+
+/** Mirrors backend/app/schemas/monitoring.py. `*_over`: more than the number. */
+export type Monitoring = {
+  generated_at: string;
+  days: number;
+  release: string;
+  alerts: string[];
+  requests: number;
+  server_errors: number;
+  database_locked: number;
+  email: {
+    pending: number;
+    retrying: number;
+    failed: number;
+    overdue: number;
+    oldest_pending_minutes: number | null;
+    retries_in_period: number;
+    failures_in_period: number;
+  };
+  routes: {
+    route: string;
+    requests: number;
+    server_errors: number;
+    client_errors: number;
+    p75_ms: number | null;
+    p75_over: boolean;
+    p95_ms: number | null;
+    p95_over: boolean;
+    query_p95_ms: number | null;
+    query_p95_over: boolean;
+  }[];
+  vitals: {
+    metric: "LCP" | "INP" | "CLS";
+    page: string;
+    device: "mobile" | "desktop";
+    samples: number;
+    p75: number;
+    p75_over: boolean;
+    rating: VitalRating;
+  }[];
+  trend: {
+    day: string;
+    release: string;
+    requests: number;
+    server_errors: number;
+    p75_ms: number | null;
+    p75_over: boolean;
+    lcp_p75_ms: number | null;
+    lcp_p75_over: boolean;
+  }[];
+};
+
+export function getMonitoring(): Promise<Monitoring> {
+  return adminRequest<Monitoring>("/monitoring");
 }

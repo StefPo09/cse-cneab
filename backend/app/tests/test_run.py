@@ -34,6 +34,7 @@ def test_run_uses_configured_backend_address_and_production_mode(
                 "host": "0.0.0.0",
                 "port": 8123,
                 "reload": False,
+                "access_log": False,
             },
         )
     ]

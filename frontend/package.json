@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start --hostname 0.0.0.0 --port 3005",
+    "start": "next start --hostname 0.0.0.0 --port 3005 --keepAliveTimeout 65000",
     "test:e2e": "playwright test",
     "lint": "eslint",
     "prepare": "node -e \"try{require('child_process').execSync('git config core.hooksPath .githooks',{stdio:'ignore'})}catch{}\""

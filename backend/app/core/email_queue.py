@@ -7,9 +7,10 @@ import logging
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import email
+from app.core import email, monitoring
 from app.core.config import settings
 from app.core.db import SessionLocal
+from app.core.observability import job_context
 from app.models.email_delivery import EmailDelivery
 from app.models.notification import Notification
 from app.models.user import STAFF_ROLES, User
@@ -130,6 +131,7 @@ async def _deliver(db: AsyncSession, delivery_id: int, now: datetime) -> bool:
         else:
             values["next_attempt_at"] = now + RETRY_DELAYS[attempts - 1]
         await db.execute(change.values(**values))
+        monitoring.record_event("email_failed" if gave_up else "email_retry")
         logger.error("E-mail %d failed (attempt %d): %s", delivery_id, attempts, error)
         if gave_up:
             await _alert_admins(db)
@@ -167,8 +169,9 @@ async def process_due_emails(now: datetime | None = None) -> int:
 
 async def run_worker() -> None:
     while True:
-        try:
-            await process_due_emails()
-        except Exception:
-            logger.exception("The e-mail queue could not be processed.")
+        with job_context("email-queue"):
+            try:
+                await process_due_emails()
+            except Exception:
+                logger.exception("The e-mail queue could not be processed.")
         await asyncio.sleep(INTERVAL_SECONDS)

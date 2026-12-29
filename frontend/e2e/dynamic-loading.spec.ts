@@ -313,6 +313,19 @@ async function stubAdmin(page: Page, options: AdminStub = {}) {
     if (path === "/emails") {
       return route.fulfill(json({ problem: null, deliveries: [], without_address: [] }));
     }
+    if (path === "/monitoring") {
+      return route.fulfill(
+        json({
+          generated_at: "2026-01-01T00:00:00Z", days: 7, release: "", alerts: [],
+          requests: 0, server_errors: 0, database_locked: 0,
+          email: {
+            pending: 0, retrying: 0, failed: 0, overdue: 0, oldest_pending_minutes: null,
+            retries_in_period: 0, failures_in_period: 0,
+          },
+          routes: [], vitals: [], trend: [],
+        }),
+      );
+    }
     return route.fulfill(json([]));
   });
   /** Data requests only; the session and the install prompt ask for /auth/me. */
@@ -494,6 +507,7 @@ const sectionCode = [
   { id: "conturi", link: "Conturi", marker: "Se încarcă conturile..." },
   { id: "browsere-blocate", link: "Browsere blocate", marker: "Se încarcă browserele blocate..." },
   { id: "emailuri", link: "E-mailuri", marker: "Nu există e-mailuri în așteptare" },
+  { id: "monitorizare", link: "Monitorizare", marker: "Experiența vizitatorilor (75%" },
 ];
 
 /** Keeps the text of every script the page downloads. */

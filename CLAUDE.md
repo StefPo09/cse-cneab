@@ -59,13 +59,13 @@ npm run lint
 npm run build
 npm run start                   # production, 0.0.0.0:3005; a firewall must admit only the proxy
 npx playwright install chromium
-npm run test:e2e                # serves the existing build on :3010 (or E2E_PORT) with stub APIs, so run `npm run build` first
+npm run test:e2e                # serves the existing build on :3010 (or E2E_PORT) with stub APIs, so run `npm run build` first (the `delivery:` tests need the build `check.py` makes, with `BACKEND_URL` set to the stub on :3011)
 npx playwright test -g "mobile menu"
 ```
 
 Load tests (from `backend/`; `reference/load-testing.md`): `uv run python -m loadtest --profile mixed` (`--frontend` after `npm run build`). The runner starts its own API with a temporary database and fake mail server and takes no target address; keep it that way. The `load-smoke` group runs the short profile.
 
-`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. `page.route` cannot reach server-side fetches, so `playwright.config.ts` starts three stubs. The main server uses `frontend/e2e/stub-backend.mjs` (:3011): detail pages by slug, and 503 for lists, so the browser loads those. A second `next start` uses `e2e/support/stub-public-data.mjs`, which serves the lists (`e2e/server-rendering.spec.ts`). A third pair serves the caching tests. `E2E_PORT` and `E2E_STUB_PORT` move the ports when another checkout holds them. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
+`scripts/check.py` (from the repository root) runs every check the way CI does, and `.githooks/pre-push` runs it before each push (`npm ci` or `npm install` turns the hook on). Its groups are the only place that says which tests run where: backend groups select by file or `-k poll`, browser groups by exact title. `ci.yml` only calls the groups, on Python 3.11 and Node 24 (`frontend/.nvmrc`), with no backend running, so the build must not need the API and e2e tests stub `**/api/v1/**` with `page.route`. `check.py` bakes the stub's address into the `/api/v1` rewrite, so rebuild before serving that build. `page.route` cannot reach server-side fetches, so `playwright.config.ts` starts three stubs. The main server uses `frontend/e2e/stub-backend.mjs` (:3011): detail pages by slug, and 503 for lists, so the browser loads those. A second `next start` uses `e2e/support/stub-public-data.mjs`, which serves the lists (`e2e/server-rendering.spec.ts`). A third pair serves the caching tests. `E2E_PORT` and `E2E_STUB_PORT` move the ports when another checkout holds them. The `coverage` group fails when a test is in no group or in several, when a listed title no longer exists, or when `ci.yml` misses a group. A new group goes in both `check.py` and `ci.yml`, and into the `needs` of "All checks passed" if it gets its own job.
 
 ## When a check fails
 
@@ -97,8 +97,13 @@ Detail pages build their Open Graph tags with `lib/share-metadata.ts` (HTTPS cov
 
 - Public news, results, events and documents, the homepage and the sitemap read the `/feed` endpoints (`{items, next_cursor}`), never the full lists, which are for the admin panel. Feeds are public-only for everyone, send summaries instead of article and event bodies, and paginate by cursor (`app/core/pagination.py`). Archives load them with `useFeed` (`src/lib/use-feed.ts`) and `components/load-more.tsx`. Search runs on the server (`app/core/search_text.py`, which must normalise like `src/lib/search.ts`). The server renders each feed's first page; `useFeed` takes it as `initialPage`. Feed addresses come from `publicPath` (`src/lib/public-paths.ts`) so server and browser ask for the same.
 - Client components load with `useResource` (`src/lib/use-resource.ts`), which keeps old data during refreshes and treats a `null` result as a failure. Server data passed as its `initialData` replaces the first request only. Show a layout from `components/skeleton.tsx` while loading and `LoadError` with a retry on failure; never an empty-list message before the data has arrived.
+- Background polling is `useResource`'s interval argument, with the values in `lib/polling.ts`. It counts from the end of the previous request, never overlaps one, backs off while requests fail and pauses in hidden tabs. Staff GET requests are given up after 30 s; changes are never aborted.
 - Public dates render on the server and again in the browser, and the API sends them without a time zone (Romanian wall-clock time). Format and compare them with `src/lib/dates.ts`, never with local-time `Date` methods.
 - The admin panel shows one section at a time, chosen by the URL hash. Each section is a `next/dynamic` chunk that loads its own data; visited sections stay hidden in `<Activity>`, so typed text survives and polling stops. A new section is added to `loaders` and `sections` in `admin-dashboard.tsx`. Links to `/admin#…` must be plain `<a>`, because `<Link>` does not fire `hashchange`.
+
+### Asset delivery
+
+`reference/asset-delivery.md` says which layer owns each header. `lib/delivery-headers.ts` overrides Next.js' `s-maxage` on prerendered pages (add a new one to `PRERENDERED_PAGES`) and gives `public/` pictures a day. `scripts/delivery_check.py` checks a running site; the smoke check and `e2e/asset-delivery.spec.ts` run it.
 
 ### Public caching
 
@@ -136,6 +141,10 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - The frontend detects a ban by matching the start of the Romanian error text (`admin-login-form.tsx`), so change that text in `main.py`, `endpoints/auth.py` and the form together. The notice page is still named `/ip-blocat`.
 - The middleware rejects requests whose `Content-Length` exceeds 1 MB (10 MB for `POST /api/v1/media`). CORS allows only the listed methods and headers.
 
+### Monitoring
+
+`reference/monitoring.md` has the policy and runbook. Every request gets an `X-Request-ID` and one log line (route template, never the path or query); background jobs wrap each run in `job_context`. `core/monitoring.py` adds latency, query time and Web Vitals into daily histogram counts (`metric_buckets`, 30 days), shows them in the admin section „Monitorizare” and alerts admins. Never add visitor data or free text as a metric name or label. `POST /api/v1/vitals` is anonymous and skips the ban middleware; its closed lists are in `schemas/monitoring.py` and `lib/vitals.ts`, and `/confidentialitate` says what is sent. JavaScript size budgets are in `frontend/e2e/support/performance-budgets.json`; raise one only for an intended change (`UPDATE_BUDGETS=1`).
+
 ### Domain conventions
 
 - Event times are Romanian wall-clock times without a zone, as the admin panel sends them; compare them with `romanian_now()` (`app/core/timezones.py`), not UTC. An event without an end time counts as current until its day is over (the events feed and `lib/events.ts`).
@@ -168,4 +177,4 @@ The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way
 - Retention, approved by the owner: closed ideas and complaints (resolved, archived, rejected) are deleted 365 days after closing (`core/feedback_retention.py`), open ones never; backups, external copies included, are kept 30 days; the admin handles deletion requests. Do not change these periods without the owner's approval.
 - The forms and `/confidentialitate` state who receives messages and how they are kept. When that behaviour changes, update the page and `privacy-notice.tsx` together.
 - Media: do not add placeholder portraits of team members without confirmation. Uploads stay on local disk (`reference/media-storage.md`); another storage provider needs the owner's approval.
-- Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.
+- Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`.

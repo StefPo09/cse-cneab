@@ -60,10 +60,16 @@ jobs:
             group: navigation
           - name: "Two-factor sign-in: second step, settings and recovery"
             group: two-factor
+          - name: "Asset delivery: compression, caching and the post-deploy check"
+            group: asset-delivery
           - name: "Browser bans: blocked visitor routes"
             group: ban-routes
+          - name: "Admin polling: hidden tabs, overlap and backoff"
+            group: admin-polling
           - name: "Passkeys: sign-in and security section"
             group: passkey-login
+          - name: "Monitoring: Web Vitals, admin report and bundle budgets"
+            group: monitoring
           - name: "Public site: pages, PWA and accessibility"
             group: public-site
     steps:
