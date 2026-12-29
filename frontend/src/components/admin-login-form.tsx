@@ -15,6 +15,25 @@ function isPermanentBrowserBanError(error: unknown): error is Error {
   );
 }
 
+function EyeIcon({ crossed }: { crossed: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-5 w-5"
+    >
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {crossed && <path d="m4 4 16 16" />}
+    </svg>
+  );
+}
+
 export function AdminLoginForm() {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -132,7 +151,7 @@ export function AdminLoginForm() {
           </label>
           <div className="grid gap-1.5 text-sm font-medium text-text-primary">
             <label htmlFor="login-password">Parolă</label>
-            <div className="flex border border-border-subtle bg-bg-page transition focus-within:border-brand-emerald focus-within:ring-2 focus-within:ring-brand-emerald/15">
+            <div className="password-field flex border border-border-subtle bg-bg-page transition focus-within:border-brand-emerald">
               <input
                 id="login-password"
                 name="password"
@@ -149,9 +168,9 @@ export function AdminLoginForm() {
                 onClick={() => setShowPassword((shown) => !shown)}
                 aria-label={showPassword ? "Ascunde parola" : "Arată parola"}
                 aria-controls="login-password"
-                className="px-3.5 text-sm font-semibold text-brand-emerald transition hover:text-brand-navy"
+                className="flex items-center px-3.5 text-text-secondary transition hover:text-brand-navy"
               >
-                {showPassword ? "Ascunde" : "Arată"}
+                <EyeIcon crossed={showPassword} />
               </button>
             </div>
           </div>

@@ -99,6 +99,18 @@ body {
   box-shadow: 0 0 0 5px var(--color-brand-navy) !important;
 }
 
+/* The ring goes around the whole field, so the button inside stays part of it. */
+.password-field:has(input:focus-visible) {
+  outline: 2px solid var(--color-bg-surface);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-brand-navy);
+}
+
+.password-field input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

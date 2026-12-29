@@ -213,7 +213,10 @@ test("login password can be shown and hidden again", async ({ page }) => {
   await password.fill("secret-password");
   await expect(password).toHaveAttribute("type", "password");
 
-  await page.getByRole("button", { name: "Arată parola" }).click();
+  const toggle = page.getByRole("button", { name: "Arată parola" });
+  await expect(toggle.locator("svg")).toBeVisible();
+  await expect(toggle).toHaveText("");
+  await toggle.click();
   await expect(password).toHaveAttribute("type", "text");
   await expect(password).toHaveValue("secret-password");
 
