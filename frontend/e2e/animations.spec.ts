@@ -243,3 +243,19 @@ test("animations: login errors appear without any animation", async ({ page }) =
   await expect(alert).toBeVisible();
   expect(await animationName(alert)).toBe("none");
 });
+
+for (const motion of ["no-preference", "reduce"] as const) {
+  test(`animations: the login button reacts to hover (motion: ${motion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: motion });
+    await page.route("**/api/v1/**", (route) => route.fulfill(json({ detail: "Neautentificat." }, 401)));
+    await page.goto("/admin/login");
+
+    const button = page.getByRole("button", { name: "Intră în panou" });
+    await expect(button).toHaveCSS("cursor", "pointer");
+    await expect(button).toHaveCSS("translate", "none");
+
+    await button.hover();
+    await expect(button).not.toHaveCSS("box-shadow", "none");
+    await expect(button).toHaveCSS("translate", motion === "reduce" ? "none" : "0px -2px");
+  });
+}
