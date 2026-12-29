@@ -45,7 +45,9 @@ export function TeamGrid({ initialMembers }: { initialMembers: TeamMember[] | nu
             {member.photo_url ? (
               <ContentImage
                 src={member.photo_url}
-                alt={member.photo_alt || `Fotografie portret: ${member.name}`}
+                media={member.photo_media}
+                alt={member.photo_alt}
+                fallbackAlt={`Fotografie portret: ${member.name}`}
                 fill
                 sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 20vw, 230px"
                 className="object-cover"

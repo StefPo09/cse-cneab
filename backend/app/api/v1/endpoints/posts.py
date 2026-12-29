@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
+from app.core.media import check_media_reference
 from app.core.notifications import add_staff_notifications, describe
 from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
 from app.core.search_text import contains_text
@@ -81,6 +82,7 @@ def _summary(post: Post) -> PostSummary:
         summary=post.excerpt or shorten(post.content, SUMMARY_LENGTH),
         cover_image_url=post.cover_image_url,
         cover_image_alt=post.cover_image_alt,
+        cover_image_media=post.cover_image_media,
         published_at=post.published_at,
         created_at=post.created_at,
         updated_at=post.updated_at,
@@ -174,6 +176,7 @@ async def create_post(
     existing = await db.execute(select(Post.id).where(Post.slug == payload.slug))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Post slug already exists")
+    await check_media_reference(db, payload.cover_image_url, "image")
     post = Post(**payload.model_dump())
     await _check_pin_limit(db, post)
     db.add(post)
@@ -242,6 +245,7 @@ async def update_post(
         existing = await db.execute(select(Post.id).where(Post.slug == updates["slug"], Post.id != post_id))
         if existing.scalar_one_or_none() is not None:
             raise HTTPException(status_code=409, detail="Post slug already exists")
+    await check_media_reference(db, updates.get("cover_image_url"), "image")
     text_changed = post.status == "published" and any(
         key in updates and updates[key] != getattr(post, key) for key in ("title", "excerpt", "content")
     )

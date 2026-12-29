@@ -1,4 +1,4 @@
-"""Rules for media fields: only HTTPS links are accepted when content is saved.
+"""Rules for media fields: only HTTPS links and library uploads are accepted when content is saved.
 
 Response schemas do not use `HttpsUrl`, so rows saved before the rule stay readable.
 """
@@ -8,8 +8,13 @@ from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, StringConstraints
 
+from app.core.media_files import MEDIA_URL_PREFIX
+
 
 def require_https(value: str) -> str:
+    # An upload from the media library; the endpoint checks that it exists.
+    if value.startswith(MEDIA_URL_PREFIX):
+        return value
     parsed = urlsplit(value)
     if (
         parsed.scheme.lower() != "https"

@@ -3,7 +3,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
+from app.core.config import settings
 from app.core.db import get_db
+from app.core.media import check_media_reference
 from app.core.notifications import add_staff_notifications, describe
 from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
 from app.core.search_text import contains_text
@@ -54,6 +56,11 @@ async def document_feed(
     )
 
 
+def _absolute_url(url: str) -> str:
+    """E-mails need the full address of an uploaded file."""
+    return f"{settings.frontend_url.rstrip('/')}{url}" if url.startswith("/") else url
+
+
 @router.get("", response_model=list[DocumentResponse])
 async def list_documents(
     category: str | None = None,
@@ -80,6 +87,7 @@ async def create_document(
     user: CurrentUser = Depends(require_roles("admin")),
     db: AsyncSession = Depends(get_db),
 ) -> Document:
+    await check_media_reference(db, payload.file_url, "document")
     values = payload.model_dump()
     if values["published_at"] is None:
         values.pop("published_at")
@@ -95,7 +103,7 @@ async def create_document(
             ("Categorie", document.category),
             ("Vizibilitate", "public" if payload.is_public else "privat"),
             ("Adăugat de", user.display_name),
-            ("Legătură", document.file_url),
+            ("Legătură", _absolute_url(document.file_url)),
             ("Descriere", document.description),
         ),
     )
@@ -128,7 +136,9 @@ async def update_document(
     document = await db.get(Document, document_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    await check_media_reference(db, updates.get("file_url"), "document")
+    for key, value in updates.items():
         setattr(document, key, value)
     await db.commit()
     await db.refresh(document)

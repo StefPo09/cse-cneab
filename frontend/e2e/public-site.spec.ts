@@ -204,6 +204,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
   const roleCases = [
     {
       role: "admin",
+      media: true,
       events: true,
       presentation: true,
       siteContent: true,
@@ -211,6 +212,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     },
     {
       role: "president",
+      media: true,
       events: true,
       presentation: true,
       siteContent: false,
@@ -218,6 +220,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     },
     {
       role: "vice_president",
+      media: false,
       events: false,
       presentation: false,
       siteContent: false,
@@ -225,6 +228,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     },
     {
       role: "secretary",
+      media: true,
       events: true,
       presentation: false,
       siteContent: false,
@@ -299,6 +303,9 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
 
     await expect(navigation.getByRole("link", { name: "Evenimente" })).toHaveCount(
       roleCase.events ? 1 : 0,
+    );
+    await expect(navigation.getByRole("link", { name: "Bibliotecă media" })).toHaveCount(
+      roleCase.media ? 1 : 0,
     );
     await expect(
       navigation.getByRole("link", { name: "Prezentarea BEx" }),

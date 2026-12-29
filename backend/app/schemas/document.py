@@ -3,6 +3,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.media_files import MEDIA_URL_PREFIX
 from app.schemas.media import HttpsUrl
 from app.schemas.page import Page
 
@@ -10,6 +11,9 @@ from app.schemas.page import Page
 def _validate_file_url(value: str | None) -> str | None:
     if value is None:
         return None
+    # An upload from the media library; the endpoint checks that it exists.
+    if value.startswith(MEDIA_URL_PREFIX):
+        return value
     parsed = urlsplit(value)
     if (
         parsed.scheme.lower() not in {"http", "https"}

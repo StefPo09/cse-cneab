@@ -6,6 +6,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from app.core.notifications import local_wall_time
 from app.schemas.media import AltText, HttpsUrl
+from app.schemas.media_library import MediaInfo
 from app.schemas.page import Page
 
 EventCategory = Literal["cultural", "educational", "volunteering", "competition", "sports", "community"]
@@ -106,6 +107,7 @@ class EventResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    cover_image_media: MediaInfo | None = None
     title: str
     slug: str
     description: str

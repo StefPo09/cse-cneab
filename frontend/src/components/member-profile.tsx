@@ -77,7 +77,9 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
                 {member.photo_url ? (
                   <ContentImage
                     src={member.photo_url}
-                    alt={member.photo_alt || `Fotografie portret: ${member.name}`}
+                    media={member.photo_media}
+                    alt={member.photo_alt}
+                    fallbackAlt={`Fotografie portret: ${member.name}`}
                     fill
                     sizes="(max-width: 768px) 80vw, 280px"
                     className="object-cover"

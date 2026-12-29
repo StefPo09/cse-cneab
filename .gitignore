@@ -10,6 +10,7 @@ __pycache__/
 /conturi-test.txt
 *.sqlite*
 backend/backups/
+backend/media/
 .env
 .env.local
 frontend/playwright-report/

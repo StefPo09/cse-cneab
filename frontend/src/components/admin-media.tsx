@@ -1,4 +1,5 @@
 import { Field } from "@/components/admin-ui";
+import { MediaField } from "@/components/media-field";
 
 /** A media link and the text that replaces the image for those who cannot see it. */
 export function ImageFields({
@@ -21,18 +22,15 @@ export function ImageFields({
 }) {
   return (
     <>
-      <Field label={urlLabel} full={full}>
-        <input
-          name={urlName}
-          type="url"
-          maxLength={500}
-          pattern={httpsOnly ? "https://.+" : undefined}
-          title="Introdu un link HTTPS."
-          placeholder="https://..."
-          defaultValue={url ?? ""}
-          className="admin-input"
-        />
-      </Field>
+      <MediaField
+        key={url ?? ""}
+        name={urlName}
+        label={urlLabel}
+        kind="image"
+        defaultValue={url}
+        httpsOnly={httpsOnly}
+        full={full}
+      />
       <Field label="Descriere imagine (text alternativ)" full={full}>
         <input
           name={altName}
@@ -57,7 +55,7 @@ const STEPS = [
   ],
   [
     "Imagini și fișiere",
-    "Folosește un link HTTPS stabil, pentru care există drept de utilizare și acordul persoanelor identificabile. Imaginea nu trebuie să expună informații private.",
+    "Încarcă fișierul sau folosește un link HTTPS stabil, pentru care există drept de utilizare și acordul persoanelor identificabile. Imaginea nu trebuie să expună informații private.",
   ],
   [
     "Text alternativ",

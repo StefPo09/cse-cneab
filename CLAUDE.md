@@ -125,10 +125,10 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 
 ### Login protection and request limits
 
-- Browser ban: five failures within 15 minutes permanently ban the profile identified by the signed `cse_browser_id` cookie. Middleware in `app/main.py` then returns 403 for all of `/api/v1/*` except health. Admins unban in the panel or by command line.
+- Browser ban: five failures within 15 minutes permanently ban the profile identified by the signed `cse_browser_id` cookie. Middleware in `app/main.py` then returns 403 for all of `/api/v1/*` except health and uploaded files (`/api/v1/media/files/`, which are cacheable and set no cookie). Admins unban in the panel or by command line.
 - IP delay (`app/core/login_delay.py`): from the fifth failure, 30 s doubling to 15 min, answered with 429. An attempt is counted before the password is checked and given back on success. A browser that recently signed in to that account skips it.
 - The frontend detects a ban by matching the start of the Romanian error text (`admin-login-form.tsx`), so change that text in `main.py`, `endpoints/auth.py` and the form together. The notice page is still named `/ip-blocat`.
-- The middleware rejects requests whose `Content-Length` exceeds 1 MB. CORS allows only the listed methods and headers.
+- The middleware rejects requests whose `Content-Length` exceeds 1 MB (10 MB for `POST /api/v1/media`). CORS allows only the listed methods and headers.
 
 ### Domain conventions
 
@@ -138,7 +138,8 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.
 - Creating content awaits `add_staff_notifications()` before the commit: one notification per active staff user (with `details`), plus a row in `email_deliveries` for each with an address. A worker started in the API lifespan (`core/email_queue.py`) builds and sends the e-mails, retries after 1 min, 5 min, 30 min, 2 h and 12 h, then marks them failed and alerts admins (that alert is never e-mailed). Requests never call SMTP. Notifications made from feedback carry `feedback_id`, so deleting the message deletes them. Complaint e-mails contain the full message and contact details by decision of the owner; do not put them in subjects or logs.
 - Poll votes (one per IP) and feedback limits store an HMAC of the client IP, login delays an HMAC of the client IP, and browser bans an HMAC of the browser identifier, keyed with `AUTH_SECRET_KEY`. Raw values are never stored.
-- Media and documents are URLs only; there is no file upload. New or changed media links must be HTTPS (`schemas/media.py`); response schemas stay lenient for older rows, so edit forms send a URL only when it changed (`changedUrl`). Approved image sources are listed in `src/lib/image-sources.ts`, read by `next.config.ts` and by `ContentImage`; use that component for addresses typed in by staff, so other hosts load directly instead of failing in the optimizer.
+- Content stores media and documents as URLs: external links, or `/api/v1/media/files/…` for uploads (`docs/media-storage.md`). New or changed media links must be HTTPS or an upload (`schemas/media.py`); response schemas stay lenient for older rows, so edit forms send a URL only when it changed (`changedUrl`). Approved external image sources are listed in `src/lib/image-sources.ts`, read by `next.config.ts` and by `ContentImage`; show content pictures with that component, so uploads use their own sizes and other hosts load directly instead of failing in the optimizer.
+- Uploads are files in `MEDIA_DIR` plus a `media_assets` row. A file is public only while published content references it, so a new place that stores a media URL must be added to `_REFERENCES` and checked with `check_media_reference` (`app/core/media.py`). Database backups carry the files (`cse_cneab_*.media`).
 
 ### Database changes
 
@@ -158,5 +159,5 @@ The service worker (`public/sw.js`) caches only `offline.html`. Keep it that way
 
 - Retention, approved by the owner: closed ideas and complaints (resolved, archived, rejected) are deleted 365 days after closing (`core/feedback_retention.py`), open ones never; backups, external copies included, are kept 30 days; the admin handles deletion requests. Do not change these periods without the owner's approval.
 - The forms and `/confidentialitate` state who receives messages and how they are kept. When that behaviour changes, update the page and `privacy-notice.tsx` together.
-- Media: do not add placeholder portraits of team members or upload infrastructure without confirmation.
+- Media: do not add placeholder portraits of team members without confirmation. Uploads stay on local disk (`docs/media-storage.md`); another storage provider needs the owner's approval.
 - Deployment (reverse proxy, TLS, process manager) is handled on the host, not in this repo. After a deploy, run `bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro`. The script still requests the removed `/manifest.webmanifest`, so its last step is expected to fail until it is updated.

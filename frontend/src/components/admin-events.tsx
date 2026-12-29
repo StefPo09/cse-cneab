@@ -142,7 +142,7 @@ export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: s
                         Editează
                       </summary>
                       <form
-                        className="absolute right-0 z-10 mt-2 grid max-h-[70vh] w-[min(90vw,32rem)] gap-3 overflow-y-auto border border-border-subtle bg-bg-surface p-4 text-left shadow-lg"
+                        className="absolute right-0 z-10 mt-2 grid max-h-[75vh] w-[min(90vw,32rem)] gap-3 overflow-y-auto border border-border-subtle bg-bg-surface p-4 text-left shadow-lg"
                         onSubmit={async (event) => {
                           event.preventDefault();
                           const values = new FormData(event.currentTarget);

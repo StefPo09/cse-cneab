@@ -4,8 +4,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
-import { ContentImage } from "@/components/content-image";
 import { AddToCalendar } from "@/components/add-to-calendar";
+import { ContentImage } from "@/components/content-image";
 import { EventBadges } from "@/components/event-badges";
 import { EventParticipation } from "@/components/event-participation";
 import { eventState, formatEventDateTime } from "@/lib/events";
@@ -151,7 +151,9 @@ export default async function EventPage({ params }: EventPageProps) {
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
             <ContentImage
               src={event.cover_image_url}
-              alt={event.cover_image_alt || `Imagine pentru evenimentul ${event.title}`}
+              media={event.cover_image_media}
+              alt={event.cover_image_alt}
+              fallbackAlt={`Imagine pentru evenimentul ${event.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
               loading="eager"

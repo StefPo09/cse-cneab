@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field
 
+from app.schemas.media_library import MediaInfo
 from app.schemas.media import AltText, HttpsUrl
 from app.schemas.page import Page
 
@@ -67,6 +68,7 @@ class PostResponse(PostFields):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    cover_image_media: MediaInfo | None = None
     created_at: datetime
     updated_at: datetime
     content_updated_at: UtcDatetime | None = None
@@ -87,6 +89,7 @@ class PostSummary(BaseModel):
     summary: str
     cover_image_url: str | None
     cover_image_alt: str | None
+    cover_image_media: MediaInfo | None
     published_at: datetime | None
     created_at: datetime
     updated_at: datetime

@@ -16,6 +16,7 @@ specific unei sesiuni nu se păstrează.
 | Întrebările frecvente | `faq` | 60 s | imediat la deschiderea paginii |
 | `sitemap.xml` | `posts`, `events`, `team-members` | — | imediat după modificarea din panou |
 | Căutarea publică | — | niciodată | imediat |
+| Fișiere încărcate, folosite de conținut publicat | — (nu trec prin optimizatorul de imagini) | 60 s | cel mult 60 s după retragere |
 | Sondaje și voturi | — | niciodată | imediat |
 | Sesiune, conturi, mesaje, notificări, e-mailuri, health | — | niciodată | imediat |
 

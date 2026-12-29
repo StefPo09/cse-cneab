@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ContentImage } from "@/components/content-image";
 import { getDocumentsPage, type AdminDocument, type DocumentPage } from "@/lib/api";
+import { isMediaUrl } from "@/lib/media";
 import { formatDate } from "@/lib/dates";
 import { useDebounced } from "@/lib/use-debounced";
 import { useFeed } from "@/lib/use-feed";
@@ -12,6 +13,7 @@ import { LoadMore } from "@/components/load-more";
 import { DocumentCardSkeletons } from "@/components/skeleton";
 
 function safeFileUrl(value: string) {
+  if (isMediaUrl(value)) return true;
   try {
     const url = new URL(value);
     return url.protocol === "http:" || url.protocol === "https:";
@@ -24,7 +26,8 @@ function previewType(document: AdminDocument): "image" | "pdf" | null {
   if (!safeFileUrl(document.file_url)) {
     return null;
   }
-  const path = `${document.file_name ?? ""} ${new URL(document.file_url).pathname}`
+  // The base is only needed to parse the relative path of an uploaded file.
+  const path = `${document.file_name ?? ""} ${new URL(document.file_url, "https://x.invalid").pathname}`
     .toLowerCase();
   if (/\.(png|jpe?g|gif|webp|avif)(?:$|[?#])/.test(path)) {
     return "image";

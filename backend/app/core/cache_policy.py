@@ -11,6 +11,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.core.auth import SESSION_COOKIE
+from app.core.media_files import MEDIA_URL_PREFIX
 
 PUBLIC_MAX_AGE_SECONDS = 60
 
@@ -30,6 +31,9 @@ async def apply_cache_policy(request: Request, call_next) -> Response:
     response = await call_next(request)
     path = request.url.path
     if not path.startswith("/api/v1/"):
+        return response
+    # A delivered upload already says who may keep it; an error still gets no-store.
+    if path.startswith(MEDIA_URL_PREFIX) and response.status_code < 400:
         return response
 
     if (

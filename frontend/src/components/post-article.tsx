@@ -68,10 +68,9 @@ export function PostArticle({
           <div className="relative mt-8 aspect-video overflow-hidden bg-brand-navy-soft">
             <ContentImage
               src={post.cover_image_url}
-              alt={
-                post.cover_image_alt ||
-                `Imagine pentru ${sectionLabel.toLocaleLowerCase("ro-RO")}: ${post.title}`
-              }
+              media={post.cover_image_media}
+              alt={post.cover_image_alt}
+              fallbackAlt={`Imagine pentru ${sectionLabel.toLocaleLowerCase("ro-RO")}: ${post.title}`}
               fill
               sizes="(max-width: 896px) 100vw, 896px"
               loading="eager"

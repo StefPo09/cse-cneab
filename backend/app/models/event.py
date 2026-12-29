@@ -4,6 +4,7 @@ from sqlalchemy import Boolean, DateTime, Integer, String, Text, false, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.models.media_asset import media_info
 
 
 class Event(Base):
@@ -17,6 +18,7 @@ class Event(Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     cover_image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    cover_image_media = media_info(cover_image_url)
     cover_image_alt: Mapped[str | None] = mapped_column(String(300), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="published", index=True, nullable=False)
     category: Mapped[str | None] = mapped_column(String(30), nullable=True)

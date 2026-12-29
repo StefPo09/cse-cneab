@@ -298,6 +298,13 @@ Aplicația folosește doar SQLite (`DATABASE_URL=sqlite+aiosqlite:///...`), cu
 WAL și chei străine activate. Fișierul trebuie să stea pe un disc local al
 serverului care rulează backendul.
 
+## Fișiere încărcate
+
+Imaginile și documentele se pot încărca din panou („Bibliotecă media”) sau
+direct din formularele de conținut. Ele stau în `MEDIA_DIR` (implicit
+`backend/media/`), care trebuie păstrat între deployment-uri și este inclus în
+backup. Detalii: [`docs/media-storage.md`](docs/media-storage.md).
+
 ## Backup și restaurare
 
 Formularele trimit către pagina `/confidentialitate`. Setează

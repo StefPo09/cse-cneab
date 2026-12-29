@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
+from app.core.media import check_media_reference
 from app.core.notifications import add_staff_notifications, describe
 from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
 from app.core.timezones import romanian_now
@@ -146,6 +147,7 @@ async def create_event(
     existing = await db.execute(select(Event.id).where(Event.slug == payload.slug))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Event slug already exists")
+    await check_media_reference(db, payload.cover_image_url, "image")
     _check_rules(payload.model_dump())
     event = Event(**payload.model_dump())
     db.add(event)
@@ -213,6 +215,7 @@ async def update_event(
         existing = await db.execute(select(Event.id).where(Event.slug == updates["slug"], Event.id != event_id))
         if existing.scalar_one_or_none() is not None:
             raise HTTPException(status_code=409, detail="Event slug already exists")
+    await check_media_reference(db, updates.get("cover_image_url"), "image")
     _check_rules({**{key: getattr(event, key) for key in EventUpdate.model_fields}, **updates})
     for key, value in updates.items():
         setattr(event, key, value)
