@@ -27,6 +27,7 @@ import type {
   AuthenticatorSetup,
   NewRecoveryCodes,
   TwoFactorAccounts,
+  Monitoring,
 } from "@/lib/api";
 import type { CacheTag } from "@/lib/cache-tags";
 import { READ_TIMEOUT_MS } from "@/lib/polling";
@@ -688,4 +689,8 @@ export function decideTwoFactorRecovery(id: number, approve: boolean): Promise<v
   return approve
     ? send(`/users/two-factor-recoveries/${id}/approve`, "POST")
     : send(`/users/two-factor-recoveries/${id}`, "DELETE");
+}
+
+export function getMonitoring(): Promise<Monitoring> {
+  return adminRequest<Monitoring>("/monitoring");
 }

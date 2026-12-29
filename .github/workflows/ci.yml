@@ -68,6 +68,8 @@ jobs:
             group: passkey-login
           - name: "JavaScript delivery: no staff code on public pages"
             group: javascript-delivery
+          - name: "Monitoring: Web Vitals, admin report and bundle budgets"
+            group: monitoring
           - name: "Public site: pages, PWA and accessibility"
             group: public-site
     steps:

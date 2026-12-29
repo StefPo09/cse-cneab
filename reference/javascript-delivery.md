@@ -38,6 +38,6 @@ Timpul în care firul principal este blocat (procesor încetinit de 4 ori) a var
 - Nu există scripturi de la terți.
 - Biblioteca pentru coduri QR ajunge doar în secțiunea „Evenimente” din panou, încărcată la cerere.
 - Componentele cu date (echipă, profil, prezentare) rămân componente client: versiunea lor client este necesară ca rezervă și pentru reîmprospătare, deci nu ar dispărea cod.
-- `web-vitals.tsx` rămâne pentru monitorizarea din producție (planul 08).
+- `web-vitals.tsx` ține de monitorizarea din producție (`reference/monitoring.md`), care are și bugete pentru dimensiunea JavaScriptului.
 
 Pentru o nouă măsurătoare: `npm run build`, `npm run start`, apoi comparați fișierele `/_next/static/chunks/*.js` cerute de fiecare pagină, înainte și după schimbare.
