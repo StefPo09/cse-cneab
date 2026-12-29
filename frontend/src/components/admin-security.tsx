@@ -14,10 +14,8 @@ import {
   revokeOtherSessions,
   revokeSession,
   twoFactor,
-  type Passkey,
-  type SecondFactor,
-  type SecurityEvent,
-} from "@/lib/api";
+} from "@/lib/admin-api";
+import type { Passkey, SecondFactor, SecurityEvent } from "@/lib/api";
 import { AdminNotice, formatDate, useAdminAction } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
 import { AdminTwoFactor } from "@/components/admin-two-factor";

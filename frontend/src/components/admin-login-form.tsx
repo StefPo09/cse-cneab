@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { adminLogin, getCurrentUser, passkeyLogin, type SecondFactor } from "@/lib/api";
+import { adminLogin, getCurrentUser, passkeyLogin } from "@/lib/admin-api";
+import type { SecondFactor } from "@/lib/api";
 import { SecondFactorForm } from "@/components/second-factor-form";
 import { passkeyErrorMessage, usePasskeySupport } from "@/lib/webauthn";
 

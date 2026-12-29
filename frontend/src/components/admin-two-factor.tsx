@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { twoFactor, type AuthenticatorSetup, type TwoFactorStatus } from "@/lib/api";
+import { twoFactor } from "@/lib/admin-api";
+import type { AuthenticatorSetup, TwoFactorStatus } from "@/lib/api";
 import { formatDate } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
 import { METHOD_LABELS } from "@/components/second-factor-form";

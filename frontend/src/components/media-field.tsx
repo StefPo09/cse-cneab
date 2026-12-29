@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-import { getMedia, uploadMedia, type MediaAsset } from "@/lib/api";
+import { getMedia, uploadMedia } from "@/lib/admin-api";
+import type { MediaAsset } from "@/lib/api";
 import { isMediaUrl, mediaVariant } from "@/lib/media";
 
 export const MEDIA_ACCEPT = {

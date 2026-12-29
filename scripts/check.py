@@ -99,6 +99,13 @@ _TITLES = {
         "the security section manages passkeys and sessions after confirmation",
         "the administrator removes another account's passkeys",
     ],
+    "javascript-delivery": [
+        "public pages download no staff code, also after their links come into view",
+        "the staff code is still delivered to the sign-in page",
+        "install button and service worker for staff",
+        "install button and service worker for accounts without a staff role",
+        "install button and service worker for anonymous visitors",
+    ],
     "monitoring": [
         "monitoring: a production page reports its Web Vitals without personal data",
         "monitoring: a failing collector does not disturb the page",
