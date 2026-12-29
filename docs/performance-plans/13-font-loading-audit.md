@@ -48,3 +48,26 @@ The root layout currently imports Geist, Geist Mono and Montserrat through `next
 - Removing Romanian extended Latin glyph coverage.
 - Redesigning typography or changing the visual identity.
 - Introducing a third-party font service.
+
+## Audit results and decisions (2026-12-29)
+
+Measured on a production build, before any change:
+
+| Font | Used by | Downloaded |
+| --- | --- | --- |
+| Montserrat (`latin`, `latin-ext`) | all text (`body`, `font-sans`, `font-serif`) | preloaded on every page |
+| Geist | nothing: `--font-geist-sans` is never read | preloaded on every page |
+| Geist Mono | `font-mono` recovery codes and one `<code>` key, both in admin two-factor | preloaded on every page |
+
+- Each page preloads 4 files, 157,328 bytes transferred; 2 of them (Geist) render nothing on public pages.
+- Weights in use: `font-normal`, `font-medium`, `font-semibold`, `font-bold`, and 700 from `strong`/`th`. Nothing asks for 800 or 900.
+- The weights of a family share one variable file per subset, so dropping a weight saves CSS only, not font bytes.
+- Only 600 and above are declared, so 400 and 500 text renders at 600. This is the approved look.
+- `font-display: swap`, the metric-matched `Montserrat Fallback`, self-hosting and immutable caching already work.
+
+Decisions:
+
+1. Remove Geist and Geist Mono. Monospace text uses the system font (Tailwind's default `--font-mono`).
+2. Montserrat: keep both subsets and weights 600 and 700, remove 900. Do not add 400 or 500, and do not drop `weight` (the full range would make body text lighter).
+3. Keep the default `display`, preload and fallback settings; add no manual preload.
+4. Tests: `frontend/e2e/fonts.spec.ts`, its own `fonts` group in `scripts/check.py` and `ci.yml`.
