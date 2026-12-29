@@ -1,7 +1,7 @@
 """Add the public FAQ entries.
 
 Revision ID: a9c4e7b1d352
-Revises: b4e8d1a6c3f9
+Revises: e7a3c9d1b5f2
 Create Date: 2026-12-28
 """
 from typing import Sequence, Union
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 
 
 revision: str = "a9c4e7b1d352"
-down_revision: Union[str, Sequence[str], None] = "b4e8d1a6c3f9"
+down_revision: Union[str, Sequence[str], None] = "e7a3c9d1b5f2"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

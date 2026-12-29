@@ -2,25 +2,22 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { ContentImage } from "@/components/content-image";
 import { AddToCalendar } from "@/components/add-to-calendar";
+import { EventBadges } from "@/components/event-badges";
+import { EventParticipation } from "@/components/event-participation";
+import { eventState, formatEventDateTime } from "@/lib/events";
 import { ShareActions } from "@/components/share-actions";
 import { getPublishedEventBySlug } from "@/lib/server/events";
+import { absoluteSiteUrl } from "@/lib/site";
 import { SearchLink } from "@/components/search-link";
 import { shareMetadata } from "@/lib/share-metadata";
-import { absoluteSiteUrl } from "@/lib/site";
 
 type EventPageProps = {
   params: Promise<{ slug: string }>;
 };
-
-function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat("ro-RO", {
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 export async function generateMetadata({
   params,
@@ -31,9 +28,16 @@ export async function generateMetadata({
     return { title: "Eveniment indisponibil | Consiliul Elevilor CNEAB" };
   }
 
+  const cancelled = event.status === "cancelled";
+  const summary = [
+    cancelled ? "Eveniment anulat." : "",
+    formatEventDateTime(event.starts_at),
+    event.location ?? "",
+    event.description,
+  ];
   return shareMetadata({
-    title: `${event.title} | Evenimente Consiliul Elevilor CNEAB`,
-    content: event.description,
+    title: `${cancelled ? "Anulat: " : ""}${event.title} | Evenimente Consiliul Elevilor CNEAB`,
+    content: summary.filter(Boolean).join(" · "),
     path: `/evenimente/${slug}`,
     cover: event.cover_image_url,
     coverAlt: event.cover_image_alt || event.title,
@@ -46,6 +50,9 @@ export default async function EventPage({ params }: EventPageProps) {
   if (!event) {
     notFound();
   }
+  // The event may be a cached copy; its status is judged at the time of the visit.
+  await connection();
+  const state = eventState(event);
 
   return (
     <main className="min-h-screen bg-bg-page text-text-primary">
@@ -90,18 +97,40 @@ export default async function EventPage({ params }: EventPageProps) {
         <h1 className="mt-3 font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl md:text-5xl">
           {event.title}
         </h1>
+        <div className="mt-4">
+          <EventBadges event={event} state={state} />
+        </div>
+        {(state === "cancelled" || event.rescheduled) && (
+          <div
+            role="note"
+            className={`mt-6 border-2 px-5 py-4 text-sm leading-6 ${
+              state === "cancelled"
+                ? "border-alert-red bg-alert-red-bg text-alert-red"
+                : "border-status-warning bg-status-warning-bg text-status-warning"
+            }`}
+          >
+            <p className="text-base font-bold">
+              {state === "cancelled"
+                ? "Acest eveniment a fost anulat."
+                : "Acest eveniment a fost reprogramat. Verifică data de mai jos."}
+            </p>
+            {event.change_note && (
+              <p className="mt-1 whitespace-pre-line">{event.change_note}</p>
+            )}
+          </div>
+        )}
         <div className="mt-6 grid gap-2 border-l-2 border-brand-gold pl-4 text-sm leading-6 text-text-secondary">
           <p>
             <span className="font-semibold text-brand-navy">Începe:</span>{" "}
             <time dateTime={event.starts_at}>
-              {formatDateTime(event.starts_at)}
+              {formatEventDateTime(event.starts_at)}
             </time>
           </p>
           {event.ends_at && (
             <p>
               <span className="font-semibold text-brand-navy">Se încheie:</span>{" "}
               <time dateTime={event.ends_at}>
-                {formatDateTime(event.ends_at)}
+                {formatEventDateTime(event.ends_at)}
               </time>
             </p>
           )}
@@ -109,6 +138,12 @@ export default async function EventPage({ params }: EventPageProps) {
             <p>
               <span className="font-semibold text-brand-navy">Loc:</span>{" "}
               {event.location}
+            </p>
+          )}
+          {event.audience && (
+            <p>
+              <span className="font-semibold text-brand-navy">Pentru cine:</span>{" "}
+              {event.audience}
             </p>
           )}
         </div>
@@ -128,7 +163,13 @@ export default async function EventPage({ params }: EventPageProps) {
         <div className="mt-8 whitespace-pre-line text-[15px] leading-8 text-text-primary">
           {event.description}
         </div>
-        <AddToCalendar event={event} />
+        <EventParticipation event={event} state={state} />
+        {state !== "cancelled" && (
+          <AddToCalendar
+            event={event}
+            pageUrl={absoluteSiteUrl(`/evenimente/${slug}`)}
+          />
+        )}
         <ShareActions title={event.title} url={absoluteSiteUrl(`/evenimente/${slug}`)} />
         <Link
           href="/evenimente"

@@ -4,11 +4,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
 from app.core.db import get_db
-from app.core.notifications import add_staff_notifications, describe, local_time
+from app.core.notifications import add_staff_notifications, describe
 from app.models.event import Event
-from app.schemas.event import EventCreate, EventResponse, EventUpdate
+from app.schemas.event import EventCreate, EventResponse, EventUpdate, event_rule_error
 
 router = APIRouter()
+
+# A cancelled event stays public, so a shared link explains what happened.
+PUBLIC_STATUSES = ("published", "cancelled")
+
+
+def _check_rules(values: dict) -> None:
+    if error := event_rule_error(values):
+        raise HTTPException(status_code=422, detail=error)
+
+
+def _shown_time(value) -> str | None:
+    return value.strftime("%d.%m.%Y %H:%M") if value else None
 
 
 @router.get("", response_model=list[EventResponse])
@@ -23,7 +35,7 @@ async def list_events(
     if status_filter:
         statement = statement.where(Event.status == status_filter)
     if user is None or user.role != "admin":
-        statement = statement.where(Event.status == "published")
+        statement = statement.where(Event.status.in_(PUBLIC_STATUSES))
     result = await db.execute(statement.limit(limit).offset(offset))
     return list(result.scalars().all())
 
@@ -37,6 +49,7 @@ async def create_event(
     existing = await db.execute(select(Event.id).where(Event.slug == payload.slug))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Event slug already exists")
+    _check_rules(payload.model_dump())
     event = Event(**payload.model_dump())
     db.add(event)
     await add_staff_notifications(
@@ -46,8 +59,8 @@ async def create_event(
         href="/evenimente",
         details=describe(
             ("Titlu", event.title),
-            ("Începe", local_time(event.starts_at)),
-            ("Se termină", local_time(event.ends_at)),
+            ("Începe", _shown_time(event.starts_at)),
+            ("Se termină", _shown_time(event.ends_at)),
             ("Locație", event.location),
             ("Stare", event.status or "published"),
             ("Adăugat de", user.display_name),
@@ -68,7 +81,7 @@ async def get_event(
     event = await db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    if event.status != "published" and (user is None or user.role != "admin"):
+    if event.status not in PUBLIC_STATUSES and (user is None or user.role != "admin"):
         raise HTTPException(status_code=404, detail="Event not found")
     return event
 
@@ -83,7 +96,7 @@ async def get_event_by_slug(
     event = result.scalar_one_or_none()
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    if event.status != "published" and (user is None or user.role != "admin"):
+    if event.status not in PUBLIC_STATUSES and (user is None or user.role != "admin"):
         raise HTTPException(status_code=404, detail="Event not found")
     return event
 
@@ -103,10 +116,9 @@ async def update_event(
         existing = await db.execute(select(Event.id).where(Event.slug == updates["slug"], Event.id != event_id))
         if existing.scalar_one_or_none() is not None:
             raise HTTPException(status_code=409, detail="Event slug already exists")
+    _check_rules({**{key: getattr(event, key) for key in EventUpdate.model_fields}, **updates})
     for key, value in updates.items():
         setattr(event, key, value)
-    if event.ends_at is not None and event.ends_at < event.starts_at:
-        raise HTTPException(status_code=422, detail="ends_at must be after starts_at")
     await db.commit()
     await db.refresh(event)
     return event

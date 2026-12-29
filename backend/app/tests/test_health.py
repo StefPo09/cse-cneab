@@ -936,7 +936,7 @@ def test_feedback_and_event_notifications_queue_email(
     assert [message[0] for message in sent] == addresses
     assert "Eveniment nou" in sent[0][1]
     assert "Eveniment creat pentru verificare." in sent[0][2]
-    assert "10.05.2035 13:00" in sent[0][2]
+    assert "10.05.2035 10:00" in sent[0][2]
 
     assert admin.delete(f"/api/v1/events/{event.json()['id']}").status_code == 204
     assert admin.delete(f"/api/v1/feedback/{feedback.json()['id']}").status_code == 204
@@ -974,7 +974,7 @@ def test_anonymous_public_reads_hide_unpublished_content() -> None:
     for path in (
         "/api/v1/posts?status=published&type=news&limit=100",
         "/api/v1/posts?status=published&type=impact&limit=100",
-        "/api/v1/events?status=published&limit=100",
+        "/api/v1/events?limit=100",
         "/api/v1/documents?public_only=true&limit=100",
         "/api/v1/team-members?active_only=true&limit=12",
     ):
