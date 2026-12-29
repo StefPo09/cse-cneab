@@ -253,7 +253,7 @@ test("pagination: the homepage asks only for what it shows", async ({ page }) =>
 
   expect(requested.map((url) => `${url.pathname}${url.search}`).sort()).toEqual([
     "/api/v1/events/feed?when=upcoming&limit=3",
-    "/api/v1/posts/feed?type=news&limit=3",
+    "/api/v1/posts/feed?type=news&active=true&limit=3",
   ]);
 });
 

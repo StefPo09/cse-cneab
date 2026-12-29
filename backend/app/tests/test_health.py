@@ -973,6 +973,7 @@ def test_anonymous_public_reads_hide_unpublished_content() -> None:
     client = TestClient(app)
     for path in (
         "/api/v1/posts/feed?type=news",
+        "/api/v1/posts/feed?type=news&active=true&limit=3",
         "/api/v1/posts/feed?type=impact",
         "/api/v1/events/feed?when=upcoming",
         "/api/v1/events/feed?when=past",

@@ -7,7 +7,7 @@ import type {
   DocumentPage,
   EventSummary,
   Page,
-  PostSummary,
+  PostPage,
   TeamMember,
   TeamPresentation,
 } from "@/lib/api";
@@ -35,7 +35,7 @@ async function read<T>(path: string): Promise<T | null> {
   }
 }
 
-type Posts = Page<PostSummary>;
+type Posts = PostPage;
 type Events = Page<EventSummary>;
 
 export const readLatestNews = cache(() => read<Posts>(PUBLIC_PATHS.latestNews));

@@ -16,7 +16,7 @@ export function publicPath(
 const HOMEPAGE_ITEMS = 3;
 
 export const PUBLIC_PATHS = {
-  latestNews: publicPath("/posts/feed", { type: "news", limit: HOMEPAGE_ITEMS }),
+  latestNews: publicPath("/posts/feed", { type: "news", active: "true", limit: HOMEPAGE_ITEMS }),
   latestEvents: publicPath("/events/feed", { when: "upcoming", limit: HOMEPAGE_ITEMS }),
   news: publicPath("/posts/feed", { type: "news" }),
   results: publicPath("/posts/feed", { type: "impact" }),

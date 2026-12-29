@@ -121,6 +121,21 @@ export type Post = {
   content: string;
   status: "draft" | "published" | "archived";
   updated_at: string;
+  category: "general" | "important" | "opportunity" | "event_update";
+  tags: (
+    | "burse"
+    | "concursuri"
+    | "examene"
+    | "program"
+    | "voluntariat"
+    | "proiecte"
+    | "sport"
+    | "cultura"
+  )[];
+  is_pinned: boolean;
+  expires_at: string | null;
+  is_expired: boolean;
+  content_updated_at: string | null;
 };
 
 export type Event = {
@@ -154,7 +169,19 @@ export type PostSummary = Pick<
   | "published_at"
   | "created_at"
   | "updated_at"
+  | "category"
+  | "tags"
+  | "is_pinned"
+  | "expires_at"
+  | "is_expired"
+  | "content_updated_at"
 > & { summary: string };
+
+/** A page of posts, with the filter choices of the whole section. */
+export type PostPage = Page<PostSummary> & {
+  categories: Post["category"][];
+  tags: Post["tags"];
+};
 
 export type EventSummary = Pick<
   Event,
@@ -205,6 +232,10 @@ export type PostInput = {
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
   published_at?: string | null;
+  category: Post["category"];
+  tags: Post["tags"];
+  is_pinned: boolean;
+  expires_at: string | null;
 };
 
 export type EventInput = {
@@ -782,10 +813,11 @@ async function getPage<P extends Page<unknown>>(
 }
 
 export function getNewsPage(
-  search: string,
+  filters: { search: string; category: string; tag: string },
   cursor: string | null,
-): Promise<Page<PostSummary> | null> {
-  return getPage("/posts/feed", { type: "news", q: search, cursor });
+): Promise<PostPage | null> {
+  const { search: q, category, tag } = filters;
+  return getPage("/posts/feed", { type: "news", q, category, tag, cursor });
 }
 
 export function getImpactPage(cursor: string | null): Promise<Page<PostSummary> | null> {

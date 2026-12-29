@@ -28,6 +28,7 @@ export function shareMetadata({
   cover,
   coverAlt,
   publishedTime,
+  modifiedTime,
 }: {
   title: string;
   content: string;
@@ -35,6 +36,7 @@ export function shareMetadata({
   cover: string | null;
   coverAlt: string;
   publishedTime?: string;
+  modifiedTime?: string | null;
 }): Metadata {
   const description = content.replace(/\s+/g, " ").trim().slice(0, 180);
   const image = previewImageUrl(cover);
@@ -51,6 +53,7 @@ export function shareMetadata({
       title,
       description,
       ...(publishedTime ? { publishedTime } : {}),
+      ...(modifiedTime ? { modifiedTime } : {}),
       images: [image ? { url: image, alt: coverAlt } : FALLBACK_IMAGE],
     },
     // The square logo would be cropped in a large card.

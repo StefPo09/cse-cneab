@@ -1,7 +1,8 @@
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import String, and_, case, func, or_, select, type_coerce
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
@@ -11,9 +12,60 @@ from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_S
 from app.core.search_text import contains_text
 from app.models.post import Post
 from app.schemas.page import Page, shorten
-from app.schemas.post import PostCreate, PostResponse, PostSummary, PostUpdate
+from app.schemas.post import (
+    PostCategory,
+    PostCreate,
+    PostPage,
+    PostResponse,
+    PostSummary,
+    PostTag,
+    PostUpdate,
+)
 
 router = APIRouter()
+
+# Per section. The homepage shows three news, so one place always stays for the newest.
+MAX_PINNED = 2
+CATEGORY_NAMES = {
+    "general": "General",
+    "important": "Important",
+    "opportunity": "Oportunitate",
+    "event_update": "Actualizare eveniment",
+}
+STATUS_NAMES = {"draft": "Ciornă", "published": "Publicat", "archived": "Arhivat"}
+
+
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _not_expired():
+    """A post expires at the exact moment stored in `expires_at`."""
+    return or_(Post.expires_at.is_(None), Post.expires_at > _utc_now())
+
+
+async def _check_pin_limit(db: AsyncSession, post: Post) -> None:
+    """Only posts that readers see as pinned count towards the limit."""
+    expired = post.expires_at is not None and post.expires_at.replace(tzinfo=None) <= _utc_now()
+    if not post.is_pinned or post.status != "published" or expired:
+        return
+    statement = select(func.count(Post.id)).where(
+        Post.is_pinned.is_(True),
+        Post.status == "published",
+        Post.post_type == post.post_type,
+        _not_expired(),
+    )
+    if post.id is not None:
+        statement = statement.where(Post.id != post.id)
+    # The post being saved must not be flushed before it has been checked.
+    with db.no_autoflush:
+        pinned = await db.scalar(statement)
+    if pinned >= MAX_PINNED:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Pot fi fixate cel mult {MAX_PINNED} articole în aceeași secțiune. Anulează mai întâi o fixare.",
+        )
+
 
 MAX_QUERY_LENGTH = 100
 
@@ -32,48 +84,77 @@ def _summary(post: Post) -> PostSummary:
         published_at=post.published_at,
         created_at=post.created_at,
         updated_at=post.updated_at,
+        category=post.category,
+        tags=post.tags,
+        is_pinned=post.is_pinned,
+        expires_at=post.expires_at,
+        content_updated_at=post.content_updated_at,
     )
 
 
 # Declared before "/{post_id}", which would otherwise take "feed" for an ID.
-@router.get("/feed", response_model=Page[PostSummary])
+@router.get("/feed", response_model=PostPage)
 async def post_feed(
     post_type: Literal["news", "impact"] | None = Query(default=None, alias="type"),
     q: str = Query(default="", max_length=MAX_QUERY_LENGTH),
+    category: PostCategory | None = None,
+    tag: PostTag | None = None,
+    active: bool = Query(default=False, description="Leave out expired posts."),
     cursor: str | None = Query(default=None, max_length=MAX_CURSOR_LENGTH),
     limit: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
     db: AsyncSession = Depends(get_db),
-) -> Page[PostSummary]:
-    """Published posts, newest first. The same for visitors and staff."""
-    statement = select(Post).where(Post.status == "published")
+) -> PostPage:
+    """Published posts, pinned first, then newest. The same for visitors and staff."""
+    public = [Post.status == "published"]
     if post_type:
-        statement = statement.where(Post.post_type == post_type)
+        public.append(Post.post_type == post_type)
+    statement = select(Post).where(*public)
+    if active:
+        statement = statement.where(_not_expired())
+    if category:
+        statement = statement.where(Post.category == category)
+    if tag:
+        # A JSON list of values from a closed list, so the quoted value is exact.
+        statement = statement.where(type_coerce(Post.tags, String).contains(f'"{tag}"'))
     if q.strip():
         statement = statement.where(contains_text(q.strip(), Post.title, Post.excerpt, Post.content))
+    # One text key, so that a cursor also remembers which group it stopped in.
+    pinned = case((and_(Post.is_pinned.is_(True), _not_expired()), "1"), else_="0")
     posts, next_cursor = await paginate(
         db,
         statement,
-        func.coalesce(Post.published_at, Post.created_at),
+        pinned.concat(func.coalesce(Post.published_at, Post.created_at)),
         Post.id,
         descending=True,
         cursor=cursor,
         limit=limit,
     )
-    return Page(items=[_summary(post) for post in posts], next_cursor=next_cursor)
+    # The filter choices: what the whole section holds, not only this page.
+    used = (await db.execute(select(Post.category, Post.tags).where(*public))).all()
+    return PostPage(
+        items=[_summary(post) for post in posts],
+        next_cursor=next_cursor,
+        categories=sorted({row.category for row in used}),
+        tags=sorted({value for row in used for value in row.tags}),
+    )
 
 
 @router.get("", response_model=list[PostResponse])
 async def list_posts(
     status_filter: str | None = Query(default=None, alias="status"),
     post_type: Literal["news", "impact"] | None = Query(default=None, alias="type"),
+    active: bool = Query(default=False, description="Leave out expired posts."),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     user: CurrentUser | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[Post]:
+    pinned = and_(Post.is_pinned.is_(True), _not_expired())
     statement = select(Post).order_by(
-        Post.published_at.desc(), Post.created_at.desc(), Post.id.desc()
+        pinned.desc(), Post.published_at.desc(), Post.created_at.desc(), Post.id.desc()
     )
+    if active:
+        statement = statement.where(_not_expired())
     if status_filter:
         statement = statement.where(Post.status == status_filter)
     if post_type:
@@ -94,6 +175,7 @@ async def create_post(
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(status_code=409, detail="Post slug already exists")
     post = Post(**payload.model_dump())
+    await _check_pin_limit(db, post)
     db.add(post)
     await add_staff_notifications(
         db,
@@ -103,7 +185,8 @@ async def create_post(
         details=describe(
             ("Titlu", post.title),
             ("Secțiune", "Rezultate" if payload.post_type == "impact" else "Noutăți"),
-            ("Stare", payload.status),
+            ("Categorie", CATEGORY_NAMES[payload.category]),
+            ("Stare", STATUS_NAMES[payload.status]),
             ("Adăugat de", user.display_name),
             ("Rezumat", post.excerpt),
             ("Conținut", post.content),
@@ -159,8 +242,16 @@ async def update_post(
         existing = await db.execute(select(Post.id).where(Post.slug == updates["slug"], Post.id != post_id))
         if existing.scalar_one_or_none() is not None:
             raise HTTPException(status_code=409, detail="Post slug already exists")
+    text_changed = post.status == "published" and any(
+        key in updates and updates[key] != getattr(post, key) for key in ("title", "excerpt", "content")
+    )
     for key, value in updates.items():
         setattr(post, key, value)
+    # Editing only the text never runs into the limit.
+    if {"is_pinned", "status", "post_type", "expires_at"} & updates.keys():
+        await _check_pin_limit(db, post)
+    if text_changed and post.status == "published":
+        post.content_updated_at = _utc_now()
     await db.commit()
     await db.refresh(post)
     return post
