@@ -60,6 +60,8 @@ jobs:
             group: navigation
           - name: "Two-factor sign-in: second step, settings and recovery"
             group: two-factor
+          - name: "Asset delivery: compression, caching and the post-deploy check"
+            group: asset-delivery
           - name: "Browser bans: blocked visitor routes"
             group: ban-routes
           - name: "Admin polling: hidden tabs, overlap and backoff"
@@ -68,6 +70,8 @@ jobs:
             group: passkey-login
           - name: "Render efficiency: React renders only what changed"
             group: render-efficiency
+          - name: "JavaScript delivery: no staff code on public pages"
+            group: javascript-delivery
           - name: "Monitoring: Web Vitals, admin report and bundle budgets"
             group: monitoring
           - name: "Public site: pages, PWA and accessibility"

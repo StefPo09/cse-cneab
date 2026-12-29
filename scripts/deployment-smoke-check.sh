@@ -64,13 +64,5 @@ rejected="$(curl --silent --connect-timeout 5 --max-time 20 --output /dev/null -
 [[ "$rejected" == 400 ]] || { echo "Unapproved image host answered $rejected" >&2; exit 1; }
 echo "OK image optimizer"
 
-manifest="$(fetch /manifest.webmanifest)"
-python3 -c '
-import json
-import sys
-
-payload = json.load(sys.stdin)
-assert payload.get("name")
-assert payload.get("display") == "standalone"
-' <<<"$manifest"
-echo "OK PWA manifest"
+# Compression, caching and protocol; see reference/asset-delivery.md.
+python3 "$(dirname "${BASH_SOURCE[0]}")/delivery_check.py" "$base_url"

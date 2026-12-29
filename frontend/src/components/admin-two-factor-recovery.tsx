@@ -8,8 +8,8 @@ import {
   decideTwoFactorRecovery,
   getTwoFactorAccounts,
   requestTwoFactorRecovery,
-  type Account,
-} from "@/lib/api";
+} from "@/lib/admin-api";
+import type { Account } from "@/lib/api";
 import { Field } from "@/components/admin-ui";
 import { formatDate, useAdminAction } from "@/components/admin-shared";
 import { LoadError } from "@/components/load-error";

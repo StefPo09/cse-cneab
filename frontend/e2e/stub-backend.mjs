@@ -65,7 +65,29 @@ const items = {
   ),
 };
 
+const connections = new WeakMap();
+let connectionCount = 0;
+
+// What e2e/asset-delivery.spec.ts asks through the site's proxy: the status and
+// headers the real API gives these, and which connection carried the request.
+const delivery = {
+  "/api/v1/__delivery": [200, { items: "rând de test ".repeat(300) }],
+  "/api/v1/auth/me": [401, { detail: "Neautentificat." }],
+  "/api/v1/health/ready": [200, { status: "ok", database: "connected" }],
+};
+
 createServer((request, response) => {
+  if (Object.hasOwn(delivery, request.url)) {
+    if (!connections.has(request.socket)) connections.set(request.socket, ++connectionCount);
+    const [status, body] = delivery[request.url];
+    response.writeHead(status, {
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store",
+      "X-Stub-Connection": connections.get(request.socket),
+    });
+    response.end(JSON.stringify(body));
+    return;
+  }
   const item = items[request.url];
   const isList = /^\/api\/v1\/(posts|events|documents|team-members)(\/feed)?(\?|$)/.test(request.url);
   const found = item || request.url === "/"; // "/" is the readiness check

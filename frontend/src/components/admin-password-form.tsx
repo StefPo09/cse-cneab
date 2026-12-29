@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { changePassword } from "@/lib/api";
+import { changePassword } from "@/lib/admin-api";
 import { Field, SectionTitle } from "@/components/admin-ui";
 
 export function AdminPasswordForm({

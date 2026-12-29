@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 
-import { sendLoginCode, verifySecondFactor, type SecondFactor } from "@/lib/api";
+import { sendLoginCode, verifySecondFactor } from "@/lib/admin-api";
+import type { SecondFactor } from "@/lib/api";
 
 export const METHOD_LABELS: Record<SecondFactor, string> = {
   totp: "Aplicație de autentificare",

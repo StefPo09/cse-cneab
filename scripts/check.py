@@ -25,7 +25,11 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 ENVIRONMENT = {
     # Same retry and `.only` rules as on GitHub (see playwright.config.ts).
     "CI": "1",
-    "BACKEND_URL": "http://127.0.0.1:8000",
+    # The build bakes this into the `/api/v1` rewrite, so it is the browser
+    # tests' stub (e2e/stub-backend.mjs), never a developer's backend.
+    "BACKEND_URL": f"http://127.0.0.1:{os.environ.get('E2E_STUB_PORT', '3011')}",
+    # For browser tests that run a script: `python` on PATH may not start.
+    "PYTHON": sys.executable,
     "SITE_URL": "https://cse-cneab.adv.ro",
     "NEXT_TELEMETRY_DISABLED": "1",
     # Empty on both sides, whatever a developer's .env.local says.
@@ -67,6 +71,13 @@ _TITLES = {
         "security section asks for the second factor and lists two-factor activity",
         "administrator resets the second step after confirming identity",
     ],
+    "asset-delivery": [
+        "delivery: the post-deploy check passes on the production build",
+        "delivery: the post-deploy check names what a badly set up host gets wrong",
+        "delivery: no page is kept by a shared cache past a deploy",
+        "delivery: pictures are kept for a day and text is compressed once",
+        "delivery: the API is one hop away on reused connections",
+    ],
     "ban-routes": [
         "fifth failed-window login attempt redirects immediately to the block notice",
         "banned IP is redirected from the authentication page to the block notice",
@@ -97,6 +108,13 @@ _TITLES = {
         "a browser without passkeys is told to use the password",
         "the security section manages passkeys and sessions after confirmation",
         "the administrator removes another account's passkeys",
+    ],
+    "javascript-delivery": [
+        "public pages download no staff code, also after their links come into view",
+        "the staff code is still delivered to the sign-in page",
+        "install button and service worker for staff",
+        "install button and service worker for accounts without a staff role",
+        "install button and service worker for anonymous visitors",
     ],
     "monitoring": [
         "monitoring: a production page reports its Web Vitals without personal data",

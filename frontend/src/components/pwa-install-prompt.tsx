@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-import { getCurrentUser } from "@/lib/api";
+import type { User } from "@/lib/api";
+import { READ_TIMEOUT_MS } from "@/lib/polling";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -15,6 +16,19 @@ const INSTALLABLE_ROLES = new Set([
   "vice_president",
   "secretary",
 ]);
+
+// Its own request: this component is on every page and must not bring the staff API with it.
+async function signedInUser(): Promise<User | null> {
+  const response = await fetch("/api/v1/auth/me", {
+    cache: "no-store",
+    credentials: "include",
+    // Only one check runs at a time, so one that never answers must be given up.
+    signal: AbortSignal.timeout(READ_TIMEOUT_MS),
+  });
+  // Read a refusal too: an unread answer keeps the request open.
+  const body: unknown = await response.json().catch(() => null);
+  return response.ok ? (body as User) : null;
+}
 
 export function PwaInstallPrompt() {
   const [installPrompt, setInstallPrompt] =
@@ -32,8 +46,8 @@ export function PwaInstallPrompt() {
       if (checking) return;
       checking = true;
       try {
-        const user = await getCurrentUser();
-        const canInstall = INSTALLABLE_ROLES.has(user.role);
+        const user = await signedInUser();
+        const canInstall = user !== null && INSTALLABLE_ROLES.has(user.role);
         if (!active) return;
 
         setAuthorized(canInstall);

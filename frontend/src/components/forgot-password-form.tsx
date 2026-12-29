@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
-import { requestPasswordReset } from "@/lib/api";
+import { requestPasswordReset } from "@/lib/admin-api";
 import { buttonClass, inputClass, PasswordCard } from "@/components/password-card";
 
 export function ForgotPasswordForm() {

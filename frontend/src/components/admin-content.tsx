@@ -25,10 +25,8 @@ import {
   getAdminPosts,
   updateAdminDocument,
   updateAdminPoll,
-  type AdminDocument,
-  type AdminPoll,
-  type Post,
-} from "@/lib/api";
+} from "@/lib/admin-api";
+import type { AdminDocument, AdminPoll, Post } from "@/lib/api";
 import { POLL_INTERVALS } from "@/lib/polling";
 import { useResource } from "@/lib/use-resource";
 

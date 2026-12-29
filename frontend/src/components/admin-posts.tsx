@@ -7,7 +7,8 @@ import { changedUrl, localDateTimeToUtc, slugify, toLocalDateTime } from "@/comp
 import { Field } from "@/components/admin-ui";
 import { PostArticle } from "@/components/post-article";
 import { PostCard } from "@/components/post-card";
-import { createPost, deleteAdminPost, updateAdminPost, type Post, type PostInput } from "@/lib/api";
+import { createPost, deleteAdminPost, updateAdminPost } from "@/lib/admin-api";
+import type { Post, PostInput } from "@/lib/api";
 import { CATEGORY_LABELS, MAX_TAGS, TAG_LABELS, isPinned } from "@/lib/posts";
 
 const STATUS_LABELS: Record<Post["status"], string> = {
