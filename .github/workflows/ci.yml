@@ -48,6 +48,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: "Fonts: only Montserrat, with Romanian diacritics"
+            group: fonts
           - name: "Light mode: theme cannot be changed"
             group: light-mode
           - name: "Brand palette: approved colors across the app"
@@ -60,6 +62,8 @@ jobs:
             group: two-factor
           - name: "Browser bans: blocked visitor routes"
             group: ban-routes
+          - name: "Admin polling: hidden tabs, overlap and backoff"
+            group: admin-polling
           - name: "Passkeys: sign-in and security section"
             group: passkey-login
           - name: "Monitoring: Web Vitals, admin report and bundle budgets"

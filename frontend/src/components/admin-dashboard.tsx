@@ -23,6 +23,7 @@ import {
   ROLE_LABELS,
   type User,
 } from "@/lib/api";
+import { POLL_INTERVALS } from "@/lib/polling";
 import { useResource } from "@/lib/use-resource";
 import { AdminNotifications } from "@/components/admin-notifications";
 import { AdminPasswordForm } from "@/components/admin-password-form";
@@ -248,7 +249,7 @@ function StaffPanel({
   error: string;
   onLogout: () => void;
 }) {
-  const notifications = useResource(getStaffNotifications, 5000);
+  const notifications = useResource(getStaffNotifications, POLL_INTERVALS.notifications);
   const unreadCount = notifications.data?.filter((item) => !item.read_at).length ?? 0;
   const contentRef = useRef<HTMLDivElement>(null);
 
