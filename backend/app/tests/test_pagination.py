@@ -168,14 +168,16 @@ def test_feeds_hide_unpublished_content_even_from_the_admin(seed_accounts, monke
     add_post("ciorna", status="draft")
     add_post("arhivat", status="archived")
     event = add_event("public", datetime(2099, 1, 1, 10))
-    for status in ("draft", "cancelled", "archived"):
+    for status in ("draft", "archived"):
         add_event(status, datetime(2099, 1, 1, 10), status=status)
+    # A cancelled event stays public, so readers learn that it will not happen.
+    cancelled = add_event("anulat", datetime(2099, 1, 1, 9), status="cancelled")
     document = add_document("Public")
     add_document("Intern", category="Intern", is_public=False)
 
     for visitor in (client, admin):
         assert [item["id"] for item in visitor.get("/api/v1/posts/feed").json()["items"]] == [post]
-        assert [item["id"] for item in visitor.get("/api/v1/events/feed").json()["items"]] == [event]
+        assert [item["id"] for item in visitor.get("/api/v1/events/feed").json()["items"]] == [event, cancelled]
         documents = visitor.get("/api/v1/documents/feed").json()
         assert [item["id"] for item in documents["items"]] == [document]
         assert documents["categories"] == ["Regulamente"]
@@ -255,12 +257,15 @@ def test_upcoming_and_past_events_have_their_own_order() -> None:
     running = add_event("in-desfasurare", now - timedelta(days=1), ends_at=now + timedelta(hours=1))
     # Started more than the Romanian offset ago, so UTC could not make it upcoming.
     ended = add_event("incheiat", now - timedelta(days=2), ends_at=now - timedelta(minutes=5))
-    just_started = add_event("fara-final", now - timedelta(minutes=5))
+    # Without an end time an event lasts until its day is over.
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    today = add_event("azi-fara-final", midnight)
+    yesterday = add_event("ieri-fara-final", midnight - timedelta(minutes=1))
     old = add_event("vechi", now - timedelta(days=30))
 
-    assert all_ids("events/feed", when="upcoming") == [running, soon, soon_too, later]
-    assert all_ids("events/feed", when="past") == [just_started, ended, old]
-    assert all_ids("events/feed") == [later, soon_too, soon, just_started, running, ended, old]
+    assert all_ids("events/feed", when="upcoming") == [running, today, soon, soon_too, later]
+    assert all_ids("events/feed", when="past") == [yesterday, ended, old]
+    assert all_ids("events/feed") == [later, soon_too, soon, today, yesterday, running, ended, old]
     assert len(page("events/feed", when="upcoming", limit=3)["items"]) == 3
 
 

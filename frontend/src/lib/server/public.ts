@@ -6,8 +6,7 @@ import { cache } from "react";
 
 import type {
   DocumentPage,
-  EventSummary,
-  Page,
+  EventPage,
   PostPage,
   TeamMember,
   TeamPresentation,
@@ -48,14 +47,19 @@ async function read<T>(path: string, tag: CacheTag): Promise<T | null> {
 }
 
 type Posts = PostPage;
-type Events = Page<EventSummary>;
+
+/** "Upcoming" is judged from this visit, not from when the copy was made. */
+async function readEventPage(path: string) {
+  const page = await read<EventPage>(path, "events");
+  return page && { ...page, now: Date.now() };
+}
 
 export const readLatestNews = cache(() => read<Posts>(PUBLIC_PATHS.latestNews, "posts"));
-export const readLatestEvents = cache(() => read<Events>(PUBLIC_PATHS.latestEvents, "events"));
+export const readLatestEvents = cache(() => readEventPage(PUBLIC_PATHS.latestEvents));
 export const readNews = cache(() => read<Posts>(PUBLIC_PATHS.news, "posts"));
 export const readResults = cache(() => read<Posts>(PUBLIC_PATHS.results, "posts"));
-export const readUpcomingEvents = cache(() => read<Events>(PUBLIC_PATHS.upcomingEvents, "events"));
-export const readPastEvents = cache(() => read<Events>(PUBLIC_PATHS.pastEvents, "events"));
+export const readUpcomingEvents = cache(() => readEventPage(PUBLIC_PATHS.upcomingEvents));
+export const readPastEvents = cache(() => readEventPage(PUBLIC_PATHS.pastEvents));
 export const readTeam = cache(() => read<TeamMember[]>(PUBLIC_PATHS.team, "team-members"));
 export const readTeamMember = cache((id: number) =>
   read<TeamMember>(PUBLIC_PATHS.teamMember(id), "team-members"),

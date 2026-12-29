@@ -1,12 +1,11 @@
 """In-app notifications for staff, each with a queued e-mail."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.timezones import to_romanian_time
 from app.models.email_delivery import EmailDelivery
 from app.models.notification import Notification
 from app.models.user import STAFF_ROLES, User
@@ -50,8 +49,26 @@ def describe(*fields: tuple[str, object]) -> str:
     return "\n".join(f"{label}: {value}" for label, value in fields if value not in (None, ""))
 
 
+def _last_sunday(year: int, month: int) -> datetime:
+    last = datetime(year, month, 31, 1, tzinfo=timezone.utc)
+    return last - timedelta(days=(last.weekday() + 1) % 7)
+
+
+def local_wall_time(value: datetime) -> datetime:
+    """Event times are stored as Romanian wall-clock time, without an offset.
+
+    A value that carries an offset is converted; one without already is local.
+    """
+    if value.tzinfo is None:
+        return value
+    value = value.astimezone(timezone.utc)
+    summer = _last_sunday(value.year, 3) <= value < _last_sunday(value.year, 10)
+    return (value + timedelta(hours=3 if summer else 2)).replace(tzinfo=None)
+
+
 def local_time(value: datetime | None) -> str | None:
     """Romanian time, for messages."""
     if value is None:
         return None
-    return to_romanian_time(value).strftime("%d.%m.%Y %H:%M")
+    value = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
+    return local_wall_time(value).strftime("%d.%m.%Y %H:%M")

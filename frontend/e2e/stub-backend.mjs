@@ -1,6 +1,11 @@
 // Answers the server-side fetches of the detail pages during browser tests;
 // requests made by the browser itself are stubbed with `page.route`.
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+
+const eventFixtures = JSON.parse(
+  readFileSync(new URL("./event-fixtures.json", import.meta.url), "utf8"),
+);
 
 const base = {
   published_at: "2026-01-01T10:00:00Z",
@@ -55,6 +60,9 @@ const items = {
   // Crawlers need HTTPS, so this cover must be replaced by the logo.
   "/api/v1/events/by-slug/eveniment-cu-imagine-nesigura": event(
     "eveniment-cu-imagine-nesigura", "Eveniment cu imagine nesigură", "http://example.com/a.jpg"),
+  ...Object.fromEntries(
+    Object.entries(eventFixtures).map(([slug, fixture]) => [`/api/v1/events/by-slug/${slug}`, fixture]),
+  ),
 };
 
 createServer((request, response) => {

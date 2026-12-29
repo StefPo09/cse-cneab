@@ -125,7 +125,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 
 ### Domain conventions
 
-- Event times are Romanian wall-clock times without a zone, as the admin panel sends them; compare them with `romanian_now()` (`app/core/timezones.py`), not UTC.
+- Event times are Romanian wall-clock times without a zone, as the admin panel sends them; compare them with `romanian_now()` (`app/core/timezones.py`), not UTC. An event without an end time counts as current until its day is over (the events feed and `lib/events.ts`).
 - `Post.post_type` splits one table into two sections: `news` at `/noutati` and `impact` at `/rezultate`.
 - Posts have a `category` and `tags` from closed lists (`schemas/post.py`, labels in `frontend/src/lib/posts.ts`). At most 2 published, unexpired posts per section are pinned. From `expires_at` (UTC) a post is no longer pinned or returned with `active=true` (homepage), but stays in the archive. The posts feed orders pinned first inside its cursor key, filters by `category` and `tag` on the server and returns the section's `categories` and `tags` as the filter choices. There is no scheduled publication.
 - Ideas and complaints share the `feedback` table. A complaint is `category == "sesizare"`; it requires a name plus an email or phone, and raises an `important` notification.

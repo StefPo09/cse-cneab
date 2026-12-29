@@ -1,3 +1,4 @@
+import type { EventCategory } from "@/lib/events";
 import type { CacheTag } from "@/lib/cache-tags";
 import { PUBLIC_PATHS, publicPath } from "@/lib/public-paths";
 import { createPasskey, getPasskey } from "@/lib/webauthn";
@@ -151,6 +152,16 @@ export type Event = {
   cover_image_alt?: string | null;
   updated_at: string;
   status?: string;
+  category: EventCategory | null;
+  audience: string | null;
+  registration: "unknown" | "required" | "not_required";
+  registration_url: string | null;
+  registration_deadline: string | null;
+  registration_note: string | null;
+  info_url: string | null;
+  organiser_contact: string | null;
+  rescheduled: boolean;
+  change_note: string | null;
 };
 
 export type Page<T> = {
@@ -186,8 +197,24 @@ export type PostPage = Page<PostSummary> & {
 
 export type EventSummary = Pick<
   Event,
-  "id" | "title" | "slug" | "location" | "starts_at" | "ends_at" | "cover_image_url" | "updated_at"
+  | "id"
+  | "title"
+  | "slug"
+  | "location"
+  | "starts_at"
+  | "ends_at"
+  | "cover_image_url"
+  | "updated_at"
+  | "status"
+  | "category"
+  | "rescheduled"
 > & { summary: string };
+
+export type EventPage = Page<EventSummary> & {
+  categories: EventCategory[];
+  /** When this page arrived; added by whoever fetched it. */
+  now: number;
+};
 
 export type DocumentPage = Page<AdminDocument> & { categories: string[] };
 
@@ -249,7 +276,21 @@ export type EventInput = {
   cover_image_url?: string | null;
   cover_image_alt?: string | null;
   status: "draft" | "published" | "cancelled" | "archived";
-};
+} & Partial<
+  Pick<
+    Event,
+    | "category"
+    | "audience"
+    | "registration"
+    | "registration_url"
+    | "registration_deadline"
+    | "registration_note"
+    | "info_url"
+    | "organiser_contact"
+    | "rescheduled"
+    | "change_note"
+  >
+>;
 
 export type DocumentInput = {
   title: string;
@@ -881,9 +922,13 @@ export function getEventsPage(params: {
   /** "2026-12" */
   month?: string;
   cursor?: string | null;
+  category?: string;
   limit?: number;
-}): Promise<Page<EventSummary> | null> {
-  return getPage("/events/feed", params);
+}): Promise<EventPage | null> {
+  // "Upcoming" is judged from the moment the events arrived.
+  return getPage<EventPage>("/events/feed", params).then(
+    (page) => page && { ...page, now: Date.now() },
+  );
 }
 
 export function getDocumentsPage(

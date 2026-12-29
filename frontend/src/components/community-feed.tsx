@@ -104,6 +104,11 @@ export function UpcomingActivities({ initialEvents }: { initialEvents: EventSumm
               {formatDate(event.starts_at)}
               {event.location ? ` · ${event.location}` : ""}
             </p>
+            {event.status === "cancelled" && (
+              <p className="mt-1 text-xs font-bold uppercase text-alert-red">
+                Anulat
+              </p>
+            )}
             <h4 className="mt-1 font-serif text-xl font-semibold leading-snug text-brand-navy">
               <Link
                 href={`/evenimente/${event.slug}`}
