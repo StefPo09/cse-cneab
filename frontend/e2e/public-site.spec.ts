@@ -348,6 +348,9 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     await expect(navigation.getByRole("link", { name: "Sondaje" })).toHaveCount(
       roleCase.pollsShortcut ? 1 : 0,
     );
+    await expect(navigation.getByRole("link", { name: "Monitorizare" })).toHaveCount(
+      roleCase.role === "admin" ? 1 : 0,
+    );
   }
 });
 

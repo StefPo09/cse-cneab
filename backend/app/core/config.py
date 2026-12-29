@@ -84,6 +84,11 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     smtp_timeout_seconds: float = Field(default=10, ge=1, le=60)
     frontend_url: str = "http://localhost:3000"
+    # Logs and measurements (reference/monitoring.md).
+    log_file: Path | None = None
+    log_retention_days: int = Field(default=14, ge=1, le=365)
+    # Names the deployed version in measurements, e.g. a commit hash.
+    app_release: str = Field(default="", max_length=40, pattern=r"^[A-Za-z0-9._-]*$")
     # Passkeys. Set the ID and the origins together, or neither.
     webauthn_rp_id: str | None = None
     webauthn_rp_name: str = "CȘE CNEAB"
@@ -132,6 +137,13 @@ class Settings(BaseSettings):
         if self._public_site_passkeys and origin == PUBLIC_SITE_ORIGIN:
             return urlsplit(PUBLIC_SITE_ORIGIN).hostname, [PUBLIC_SITE_ORIGIN]
         return self.webauthn_rp_id, self.webauthn_origins
+
+    @field_validator("log_file", mode="before")
+    @classmethod
+    def empty_path_to_none(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
 
     @field_validator("two_factor_encryption_key")
     @classmethod

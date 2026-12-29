@@ -15,6 +15,7 @@ Documentația funcțiilor existente este în `reference/`:
 - [Cache pentru conținutul public](reference/public-caching.md)
 - [Autentificarea în doi pași](reference/two-factor-authentication.md)
 - [Pagina „Implică-te”](reference/get-involved-page.md)
+- [Monitorizare și bugete de performanță](reference/monitoring.md)
 
 Folderul `docs/` conține numai planuri de implementat.
 
@@ -69,8 +70,12 @@ poate avea o categorie (General, Important, Oportunitate, Actualizare eveniment)
 - `GET /api/v1/health` rămâne alias pentru readiness și este folosit de
   interfața site-ului.
 
-Backend-ul înregistrează erorile HTTP 5xx și excepțiile cu metoda, calea și
-durata cererii; nu înregistrează parole, cookie-uri sau corpul cererii.
+Fiecare cerere are un ID (antetul `X-Request-ID`) și o linie de log cu metoda,
+șablonul rutei, statusul și durata, fără adrese IP, parametri, parole, cookie-uri
+sau corpul cererii. În production logurile sunt JSON; `LOG_FILE` le scrie și
+într-un fișier rotit zilnic. Administratorul vede erorile, coada de e-mailuri,
+latența API și Web Vitals în panou, la **Monitorizare**. Alerte, investigații și
+bugete de performanță: [`reference/monitoring.md`](reference/monitoring.md).
 
 ## Conturi pentru panoul de administrare
 

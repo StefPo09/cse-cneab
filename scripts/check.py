@@ -99,6 +99,19 @@ _TITLES = {
         "the security section manages passkeys and sessions after confirmation",
         "the administrator removes another account's passkeys",
     ],
+    "monitoring": [
+        "monitoring: a production page reports its Web Vitals without personal data",
+        "monitoring: a failing collector does not disturb the page",
+        "monitoring: an automated browser is not counted as a visitor",
+        "monitoring: the administrator sees alerts, the e-mail queue and the measurements",
+        "monitoring: the privacy page says what is measured",
+        "performance: JavaScript stays within the bundle budgets",
+        "performance: a regression names the page, the size and the limit",
+        "performance: / loads and stays still",
+        "performance: /noutati loads and stays still",
+        "performance: /evenimente loads and stays still",
+        "performance: /admin/login loads and stays still",
+    ],
 }
 BROWSER_GROUPS = {name: ["--grep", "|".join(titles)] for name, titles in _TITLES.items()}
 BROWSER_GROUPS["public-site"] = [
