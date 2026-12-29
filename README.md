@@ -16,6 +16,7 @@ Documentația funcțiilor existente este în `reference/`:
 - [Autentificarea în doi pași](reference/two-factor-authentication.md)
 - [Pagina „Implică-te”](reference/get-involved-page.md)
 - [Monitorizare și bugete de performanță](reference/monitoring.md)
+- [Teste de sarcină](reference/load-testing.md)
 
 Folderul `docs/` conține numai planuri de implementat.
 
@@ -405,6 +406,8 @@ python scripts/check.py --list     # numele grupurilor
   singur la `npm ci` sau `npm install` în `frontend/`.
 - **Pe GitHub**, verificările rulează la fiecare push și pull request. În `main`
   se poate ajunge doar printr-un pull request cu toate verificările trecute.
+- Grupul `load-smoke` pornește o copie de unică folosință a aplicației și o
+  supune unui [test de sarcină scurt](reference/load-testing.md).
 - Grupul `coverage` eșuează dacă un test nu rulează în exact un grup sau dacă
   `ci.yml` nu rulează toate grupurile.
 
