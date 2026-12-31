@@ -110,10 +110,6 @@ export default function TeamPage() {
                 Membrii Biroului executiv
               </h2>
             </div>
-            <p className="max-w-md text-sm leading-6 text-text-secondary">
-              Echipa este actualizată pe măsură ce membrii și rolurile sunt
-              publicate.
-            </p>
           </div>
           <ServerTeamGrid />
         </div>
