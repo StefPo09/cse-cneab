@@ -331,6 +331,12 @@ export function AdminSecurity() {
         ) : (
           <ul className="mt-4 grid gap-3">{passkeys.map(passkeyItem)}</ul>
         )}
+        {!confirmed && (
+          <p className="mt-4 text-sm text-status-warning">
+            Butoanele de modificare sunt blocate până când îți confirmi identitatea,
+            mai sus.
+          </p>
+        )}
         {supported === false ? (
           <p className="mt-4 text-sm text-status-warning">
             Browserul tău nu acceptă passkey-uri.

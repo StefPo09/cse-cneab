@@ -150,6 +150,11 @@ export function AdminTwoFactor({
           primite acolo.
         </p>
         <p className={hintClass}>Coduri de recuperare rămase: {status.recovery_codes_remaining}</p>
+        {!confirmed && (
+          <p className="mt-2 text-sm text-status-warning">
+            Pentru modificări, confirmă mai întâi identitatea în secțiunea „Securitate”.
+          </p>
+        )}
         {!status.available && (
           <p role="alert" className="mt-2 text-sm text-alert-red">
             Autentificarea în doi pași nu este configurată pe server.
