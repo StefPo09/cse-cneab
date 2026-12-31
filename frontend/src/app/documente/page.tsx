@@ -53,7 +53,7 @@ export default function DocumentsPage() {
               Implică-te
             </Link>
             <Link className="site-nav-link" href="/echipa">
-              Biroul Executiv
+              Biroul executiv
             </Link>
             <Link className="site-nav-link" href="/sondaje">
               Sondaje
@@ -68,10 +68,7 @@ export default function DocumentsPage() {
 
       <section className="brand-hero px-5 py-14 text-white md:py-20">
         <div className="mx-auto max-w-7xl">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-            Resurse pentru comunitatea CNEAB
-          </p>
-          <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
+          <h1 className="font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
             Documente
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">

@@ -20,7 +20,7 @@ export default function SearchPage() {
         <div className="mx-auto max-w-4xl">
           <h1 className="font-serif text-4xl font-bold leading-tight sm:text-5xl">Căutare</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-white/85">
-            Noutăți, rezultate, evenimente, documente și membrii Biroului Executiv.
+            Noutăți, rezultate, evenimente, documente și membrii Biroului executiv.
           </p>
         </div>
       </section>

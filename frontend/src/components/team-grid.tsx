@@ -27,7 +27,7 @@ export function TeamGrid({ initialMembers }: { initialMembers: TeamMember[] | nu
   if (members.length === 0) {
     return (
       <p className="text-center text-sm text-text-secondary">
-        Membrii Biroului Executiv vor fi prezentați aici în curând.
+        Membrii Biroului executiv vor fi prezentați aici în curând.
       </p>
     );
   }

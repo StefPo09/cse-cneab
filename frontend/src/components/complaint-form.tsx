@@ -64,10 +64,7 @@ export function ComplaintForm() {
       className="border-2 border-alert-red bg-alert-red/5 p-6 sm:p-8"
     >
       <div className="mb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-alert-red">
-          Sesizare · important
-        </p>
-        <h3 className="mt-2 font-serif text-2xl font-semibold text-brand-navy">
+        <h3 className="font-serif text-2xl font-semibold text-brand-navy">
           Trimite o sesizare
         </h3>
         <p className="mt-2 text-sm leading-6 text-text-secondary">

@@ -104,7 +104,7 @@ function AdminContentSection({
       className="admin-panel scroll-mt-6 p-5 sm:p-7"
     >
       <SectionTitle
-        eyebrow={isAdmin ? "Administrator" : "Biroul Executiv"}
+        eyebrow={isAdmin ? "Administrator" : "Biroul executiv"}
         title={isAdmin ? "Conținut site" : "Sondaje"}
         count={
           !isAdmin
