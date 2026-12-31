@@ -47,7 +47,7 @@ export function createCalendarFile(event: Event, pageUrl: string): string {
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Consiliul Elevilor CNEAB//Evenimente//RO",
+    "PRODID:-//Consiliul Școlar al Elevilor CNEAB//Evenimente//RO",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",

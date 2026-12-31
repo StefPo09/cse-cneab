@@ -6,7 +6,7 @@ import { NewsHeader } from "@/components/news-header";
 import { SiteSearch } from "@/components/search-results";
 
 export const metadata: Metadata = {
-  title: "Căutare | Consiliul Elevilor CNEAB",
+  title: "Căutare | Consiliul Școlar al Elevilor CNEAB",
   description: "Caută în noutățile, evenimentele și documentele publice ale CȘE CNEAB.",
   alternates: { canonical: "/cautare" },
   robots: { index: false, follow: true },

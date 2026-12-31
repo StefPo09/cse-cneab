@@ -4,7 +4,7 @@ import { AdminDashboard } from "@/components/admin-dashboard";
 import { absoluteSiteUrl } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Panou de administrare | Consiliul Elevilor CNEAB",
+  title: "Panou de administrare | Consiliul Școlar al Elevilor CNEAB",
   robots: { index: false, follow: false },
 };
 

@@ -17,11 +17,11 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await getPublishedPostBySlug(slug);
   if (!post) {
-    return { title: "Articol indisponibil | Consiliul Elevilor CNEAB" };
+    return { title: "Articol indisponibil | Consiliul Școlar al Elevilor CNEAB" };
   }
 
   return shareMetadata({
-    title: `${post.title} | Noutăți Consiliul Elevilor CNEAB`,
+    title: `${post.title} | Noutăți Consiliul Școlar al Elevilor CNEAB`,
     content: post.excerpt ?? post.content,
     path: `/noutati/${slug}`,
     cover: post.cover_image_url,

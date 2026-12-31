@@ -47,7 +47,7 @@ export function shareMetadata({
     // A page's openGraph replaces the layout's, so the site fields are repeated.
     openGraph: {
       type: "article",
-      siteName: "Consiliul Elevilor CNEAB",
+      siteName: "Consiliul Școlar al Elevilor CNEAB",
       locale: "ro_RO",
       url: path,
       title,

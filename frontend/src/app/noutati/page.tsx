@@ -5,7 +5,7 @@ import { NewsHeader } from "@/components/news-header";
 import { ServerNewsArchive } from "@/components/server/public-content";
 
 export const metadata: Metadata = {
-  title: "Noutăți și anunțuri | Consiliul Elevilor CNEAB",
+  title: "Noutăți și anunțuri | Consiliul Școlar al Elevilor CNEAB",
   description:
     "Articole și anunțuri publicate de Consiliul Școlar al Elevilor CNEAB Brașov.",
   alternates: { canonical: "/noutati" },

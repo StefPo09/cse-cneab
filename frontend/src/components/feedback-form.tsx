@@ -29,7 +29,7 @@ export function FeedbackForm() {
         message: String(formData.get("message")).trim(),
       });
       form.reset();
-      setMessage("Mulțumim! Ideea ta a fost trimisă către Consiliul Elevilor.");
+      setMessage("Mulțumim! Ideea ta a fost trimisă către Consiliul Școlar al Elevilor.");
     } catch (error) {
       setHasError(true);
       setMessage(

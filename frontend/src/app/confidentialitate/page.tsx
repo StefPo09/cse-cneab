@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Confidențialitate | Consiliul Elevilor CNEAB",
+  title: "Confidențialitate | Consiliul Școlar al Elevilor CNEAB",
   description:
     "Ce date colectează formularele CȘE CNEAB, cine le primește și cum ceri ștergerea lor.",
   alternates: { canonical: "/confidentialitate" },
@@ -37,7 +37,7 @@ export default function PrivacyPage() {
         </h1>
         <p className="mt-4 leading-7 text-text-secondary">
           Aici explicăm ce se întâmplă cu datele trimise prin formularele de idei
-          și sesizări ale Consiliului Elevilor CNEAB.
+          și sesizări ale Consiliului Școlar al Elevilor CNEAB.
         </p>
 
         <Section title="Ce date colectăm">
@@ -96,7 +96,7 @@ export default function PrivacyPage() {
         <Section title="Cum ceri ștergerea">
           {contactEmail ? (
             <p>
-              Scrie Consiliului Elevilor la{" "}
+              Scrie Consiliului Școlar al Elevilor la{" "}
               <a
                 href={`mailto:${contactEmail}`}
                 className="font-semibold text-brand-emerald underline underline-offset-2"
@@ -108,7 +108,7 @@ export default function PrivacyPage() {
             </p>
           ) : (
             <p>
-              Adresează-te Consiliului Elevilor și spune ce mesaj vrei șters.
+              Adresează-te Consiliului Școlar al Elevilor și spune ce mesaj vrei șters.
               Cererea este rezolvată de administratorul platformei.
             </p>
           )}

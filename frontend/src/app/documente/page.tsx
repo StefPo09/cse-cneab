@@ -7,7 +7,7 @@ import { SearchLink } from "@/components/search-link";
 
 
 export const metadata: Metadata = {
-  title: "Documente | Consiliul Elevilor CNEAB",
+  title: "Documente | Consiliul Școlar al Elevilor CNEAB",
   description:
     "Documente și resurse publice ale Consiliului Școlar al Elevilor CNEAB.",
   alternates: { canonical: "/documente" },

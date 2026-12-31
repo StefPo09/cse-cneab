@@ -25,7 +25,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const event = await getPublishedEventBySlug(slug);
   if (!event) {
-    return { title: "Eveniment indisponibil | Consiliul Elevilor CNEAB" };
+    return { title: "Eveniment indisponibil | Consiliul Școlar al Elevilor CNEAB" };
   }
 
   const cancelled = event.status === "cancelled";
@@ -36,7 +36,7 @@ export async function generateMetadata({
     event.description,
   ];
   return shareMetadata({
-    title: `${cancelled ? "Anulat: " : ""}${event.title} | Evenimente Consiliul Elevilor CNEAB`,
+    title: `${cancelled ? "Anulat: " : ""}${event.title} | Evenimente Consiliul Școlar al Elevilor CNEAB`,
     content: summary.filter(Boolean).join(" · "),
     path: `/evenimente/${slug}`,
     cover: event.cover_image_url,

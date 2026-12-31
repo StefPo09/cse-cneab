@@ -25,7 +25,7 @@ test("homepage keeps the idea and complaint forms separate", async ({ page }) =>
   await stubPublicRequests(page);
   await page.goto("/");
 
-  await expect(page).toHaveTitle("Consiliul Elevilor CNEAB");
+  await expect(page).toHaveTitle("Consiliul Școlar al Elevilor CNEAB");
   await expect(page.locator("#trimite-idee")).toContainText("Cutia cu idei");
   await expect(
     page.locator("#trimite-idee").locator('textarea[name="message"]'),
@@ -176,9 +176,9 @@ test("public pages and PWA resources are served", async ({ page, request }) => {
   expect(guestManifestResponse.headers()["cache-control"]).toContain("no-store");
 
   await page.goto("/evenimente");
-  await expect(page).toHaveTitle("Evenimente | Consiliul Elevilor CNEAB");
+  await expect(page).toHaveTitle("Evenimente | Consiliul Școlar al Elevilor CNEAB");
   await page.goto("/offline.html");
-  await expect(page).toHaveTitle("Ești offline | Consiliul Elevilor CNEAB");
+  await expect(page).toHaveTitle("Ești offline | Consiliul Școlar al Elevilor CNEAB");
 });
 
 test("admin login reports rejected credentials accessibly", async ({ page }) => {
@@ -190,7 +190,7 @@ test("admin login reports rejected credentials accessibly", async ({ page }) => 
     }),
   );
   await page.goto("/admin/login");
-  await expect(page).toHaveTitle("Autentificare | Consiliul Elevilor CNEAB");
+  await expect(page).toHaveTitle("Autentificare | Consiliul Școlar al Elevilor CNEAB");
 
   await page.getByLabel("Nume de utilizator").fill("invalid-user");
   await page.getByLabel("Parolă").fill("wrong-password");
@@ -290,7 +290,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
-            title: "Consiliul Elevilor",
+            title: "Consiliul Școlar al Elevilor",
             description: "Prezentare de test.",
             updated_at: "2026-01-01T00:00:00Z",
           }),
@@ -902,7 +902,7 @@ test("both forms say who receives the message and link to the privacy page", asy
   await expect(page.getByRole("heading", { level: 1, name: "Confidențialitate" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText("șterse automat după 12 luni de la închidere");
   await expect(page.getByRole("main")).toContainText("se păstrează 30 de zile");
-  await expect(page.getByRole("main")).toContainText("Adresează-te Consiliului Elevilor");
+  await expect(page.getByRole("main")).toContainText("Adresează-te Consiliului Școlar al Elevilor");
 });
 
 test("both forms say when the daily sending limit is reached", async ({ page }) => {

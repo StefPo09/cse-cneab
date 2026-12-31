@@ -30,7 +30,7 @@ test("get involved guide renders with a clear structure and working links", asyn
   await stubPublicRequests(page);
   await page.goto("/implica-te");
 
-  await expect(page).toHaveTitle("Implică-te | Consiliul Elevilor CNEAB");
+  await expect(page).toHaveTitle("Implică-te | Consiliul Școlar al Elevilor CNEAB");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Implică-te");
   await expect(
     page.getByRole("region", { name: "Nu știi de unde să începi?" }).getByRole("link"),
