@@ -1,7 +1,7 @@
 """Count ideas and complaints per browser and day.
 
 Revision ID: c5f1a8d3e6b9
-Revises: 2e86d414fbfe
+Revises: c4f7a19d5e82
 """
 
 from alembic import op
@@ -9,7 +9,7 @@ import sqlalchemy as sa
 
 
 revision = "c5f1a8d3e6b9"
-down_revision = "2e86d414fbfe"
+down_revision = "c4f7a19d5e82"
 branch_labels = None
 depends_on = None
 
