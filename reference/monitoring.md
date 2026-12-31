@@ -14,7 +14,11 @@ external provider, so no visitor data leaves the server and there is no extra co
 | E-mail queue | read from `email_deliveries` when asked | not stored |
 
 The table is `metric_buckets`. A row says "on this day, this many measurements fell
-in this range". Nothing about a single visit is stored, so p75 and p95 are the upper
+in this range". A measurement counts for the kind of page it happened on, not the
+one the visitor came in on. Where the browser detects moves inside the site
+(current Chrome and Edge), each page reports its own LCP, INP and CLS, so LCP also
+includes these quick in-site moves. Elsewhere there is one set per visit: LCP is
+the load, and INP and CLS go to the page on screen when they happened. Nothing about a single visit is stored, so p75 and p95 are the upper
 bound of a range ("≤ 2500 ms"). Rows are deleted after 30 days. Counts are written
 once a minute and at shutdown; up to a minute is lost if the process is killed.
 
