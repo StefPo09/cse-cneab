@@ -37,15 +37,18 @@ ENVIRONMENT = {
 }
 
 _REGRESSION_FILES = ("auth", "security", "staff_permissions")
+_DATABASE_FILES = ("backup", "concurrency", "maintenance", "plans")
 BACKEND_GROUPS = {
     "auth": ["app/tests/test_auth_regression.py"],
     "bans": ["app/tests/test_security_regression.py"],
     "permissions": ["app/tests/test_staff_permissions_regression.py"],
     "polls": ["app/tests/test_health.py", "-k", "poll"],
     "passkeys": ["app/tests/test_passkeys.py"],
+    "database": [f"app/tests/test_database_{name}.py" for name in _DATABASE_FILES],
     "backend-core": [
         *(f"--ignore=app/tests/test_{name}_regression.py" for name in _REGRESSION_FILES),
         "--ignore=app/tests/test_passkeys.py",
+        *(f"--ignore=app/tests/test_database_{name}.py" for name in _DATABASE_FILES),
         "-k",
         "not poll",
     ],

@@ -1,7 +1,9 @@
 import argparse
+import asyncio
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import json
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -13,6 +15,8 @@ from sqlalchemy.engine import URL, make_url
 
 from app.core.config import settings
 from app.core.media_files import asset_filenames
+
+logger = logging.getLogger("app.database")
 
 BACKUP_PREFIX = "cse_cneab_"
 BACKUP_EXTENSION = ".sqlite3"
@@ -31,15 +35,27 @@ def _sqlite_uri(path: Path) -> str:
     return f"{path.resolve().as_uri()}?mode=ro"
 
 
-def _database_path(url: str) -> Path:
+def database_path(url: str) -> Path:
     parsed = make_url(url)
     if parsed.get_backend_name() != "sqlite":
         raise ValueError(f"Database backend is not supported: {parsed.get_backend_name()}.")
     return _sqlite_path(parsed.database)
 
 
+def open_read_only(path: Path) -> sqlite3.Connection:
+    return sqlite3.connect(_sqlite_uri(path), uri=True)
+
+
+def foreign_key_problems(connection: sqlite3.Connection) -> list[str]:
+    """One line for each row that points to a row which does not exist."""
+    return [
+        f"Cheie străină: tabelul {table}, rândul {row}, fără rând în {parent}"
+        for table, row, parent, _ in connection.execute("PRAGMA foreign_key_check")
+    ]
+
+
 def _verify_sqlite(path: Path) -> None:
-    with closing(sqlite3.connect(_sqlite_uri(path), uri=True)) as connection:
+    with closing(open_read_only(path)) as connection:
         result = connection.execute("PRAGMA integrity_check").fetchone()
     if result is None or result[0] != "ok":
         raise RuntimeError(f"SQLite integrity check failed for {path.name}.")
@@ -139,7 +155,7 @@ def _prune_expired_backups(directory: Path) -> None:
 
 
 def create_backup() -> Path:
-    source_path = _database_path(settings.database_url)
+    source_path = database_path(settings.database_url)
     directory = settings.backup_dir.expanduser()
     if not directory.is_absolute():
         directory = Path.cwd() / directory
@@ -173,7 +189,7 @@ def create_backup() -> Path:
 
 def restore_backup(backup: Path, target_url: str, media_target: Path | None = None) -> None:
     backup = backup.expanduser().resolve(strict=True)
-    destination = _database_path(target_url)
+    destination = database_path(target_url)
     verify_backup(backup)
     if destination.exists():
         raise FileExistsError(
@@ -206,6 +222,31 @@ def restore_backup(backup: Path, target_url: str, media_target: Path | None = No
         temporary_path.unlink(missing_ok=True)
 
 
+def _contents(path: Path) -> tuple[list[tuple], dict[str, int]]:
+    """The schema and the number of rows of every table."""
+    with closing(open_read_only(path)) as connection:
+        schema = connection.execute(
+            "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
+        ).fetchall()
+        rows = {}
+        for kind, name, _ in schema:
+            if kind == "table":
+                quoted = name.replace('"', '""')
+                rows[name] = connection.execute(f'SELECT count(*) FROM "{quoted}"').fetchone()[0]
+    return schema, rows
+
+
+def check_restored(backup: Path, restored: Path) -> None:
+    """A restored database must hold what the backup holds, with no broken references."""
+    _verify_sqlite(restored)
+    if _contents(restored) != _contents(backup):
+        raise RuntimeError("The restored database differs from the backup.")
+    with closing(open_read_only(restored)) as connection:
+        problems = foreign_key_problems(connection)
+    if problems:
+        raise RuntimeError(f"{len(problems)} broken reference(s), for example: {problems[0]}")
+
+
 def run_restore_drill() -> Path:
     backup = create_backup()
     with tempfile.TemporaryDirectory(prefix="cse-cneab-restore-drill-") as directory:
@@ -217,8 +258,29 @@ def run_restore_drill() -> Path:
         media = (Path(directory) / "media",) if _media_files(backup) else ()
         restore_backup(backup, target_url, *media)
         verify_backup(backup)
-        _verify_sqlite(restored_path)
+        check_restored(backup, restored_path)
     return backup
+
+
+def _report_failed_drill(error: Exception) -> None:
+    """Tell administrators; the exit code still tells the scheduler."""
+    # Imported here: the maintenance module builds on this one.
+    from app.core import database_maintenance as maintenance
+    from app.core.db import engine
+
+    async def report() -> None:
+        try:
+            await maintenance.alert(
+                maintenance.WARNING_TITLE,
+                [f"Exercițiul de restaurare a eșuat ({type(error).__name__})."],
+            )
+        finally:
+            await engine.dispose()
+
+    try:
+        asyncio.run(report())
+    except Exception:
+        logger.exception("Administrators could not be told about the failed restore drill.")
 
 
 def main() -> None:
@@ -240,7 +302,11 @@ def main() -> None:
     if args.command == "backup":
         print(create_backup())
     elif args.command == "drill":
-        backup = run_restore_drill()
+        try:
+            backup = run_restore_drill()
+        except Exception as error:
+            _report_failed_drill(error)
+            raise
         print(f"Backup restore drill passed: {backup}")
     elif args.command == "verify":
         verify_backup(args.archive)
