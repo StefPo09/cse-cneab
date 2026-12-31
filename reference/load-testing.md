@@ -102,7 +102,8 @@ decât un vizitator real.
 
 1. **Procesorul unui singur proces API.** Este primul prag (~150 cereri/s aici).
 2. **Lacătul de scriere din SQLite.** La 50 de autori simultani, unele scrieri
-   așteaptă peste `busy_timeout` (5 s) și răspund 500. Datele rămân corecte.
+   așteaptă peste `busy_timeout` (5 s) și răspund 503 cu `Retry-After` (la
+  măsurătoarea de mai sus, încă 500). Datele rămân corecte.
    Instrucțiunile care apar lente la `INSERT`/`DELETE` așteaptă în principal
    lacătul, nu calculează.
 3. **Coada de e-mail.** Trimite cel mult 50 de mesaje la 15 s (200 pe minut),
