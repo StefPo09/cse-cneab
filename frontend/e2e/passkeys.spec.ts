@@ -290,6 +290,9 @@ test("the security section manages passkeys and sessions after confirmation", as
   const add = page.getByRole("button", { name: "Adaugă passkey" });
   const revokeAll = page.getByRole("button", { name: "Închide celelalte sesiuni" });
   for (const button of [remove, add, revokeAll]) await expect(button).toBeDisabled();
+  // A greyed-out button says why, and saving is not limited to a phone.
+  await expect(add).toHaveAccessibleDescription(/după ce îți confirmi identitatea/);
+  await expect(page.getByText(/îl salvezi: în Bitwarden/)).toBeVisible();
 
   await page.getByLabel("Parola actuală").fill("gresita");
   await page.getByRole("button", { name: "Confirmă cu parola" }).click();
@@ -298,6 +301,7 @@ test("the security section manages passkeys and sessions after confirmation", as
   await page.getByRole("button", { name: "Confirmă cu parola" }).click();
   await expect(page.getByText("Identitate confirmată până la")).toBeVisible();
   for (const button of [remove, add, revokeAll]) await expect(button).toBeEnabled();
+  await expect(add).toHaveAccessibleDescription("");
 
   await item.getByLabel("Nume").fill("Telefon nou");
   await item.getByRole("button", { name: "Redenumește" }).click();
