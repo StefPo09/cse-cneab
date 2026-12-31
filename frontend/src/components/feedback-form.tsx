@@ -48,15 +48,12 @@ export function FeedbackForm() {
       className="brand-card brand-card-gold bg-brand-emerald-soft p-6 sm:p-8"
     >
       <div className="mb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
+        <h3 className="font-serif text-2xl font-semibold text-brand-navy">
           Cutia cu idei
-        </p>
-        <h3 className="mt-2 font-serif text-2xl font-semibold text-brand-navy">
-          Spune-ne ce ai în minte.
         </h3>
         <p className="mt-2 text-sm leading-6 text-text-secondary">
-          Mesajul tău ajunge la Consiliul Elevilor. Numele și adresa de e-mail
-          sunt opționale.
+          Mesajul tău ajunge la Consiliul Școlar al Elevilor. Numele și adresa de
+          e-mail sunt opționale.
         </p>
       </div>
 
