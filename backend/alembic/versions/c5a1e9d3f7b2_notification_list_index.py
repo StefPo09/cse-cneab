@@ -1,13 +1,13 @@
 """Index one person's notifications by date.
 
 Revision ID: c5a1e9d3f7b2
-Revises: 2e86d414fbfe
+Revises: c5f1a8d3e6b9
 """
 
 from alembic import op
 
 revision = "c5a1e9d3f7b2"
-down_revision = "2e86d414fbfe"
+down_revision = "c5f1a8d3e6b9"
 branch_labels = None
 depends_on = None
 

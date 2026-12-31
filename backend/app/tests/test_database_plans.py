@@ -59,7 +59,7 @@ def test_index_migration_keeps_existing_notifications(tmp_path: Path, monkeypatc
     def indexes(connection) -> set[str]:
         return {row[1] for row in connection.execute("PRAGMA index_list(notifications)")}
 
-    command.upgrade(config, "2e86d414fbfe")
+    command.upgrade(config, "c5f1a8d3e6b9")
     with closing(sqlite3.connect(path)) as connection, connection:
         connection.execute(
             "INSERT INTO users (id, username, username_key, password_hash, first_name, last_name,"
@@ -73,7 +73,7 @@ def test_index_migration_keeps_existing_notifications(tmp_path: Path, monkeypatc
         assert "ix_notifications_user_id" not in indexes(connection)
         assert connection.execute("SELECT count(*) FROM notifications").fetchone() == (1,)
 
-    command.downgrade(config, "2e86d414fbfe")
+    command.downgrade(config, "c5f1a8d3e6b9")
     with closing(sqlite3.connect(path)) as connection:
         assert "ix_notifications_user_id" in indexes(connection)
         assert "ix_notifications_user_created" not in indexes(connection)
