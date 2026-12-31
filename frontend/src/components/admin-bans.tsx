@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 
-import { getLoginBans, removeLoginBan, type LoginBan } from "@/lib/api";
+import { getLoginBans, removeLoginBan } from "@/lib/admin-api";
+import type { LoginBan } from "@/lib/api";
 import { SectionTitle } from "@/components/admin-ui";
 import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
+import { POLL_INTERVALS } from "@/lib/polling";
 import { useResource } from "@/lib/use-resource";
 
 function errorText(error: unknown) {
@@ -13,7 +15,7 @@ function errorText(error: unknown) {
 }
 
 export function AdminBans() {
-  const list = useResource(getLoginBans, 30000);
+  const list = useResource(getLoginBans, POLL_INTERVALS.loginBans);
   const bans = list.data ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

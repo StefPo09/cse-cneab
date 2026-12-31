@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { memo } from "react";
 
 import { ContentImage } from "@/components/content-image";
 import type { PostSummary } from "@/lib/api";
@@ -6,7 +7,8 @@ import { formatDate } from "@/lib/dates";
 import { updatedDate } from "@/lib/posts";
 import { PostLabels, PostTags } from "@/components/post-labels";
 
-export function PostCard({
+// Memoised: typing in the archive search must not render every card again.
+export const PostCard = memo(function PostCard({
   post,
   headingLevel = "h2",
   // The defaults match the three-column archive grids.
@@ -84,4 +86,4 @@ export function PostCard({
       </Link>
     </article>
   );
-}
+});

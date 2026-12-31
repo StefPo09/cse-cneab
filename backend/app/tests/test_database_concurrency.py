@@ -21,7 +21,7 @@ import httpx
 import pytest
 from sqlalchemy.exc import OperationalError
 
-from app.core import database_maintenance as maintenance, db, db_monitoring, email
+from app.core import database_maintenance as maintenance, db, email, monitoring
 from app.core.config import settings
 from app.core.email_queue import process_due_emails
 from app.main import app
@@ -58,10 +58,14 @@ def accounts(seed_accounts, monkeypatch):
         {"admin-test": "admin@example.org", "president-test": "president@example.org"},
     )
     clear()
-    db_monitoring._lock_errors.clear()
+    monitoring.reset()
     yield
     clear()
-    db_monitoring._lock_errors.clear()
+    monitoring.reset()
+
+
+def locks_counted() -> int:
+    return sum(count for key, count in monitoring._pending.items() if key[2] == "database_locked")
 
 
 def browser(number: int) -> httpx.AsyncClient:
@@ -166,7 +170,7 @@ def test_concurrent_reads_and_writes_lose_and_duplicate_nothing(monkeypatch) -> 
     assert query("SELECT count(*) FROM notifications") == [(notified,)]
     assert query("SELECT status, count(*) FROM email_deliveries GROUP BY status") == [("sent", notified)]
     assert len(sent) == notified
-    assert db_monitoring.recent_lock_errors(3600) == 0
+    assert locks_counted() == 0
 
     ordered = sorted(durations)
     percentile = {p: ordered[min(len(ordered) - 1, len(ordered) * p // 100)] for p in (50, 95, 99)}
@@ -185,16 +189,16 @@ def test_a_locked_database_answers_503_and_writes_nothing(monkeypatch, caplog) -
     try:
         with closing(sqlite3.connect(maintenance.current_database(), isolation_level=None)) as holder:
             holder.execute("BEGIN IMMEDIATE")
-            with caplog.at_level(logging.WARNING, "app.database"):
+            with caplog.at_level(logging.WARNING, "app"):
                 response = client.post("/api/v1/feedback", json=message)
             holder.execute("ROLLBACK")
 
         assert response.status_code == 503
         assert response.headers["retry-after"] == "5"
         assert "ocupat" in response.json()["detail"]
-        assert "Database lock timeout" in caplog.text
+        assert "The database is locked." in caplog.text
         assert "jurnal" not in caplog.text
-        assert db_monitoring.recent_lock_errors(60) == 1
+        assert locks_counted() == 1
         assert query("SELECT count(*) FROM feedback") == [(0,)]
 
         # Once the lock is gone, the same request works.

@@ -3,8 +3,10 @@
 import {
   Activity,
   Component,
+  memo,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -21,8 +23,9 @@ import {
   getStaffNotifications,
   onAuthError,
   ROLE_LABELS,
-  type User,
-} from "@/lib/api";
+} from "@/lib/admin-api";
+import type { User } from "@/lib/api";
+import { POLL_INTERVALS } from "@/lib/polling";
 import { useResource } from "@/lib/use-resource";
 import { AdminNotifications } from "@/components/admin-notifications";
 import { AdminPasswordForm } from "@/components/admin-password-form";
@@ -35,7 +38,8 @@ const sectionLoading = () => (
   </div>
 );
 
-// Each section is downloaded when it is first opened. The same loader runs on
+// Sections are memoised: the notifications polled by the panel around them
+// must not render them again. Each section is downloaded when it is first opened. The same loader runs on
 // hover or focus of its menu link, which fetches the code but never the data.
 const loaders = {
   feedback: () => import("@/components/admin-feedback").then((m) => m.AdminFeedback),
@@ -47,21 +51,23 @@ const loaders = {
   accounts: () => import("@/components/admin-accounts").then((m) => m.AdminAccounts),
   bans: () => import("@/components/admin-bans").then((m) => m.AdminBans),
   emails: () => import("@/components/admin-emails").then((m) => m.AdminEmails),
+  monitoring: () => import("@/components/admin-monitoring").then((m) => m.AdminMonitoring),
   media: () => import("@/components/admin-library").then((m) => m.AdminMedia),
   security: () => import("@/components/admin-security").then((m) => m.AdminSecurity),
 };
 
-const AdminFeedback = dynamic(loaders.feedback, { loading: sectionLoading });
-const AdminEvents = dynamic(loaders.events, { loading: sectionLoading });
-const AdminProfile = dynamic(loaders.profile, { loading: sectionLoading });
-const AdminTeam = dynamic(loaders.team, { loading: sectionLoading });
-const AdminContent = dynamic(loaders.content, { loading: sectionLoading });
-const AdminFaq = dynamic(loaders.faq, { loading: sectionLoading });
-const AdminAccounts = dynamic(loaders.accounts, { loading: sectionLoading });
-const AdminBans = dynamic(loaders.bans, { loading: sectionLoading });
-const AdminEmails = dynamic(loaders.emails, { loading: sectionLoading });
-const AdminMedia = dynamic(loaders.media, { loading: sectionLoading });
-const AdminSecurity = dynamic(loaders.security, { loading: sectionLoading });
+const AdminFeedback = memo(dynamic(loaders.feedback, { loading: sectionLoading }));
+const AdminEvents = memo(dynamic(loaders.events, { loading: sectionLoading }));
+const AdminProfile = memo(dynamic(loaders.profile, { loading: sectionLoading }));
+const AdminTeam = memo(dynamic(loaders.team, { loading: sectionLoading }));
+const AdminContent = memo(dynamic(loaders.content, { loading: sectionLoading }));
+const AdminFaq = memo(dynamic(loaders.faq, { loading: sectionLoading }));
+const AdminAccounts = memo(dynamic(loaders.accounts, { loading: sectionLoading }));
+const AdminBans = memo(dynamic(loaders.bans, { loading: sectionLoading }));
+const AdminEmails = memo(dynamic(loaders.emails, { loading: sectionLoading }));
+const AdminMonitoring = memo(dynamic(loaders.monitoring, { loading: sectionLoading }));
+const AdminMedia = memo(dynamic(loaders.media, { loading: sectionLoading }));
+const AdminSecurity = memo(dynamic(loaders.security, { loading: sectionLoading }));
 
 /** A section whose code cannot be downloaded, typically right after a deploy. */
 class SectionBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -246,9 +252,13 @@ function StaffPanel({
   error: string;
   onLogout: () => void;
 }) {
-  const notifications = useResource(getStaffNotifications, 5000);
+  const notifications = useResource(getStaffNotifications, POLL_INTERVALS.notifications);
   const unreadCount = notifications.data?.filter((item) => !item.read_at).length ?? 0;
   const contentRef = useRef<HTMLDivElement>(null);
+  const panel = useMemo(
+    () => ({ onSaved: notifications.refresh }),
+    [notifications.refresh],
+  );
 
   const isAdmin = user.role === "admin";
   const canCreateEvents = isAdmin || user.role === "president" || user.role === "secretary";
@@ -344,6 +354,12 @@ function StaffPanel({
         label: "E-mailuri",
         preload: loaders.emails,
         render: () => <AdminEmails />,
+      },
+      {
+        id: "monitorizare",
+        label: "Monitorizare",
+        preload: loaders.monitoring,
+        render: () => <AdminMonitoring />,
       },
     );
   }
@@ -444,7 +460,7 @@ function StaffPanel({
         {/* Tall enough that a short skeleton can still be scrolled to the top. */}
         <div ref={contentRef} tabIndex={-1} className="min-h-screen min-w-0 scroll-mt-6 space-y-8">
           <AdminNotice error={error} />
-          <AdminPanelContext value={{ onSaved: notifications.refresh }}>
+          <AdminPanelContext value={panel}>
             {sections
               .filter((section) => section.id === active || visited.includes(section.id))
               .map((section) => (

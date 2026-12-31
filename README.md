@@ -15,6 +15,8 @@ Documentația funcțiilor existente este în `reference/`:
 - [Cache pentru conținutul public](reference/public-caching.md)
 - [Autentificarea în doi pași](reference/two-factor-authentication.md)
 - [Pagina „Implică-te”](reference/get-involved-page.md)
+- [Monitorizare și bugete de performanță](reference/monitoring.md)
+- [Teste de sarcină](reference/load-testing.md)
 
 Folderul `docs/` conține numai planuri de implementat.
 
@@ -69,8 +71,12 @@ poate avea o categorie (General, Important, Oportunitate, Actualizare eveniment)
 - `GET /api/v1/health` rămâne alias pentru readiness și este folosit de
   interfața site-ului.
 
-Backend-ul înregistrează erorile HTTP 5xx și excepțiile cu metoda, calea și
-durata cererii; nu înregistrează parole, cookie-uri sau corpul cererii.
+Fiecare cerere are un ID (antetul `X-Request-ID`) și o linie de log cu metoda,
+șablonul rutei, statusul și durata, fără adrese IP, parametri, parole, cookie-uri
+sau corpul cererii. În production logurile sunt JSON; `LOG_FILE` le scrie și
+într-un fișier rotit zilnic. Administratorul vede erorile, coada de e-mailuri,
+latența API și Web Vitals în panou, la **Monitorizare**. Alerte, investigații și
+bugete de performanță: [`reference/monitoring.md`](reference/monitoring.md).
 
 ## Conturi pentru panoul de administrare
 
@@ -404,13 +410,16 @@ python scripts/check.py --list     # numele grupurilor
   singur la `npm ci` sau `npm install` în `frontend/`.
 - **Pe GitHub**, verificările rulează la fiecare push și pull request. În `main`
   se poate ajunge doar printr-un pull request cu toate verificările trecute.
+- Grupul `load-smoke` pornește o copie de unică folosință a aplicației și o
+  supune unui [test de sarcină scurt](reference/load-testing.md).
 - Grupul `coverage` eșuează dacă un test nu rulează în exact un grup sau dacă
   `ci.yml` nu rulează toate grupurile.
 
 Sunt necesare Python 3.11 (sau mai nou), `uv`, Node 24 și Git Bash pe Windows.
 Porturile 3010, 3011 și 3013–3016 trebuie să fie libere (se pot schimba cu
 `E2E_PORT`, care mută și 3013–3016, și `E2E_STUB_PORT`). Testele ignoră
-`backend/.env`.
+`backend/.env`. `check.py` construiește frontendul cu `/api/v1` îndreptat spre
+serverul de test, deci rulează din nou `npm run build` înainte de `npm run start`.
 
 ## Deployment
 
@@ -460,9 +469,16 @@ Adaugă o regulă/vhost separată doar pentru `cse-cneab.adv.ro`, cu destinația
 vhost-ul TLS existent pentru domeniul CȘE:
 
 ```nginx
+upstream cse_frontend {
+    server 127.0.0.1:3005;
+    keepalive 16;
+}
+
+# în server { ... }
 location / {
-    proxy_pass http://127.0.0.1:3005;
+    proxy_pass http://cse_frontend;
     proxy_http_version 1.1;
+    proxy_set_header Connection "";
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
@@ -471,12 +487,16 @@ location / {
 }
 ```
 
+Compresia, cache-ul, Brotli și cine stabilește fiecare antet sunt descrise în
+[reference/asset-delivery.md](reference/asset-delivery.md).
+
 Dacă hostul folosește alt proxy/platformă, configurează echivalentul acestei
 reguli numai pentru domeniul CȘE. Configurația TLS, DNS-ul și pornirea automată
 după reboot rămân pași la nivel de host; nu au fost schimbate aici.
 
 După publicarea unei versiuni, verifică readiness-ul API-ului, un endpoint API
-public, sitemap-ul și manifestul PWA prin URL-ul site-ului:
+public, sitemap-ul, optimizatorul de imagini și antetele de livrare prin URL-ul
+site-ului:
 
 ```bash
 bash scripts/deployment-smoke-check.sh https://cse-cneab.adv.ro

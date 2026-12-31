@@ -4,7 +4,9 @@ import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
 import { AdminNotice, formatDate, useAdminAction } from "@/components/admin-shared";
 import { SectionTitle } from "@/components/admin-ui";
-import { deleteFeedback, getFeedback, updateFeedback, type Feedback } from "@/lib/api";
+import { deleteFeedback, getFeedback, updateFeedback } from "@/lib/admin-api";
+import type { Feedback } from "@/lib/api";
+import { POLL_INTERVALS } from "@/lib/polling";
 import { useResource } from "@/lib/use-resource";
 
 const statusLabels: Record<Feedback["status"], string> = {
@@ -45,7 +47,7 @@ export function AdminFeedback({
 }) {
   const { id, title, eyebrow, emptyMessage, load } = sections[kind];
   const isComplaint = kind === "complaints";
-  const feedback = useResource(load, 30000);
+  const feedback = useResource(load, POLL_INTERVALS.feedback);
   const { busy, error, notice, run } = useAdminAction(feedback.refresh);
   const entries = feedback.data ?? [];
 

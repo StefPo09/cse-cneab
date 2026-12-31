@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 
 import { ImageFields } from "@/components/admin-media";
 import { changedUrl, localDateTimeToUtc, slugify, toLocalDateTime } from "@/components/admin-shared";
 import { Field } from "@/components/admin-ui";
 import { PostArticle } from "@/components/post-article";
 import { PostCard } from "@/components/post-card";
-import { createPost, deleteAdminPost, updateAdminPost, type Post, type PostInput } from "@/lib/api";
+import { createPost, deleteAdminPost, updateAdminPost } from "@/lib/admin-api";
+import type { Post, PostInput } from "@/lib/api";
 import { CATEGORY_LABELS, MAX_TAGS, TAG_LABELS, isPinned } from "@/lib/posts";
 
 const STATUS_LABELS: Record<Post["status"], string> = {
@@ -231,7 +232,7 @@ function PostForm({
   );
 }
 
-export function AdminPosts({
+export const AdminPosts = memo(function AdminPosts({
   busy,
   posts,
   onAction,
@@ -306,4 +307,4 @@ export function AdminPosts({
       </div>
     </div>
   );
-}
+});

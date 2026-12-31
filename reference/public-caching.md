@@ -42,7 +42,7 @@ regula de 60 s de mai jos.
 
 După ce API-ul confirmă crearea, modificarea sau ștergerea unui articol,
 eveniment, profil, document, întrebare frecventă sau a prezentării BEx, panoul cere `POST /revalidare` cu eticheta respectivă
-(`lib/api.ts`, `publicChange`). Ruta întreabă API-ul cine e conectat și acceptă
+(`lib/admin-api.ts`, `publicChange`). Ruta întreabă API-ul cine e conectat și acceptă
 doar un cont de personal cu parola schimbată; altfel nu invalidează nimic. Nu e
 nevoie de un secret comun între frontend și backend.
 

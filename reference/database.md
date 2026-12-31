@@ -12,15 +12,15 @@ trimiterile au loc după `commit`.
 
 ## Ce se scrie în jurnal
 
-Loggerul `app.database` scrie textul SQL fără valori (parametrii sunt ascunși și
-din mesajele de eroare):
+Interogările lente, blocajele și alertele lor sunt descrise în
+[monitorizare](monitoring.md). Parametrii sunt ascunși din jurnal și din
+mesajele de eroare. În plus:
 
-- `Slow statement`: o interogare de cel puțin `SLOW_QUERY_MS` (implicit 250).
-  Include și așteptarea pentru blocaj.
-- `Long write transaction`: timpul de la prima scriere până la `commit`.
-- `Database lock timeout`: un scriitor a așteptat tot `busy_timeout`. Cererea
-  primește `503` cu `Retry-After`; nu se reîncearcă automat, pentru că nu orice
-  cerere poate fi repetată în siguranță.
+- `Long write transaction` (logger `app.database`): peste 500 ms de la prima
+  scriere până la `commit`. Cât durează, ceilalți scriitori așteaptă.
+- Un scriitor care a așteptat tot `busy_timeout` primește `503` cu
+  `Retry-After`. Cererea nu se reîncearcă automat, pentru că nu orice cerere
+  poate fi repetată în siguranță.
 
 ## Verificări automate și alerte
 
@@ -28,17 +28,15 @@ Cât rulează backendul:
 
 | Verificare | Cât de des | Alertă când |
 | --- | --- | --- |
-| `integrity_check` și `foreign_key_check` | la pornire și zilnic | orice problemă |
+| `integrity_check` și `foreign_key_check` | la un minut după pornire și zilnic | orice problemă |
 | Fișierul WAL | orar | peste 64 MB și checkpointul nu îl poate copia |
 | Dimensiunea bazei | orar | peste 1 GB |
-| Blocaje | orar | cel puțin 5 în ultima oră (în acest proces) |
 | Vârsta ultimului backup | orar, doar în producție | peste 48 de ore |
 
 Alerta ajunge la administratori în panou și prin e-mail, cel mult o dată la 24 de
 ore pentru același fel de problemă (deteriorare sau avertisment). Apare și în
 jurnal (`CRITICAL` pentru deteriorare), utilă dacă baza nu mai poate fi scrisă.
-Dacă nu există niciun backup, se scrie doar în jurnal. Endpoint-ul public de
-sănătate nu expune aceste informații.
+Dacă nu există niciun backup, se scrie doar în jurnal.
 
 ## Comenzi
 
@@ -97,31 +95,14 @@ Indexul nu a schimbat costul inserării (20 000 de rânduri, circa 94 ms) și oc
 
 ## Concurență
 
-Măsurat în decembrie 2026 pe un laptop cu Windows 11, în proces (fără rețea și
-fără nginx). Sunt cifre orientative, nu cele ale serverului.
+Intervalele verificate și rezultatele sunt în
+[testele de sarcină](load-testing.md). SQLite acceptă un singur scriitor odată:
+datele rămân corecte, dar la multe scrieri simultane unele așteaptă peste
+`busy_timeout` și primesc `503`.
 
-Cereri simultane de vot, mesaje, editări, citiri de notificări, trimitere de
-e-mail și verificare de integritate, cu `busy_timeout` de 5 secunde:
-
-| Cereri (în paralel) | p50 | p95 | p99 | Erori |
-| --- | --- | --- | --- | --- |
-| 105 (10) | 0,45 s | 1,8 s | 2,1 s | 0 |
-| 420 (25) | 0,29 s | 1,3 s | 4,1 s | 0 |
-| 1 050 (50) | — | — | — | 8 răspunsuri `503` |
-
-- O singură scriere durează 16–40 ms. SQLite acceptă un singur scriitor odată,
-  deci la trimiteri simultane unele așteaptă câteva secunde.
-- La 50–200 de scrieri în paralel, circa 0,3–3% primesc `503`.
-- Peste o mie de cereri pornite în același moment se epuizează și conexiunile
-  (5 + 10, așteptare 30 s).
-- Nu s-au pierdut și nu s-au dublat voturi, mesaje sau e-mailuri.
-
-Reproducere:
-
-```bash
-CONCURRENCY_SCALE=4 CONCURRENCY_IN_FLIGHT=25 CONCURRENCY_BUSY_TIMEOUT_MS=5000 \
-  uv run pytest -q -s app/tests/test_database_concurrency.py -k concurrent
-```
+`app/tests/test_database_concurrency.py` rulează voturi, mesaje, editări,
+trimiterea e-mailurilor și verificarea de integritate în același timp și
+confirmă că nimic nu se pierde sau se dublează.
 
 ## Când se reevaluează arhitectura
 
@@ -129,8 +110,8 @@ SQLite rămâne soluția. O evaluare separată a migrării se face numai dacă, 
 producție, apare unul dintre cazuri și nu se rezolvă prin optimizarea
 interogării sau scurtarea tranzacției:
 
-- alerta de blocaje revine în mai multe zile dintr-o săptămână;
-- scrierile obișnuite apar repetat ca `Slow statement` sau
+- alerta „Baza de date este blocată” revine în mai multe zile dintr-o săptămână;
+- scrierile obișnuite apar repetat ca `Slow query` sau
   `Long write transaction` peste 1 secundă;
 - sunt necesare în mod normal mai mult de 25 de scrieri simultane;
 - baza depășește 1 GB sau verificarea și backupul nu mai încap în fereastra lor;

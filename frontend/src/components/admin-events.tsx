@@ -16,7 +16,7 @@ import {
 } from "@/components/admin-shared";
 import { Field, SectionTitle } from "@/components/admin-ui";
 import { EventQrCode } from "@/components/event-qr-code";
-import { createEvent, deleteAdminEvent, getAdminEvents, updateAdminEvent } from "@/lib/api";
+import { createEvent, deleteAdminEvent, getAdminEvents, updateAdminEvent } from "@/lib/admin-api";
 import { useResource } from "@/lib/use-resource";
 
 export function AdminEvents({ isAdmin, siteUrl }: { isAdmin: boolean; siteUrl: string }) {

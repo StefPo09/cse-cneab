@@ -15,8 +15,8 @@ import {
   getTeamPresentation,
   updateTeamMember,
   updateTeamPresentation,
-  type TeamMember,
-} from "@/lib/api";
+} from "@/lib/admin-api";
+import type { TeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
 export function AdminTeam({ isAdmin }: { isAdmin: boolean }) {

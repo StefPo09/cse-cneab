@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
-import { resetPassword } from "@/lib/api";
+import { resetPassword } from "@/lib/admin-api";
 import { buttonClass, inputClass, PasswordCard } from "@/components/password-card";
 
 export function ResetPasswordForm() {

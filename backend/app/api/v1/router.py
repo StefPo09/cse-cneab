@@ -8,6 +8,7 @@ from app.api.v1.endpoints.events import router as events_router
 from app.api.v1.endpoints.faq import router as faq_router
 from app.api.v1.endpoints.feedback import router as feedback_router
 from app.api.v1.endpoints.media import router as media_router
+from app.api.v1.endpoints.monitoring import router as monitoring_router, vitals_router
 from app.api.v1.endpoints.notifications import router as notifications_router
 from app.api.v1.endpoints.passkeys import router as passkeys_router
 from app.api.v1.endpoints.polls import router as polls_router
@@ -39,3 +40,5 @@ api_router.include_router(faq_router, prefix="/faq", tags=["faq"])
 api_router.include_router(feedback_router, prefix="/feedback", tags=["feedback"])
 api_router.include_router(polls_router, prefix="/polls", tags=["polls"])
 api_router.include_router(search_router, prefix="/search", tags=["search"])
+api_router.include_router(vitals_router, prefix="/vitals", tags=["monitoring"])
+api_router.include_router(monitoring_router, prefix="/monitoring", tags=["monitoring"])

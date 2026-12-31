@@ -16,7 +16,7 @@ config = context.config
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
-    # Keeps the application's loggers: run.py migrates after they are created.
+    # Migrations run before the server starts; its loggers must stay on.
     fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # add your model's MetaData object here

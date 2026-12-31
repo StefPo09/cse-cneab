@@ -25,19 +25,21 @@ from app.core.database_backup import (
     open_read_only,
 )
 from app.core.db import SessionLocal, engine
-from app.core.db_monitoring import recent_lock_errors
 from app.core.notifications import add_staff_notifications
+from app.core.observability import job_context
 from app.models.notification import Notification
 
 logger = logging.getLogger("app.database")
 
 MONITOR_INTERVAL = timedelta(hours=1)
+# Not at once: an app that stops right after starting would cancel a check in the
+# middle of a database call.
+FIRST_CHECK_DELAY = timedelta(minutes=1)
 INTEGRITY_INTERVAL = timedelta(hours=24)
 ALERT_COOLDOWN = timedelta(hours=24)
 # The thresholds are explained in reference/database.md.
 WAL_LIMIT_BYTES = 64 * 1024 * 1024
 DATABASE_LIMIT_BYTES = 1024 * 1024 * 1024
-LOCK_ERRORS_PER_HOUR = 5
 BACKUP_MAX_AGE = timedelta(hours=48)
 
 INTEGRITY_TITLE = "Baza de date este deteriorată"
@@ -104,9 +106,6 @@ def find_warnings(database: Path) -> list[str]:
             )
     if _size(database) > DATABASE_LIMIT_BYTES:
         warnings.append(f"Baza de date are {_size(database) // 1_048_576} MB.")
-    locked = recent_lock_errors(MONITOR_INTERVAL.total_seconds())
-    if locked >= LOCK_ERRORS_PER_HOUR:
-        warnings.append(f"Baza de date a fost blocată de {locked} ori în ultima oră.")
     # Only when backups were being made: installations without a schedule are not nagged.
     age = backup_age()
     if settings.environment == "production":
@@ -164,10 +163,12 @@ async def run_checks(*, integrity: bool) -> list[str]:
 
 async def run_maintenance_worker() -> None:
     next_integrity = monotonic()
+    await asyncio.sleep(FIRST_CHECK_DELAY.total_seconds())
     while True:
         try:
             due = monotonic() >= next_integrity
-            await run_checks(integrity=due)
+            with job_context("database"):
+                await run_checks(integrity=due)
             if due:
                 next_integrity = monotonic() + INTEGRITY_INTERVAL.total_seconds()
         except Exception:

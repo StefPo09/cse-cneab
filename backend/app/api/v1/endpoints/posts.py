@@ -3,6 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import String, and_, case, func, or_, select, type_coerce
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, get_optional_current_user, require_roles
@@ -45,8 +46,24 @@ def _not_expired():
     return or_(Post.expires_at.is_(None), Post.expires_at > _utc_now())
 
 
+async def _flush(db: AsyncSession) -> None:
+    """Write the change before checking limits.
+
+    The write takes SQLite's lock, so two simultaneous requests cannot both
+    pass a check. It also catches a slug taken since it was looked up.
+    """
+    try:
+        await db.flush()
+    except IntegrityError as error:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Post slug already exists") from error
+
+
 async def _check_pin_limit(db: AsyncSession, post: Post) -> None:
-    """Only posts that readers see as pinned count towards the limit."""
+    """Only posts that readers see as pinned count towards the limit.
+
+    Call after `_flush`.
+    """
     expired = post.expires_at is not None and post.expires_at.replace(tzinfo=None) <= _utc_now()
     if not post.is_pinned or post.status != "published" or expired:
         return
@@ -58,10 +75,7 @@ async def _check_pin_limit(db: AsyncSession, post: Post) -> None:
     )
     if post.id is not None:
         statement = statement.where(Post.id != post.id)
-    # The post being saved must not be flushed before it has been checked.
-    with db.no_autoflush:
-        pinned = await db.scalar(statement)
-    if pinned >= MAX_PINNED:
+    if await db.scalar(statement) >= MAX_PINNED:
         raise HTTPException(
             status_code=409,
             detail=f"Pot fi fixate cel mult {MAX_PINNED} articole în aceeași secțiune. Anulează mai întâi o fixare.",
@@ -178,8 +192,9 @@ async def create_post(
         raise HTTPException(status_code=409, detail="Post slug already exists")
     await check_media_reference(db, payload.cover_image_url, "image")
     post = Post(**payload.model_dump())
-    await _check_pin_limit(db, post)
     db.add(post)
+    await _flush(db)
+    await _check_pin_limit(db, post)
     await add_staff_notifications(
         db,
         title="Noutate nouă",
@@ -251,6 +266,7 @@ async def update_post(
     )
     for key, value in updates.items():
         setattr(post, key, value)
+    await _flush(db)
     # Editing only the text never runs into the limit.
     if {"is_pinned", "status", "post_type", "expires_at"} & updates.keys():
         await _check_pin_limit(db, post)

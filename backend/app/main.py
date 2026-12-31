@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import OperationalError
 
 from app.api.v1.router import api_router
+from app.core import monitoring
 from app.core.cache_policy import apply_cache_policy
 from app.core.config import settings
 from app.core.database_maintenance import run_maintenance_worker
@@ -27,6 +28,13 @@ from app.core.db_monitoring import is_lock_error
 from app.core.email_queue import run_worker
 from app.core.media import MAX_BYTES
 from app.core.media_files import MEDIA_URL_PREFIX
+from app.core.observability import (
+    REQUEST_ID_HEADER,
+    configure_logging,
+    request_id_for,
+    request_id_var,
+    route_template,
+)
 from app.core.feedback_retention import run_retention_worker
 from app.models.login_attempt import LoginAttempt
 from app.models.two_factor import TwoFactorSettings
@@ -66,6 +74,8 @@ async def _warn_if_two_factor_key_is_missing() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    if settings.environment != "test":
+        configure_logging()
     await _warn_if_two_factor_key_is_missing()
     # Sends queued e-mails in the background, so requests never wait for SMTP,
     # deletes ideas and complaints past their retention period and checks the
@@ -74,6 +84,7 @@ async def lifespan(_: FastAPI):
         asyncio.create_task(run_worker()),
         asyncio.create_task(run_retention_worker()),
         asyncio.create_task(run_maintenance_worker()),
+        asyncio.create_task(monitoring.run_monitoring_worker()),
     ]
     try:
         yield
@@ -81,6 +92,10 @@ async def lifespan(_: FastAPI):
         for worker in workers:
             worker.cancel()
         await asyncio.gather(*workers, return_exceptions=True)
+        try:
+            await monitoring.flush()
+        except Exception:
+            logger.exception("The last measurements could not be saved.")
 
 
 app = FastAPI(
@@ -121,6 +136,11 @@ async def enforce_browser_bans(request: Request, call_next):
     # Public files may be cached, so they set no cookie, and a ban on signing
     # in does not hide the pictures of public pages.
     if request.url.path.startswith(MEDIA_URL_PREFIX):
+        return await call_next(request)
+    # Web Vitals are anonymous: no cookie, no ban lookup, and a tiny body.
+    if request.url.path == "/api/v1/vitals":
+        if int(request.headers.get("content-length") or 0) > 1_000:
+            return JSONResponse(status_code=413, content={"detail": "Cererea depășește dimensiunea maximă permisă."})
         return await call_next(request)
     browser_id = verify_browser_cookie(request.cookies.get(BROWSER_COOKIE))
     new_browser_cookie = browser_id is None
@@ -176,34 +196,63 @@ async def enforce_browser_bans(request: Request, call_next):
     return response
 
 
-@app.middleware("http")
-async def log_server_errors(request: Request, call_next):
-    started_at = perf_counter()
-    try:
-        response = await call_next(request)
-    except Exception:
-        duration_ms = (perf_counter() - started_at) * 1000
-        logger.exception(
-            "Unhandled request failure method=%s path=%s duration_ms=%.1f",
-            request.method,
-            request.url.path,
-            duration_ms,
-        )
-        raise
-
-    if response.status_code >= 500:
-        duration_ms = (perf_counter() - started_at) * 1000
-        logger.error(
-            "Request failed method=%s path=%s status=%d duration_ms=%.1f",
-            request.method,
-            request.url.path,
-            response.status_code,
-            duration_ms,
-        )
-    return response
-
-
-# Added last, so it sees the final response, cookies included.
+# Added after the others, so it sees the final response, cookies included.
 app.middleware("http")(apply_cache_policy)
+
+
+# Outermost: every log line of a request carries its ID.
+@app.middleware("http")
+async def observe_requests(request: Request, call_next):
+    request_id = request_id_for(request)
+    id_token = request_id_var.set(request_id)
+    measured = {"queries": []}
+    request_token = monitoring.current_request.set(measured)
+    started_at = perf_counter()
+
+    def finish(status_code: int, level: int, message: str, **log_options) -> None:
+        duration_ms = (perf_counter() - started_at) * 1000
+        route = route_template(request.scope)
+        name = f"{request.method} {route}"
+        # Uptime checks and Web Vitals reports would drown everything else.
+        path = request.url.path
+        if path.startswith(("/api/v1/health", "/api/v1/vitals")) and status_code < 500:
+            return
+        monitoring.record_request(name, status_code, duration_ms)
+        monitoring.record_queries(name, measured["queries"])
+        fields = {
+            "method": request.method,
+            "route": route,
+            "status": status_code,
+            "duration_ms": round(duration_ms, 1),
+        }
+        logger.log(
+            level,
+            f"{message} method=%s route=%s status=%d duration_ms=%.1f",
+            *fields.values(),
+            extra=fields,
+            **log_options,
+        )
+
+    try:
+        try:
+            response = await call_next(request)
+        except Exception:
+            finish(500, logging.ERROR, "Unhandled request failure", exc_info=True)
+            # The visitor gets the ID to quote, never the error itself.
+            response = JSONResponse(
+                status_code=500,
+                content={"detail": f"A apărut o eroare. Cod pentru asistență: {request_id}"},
+                headers={"Cache-Control": "no-store"},
+            )
+        else:
+            if response.status_code >= 500:
+                finish(response.status_code, logging.ERROR, "Request failed")
+            else:
+                finish(response.status_code, logging.INFO, "Request")
+        response.headers[REQUEST_ID_HEADER] = request_id
+        return response
+    finally:
+        monitoring.current_request.reset(request_token)
+        request_id_var.reset(id_token)
 
 app.include_router(api_router, prefix="/api/v1")

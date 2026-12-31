@@ -25,7 +25,11 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 ENVIRONMENT = {
     # Same retry and `.only` rules as on GitHub (see playwright.config.ts).
     "CI": "1",
-    "BACKEND_URL": "http://127.0.0.1:8000",
+    # The build bakes this into the `/api/v1` rewrite, so it is the browser
+    # tests' stub (e2e/stub-backend.mjs), never a developer's backend.
+    "BACKEND_URL": f"http://127.0.0.1:{os.environ.get('E2E_STUB_PORT', '3011')}",
+    # For browser tests that run a script: `python` on PATH may not start.
+    "PYTHON": sys.executable,
     "SITE_URL": "https://cse-cneab.adv.ro",
     "NEXT_TELEMETRY_DISABLED": "1",
     # Empty on both sides, whatever a developer's .env.local says.
@@ -52,6 +56,12 @@ BACKEND_GROUPS = {
 
 # Browser tests are selected by title; the last group takes everything else.
 _TITLES = {
+    "fonts": [
+        "pages preload and download only the two Montserrat font files",
+        "Romanian diacritics are drawn in Montserrat in headings, text and controls",
+        "moving between pages downloads no font a second time",
+        "text stays readable while the web font is still loading",
+    ],
     "light-mode": ["app stays in light mode and exposes no theme switcher"],
     "palette": ["approved brand palette stays identical across the whole app"],
     "login-errors": ["admin login reports rejected credentials accessibly"],
@@ -64,11 +74,35 @@ _TITLES = {
         "security section asks for the second factor and lists two-factor activity",
         "administrator resets the second step after confirming identity",
     ],
+    "asset-delivery": [
+        "delivery: the post-deploy check passes on the production build",
+        "delivery: the post-deploy check names what a badly set up host gets wrong",
+        "delivery: no page is kept by a shared cache past a deploy",
+        "delivery: pictures are kept for a day and text is compressed once",
+        "delivery: the API is one hop away on reused connections",
+    ],
     "ban-routes": [
         "fifth failed-window login attempt redirects immediately to the block notice",
         "banned IP is redirected from the authentication page to the block notice",
         "banned IP is also redirected when opening the admin workspace directly",
         "login displays the one-attempt-remaining warning after the fourth failed attempt",
+    ],
+    "render-efficiency": [
+        "render efficiency: a poll countdown renders neither its card nor the other polls",
+        "render efficiency: choosing and voting render only that poll",
+        "render efficiency: typing in the news search does not render the cards again",
+        "render efficiency: filtering events keeps the cards already shown",
+        "render efficiency: searching the FAQ keeps open answers without rendering them again",
+        "render efficiency: a document preview renders only its own card",
+        "render efficiency: admin polling renders only what changed and keeps typed text",
+        "render efficiency: a new notification does not render the open section again",
+    ],
+    "admin-polling": [
+        "polling pauses in a hidden tab and refreshes when it is shown again",
+        "polling never overlaps a request that is still on its way",
+        "polling backs off after failures and keeps the loaded data",
+        "polling gives up on a read that never answers and tries again",
+        "polling stops for closed sections and after signing out",
     ],
     "passkey-login": [
         "a passkey added in the panel signs in with a virtual authenticator",
@@ -78,6 +112,26 @@ _TITLES = {
         "the security section manages passkeys and sessions after confirmation",
         "the administrator removes another account's passkeys",
     ],
+    "javascript-delivery": [
+        "public pages download no staff code, also after their links come into view",
+        "the staff code is still delivered to the sign-in page",
+        "install button and service worker for staff",
+        "install button and service worker for accounts without a staff role",
+        "install button and service worker for anonymous visitors",
+    ],
+    "monitoring": [
+        "monitoring: a production page reports its Web Vitals without personal data",
+        "monitoring: a failing collector does not disturb the page",
+        "monitoring: an automated browser is not counted as a visitor",
+        "monitoring: the administrator sees alerts, the e-mail queue and the measurements",
+        "monitoring: the privacy page says what is measured",
+        "performance: JavaScript stays within the bundle budgets",
+        "performance: a regression names the page, the size and the limit",
+        "performance: / loads and stays still",
+        "performance: /noutati loads and stays still",
+        "performance: /evenimente loads and stays still",
+        "performance: /admin/login loads and stays still",
+    ],
 }
 BROWSER_GROUPS = {name: ["--grep", "|".join(titles)] for name, titles in _TITLES.items()}
 BROWSER_GROUPS["public-site"] = [
@@ -86,7 +140,9 @@ BROWSER_GROUPS["public-site"] = [
 ]
 
 OTHER_GROUPS = ("lint-build", "coverage")
-ALL_GROUPS = (*OTHER_GROUPS[::-1], *BACKEND_GROUPS, *BROWSER_GROUPS)
+# A short load test of a throwaway API and the built pages (reference/load-testing.md).
+LOAD_GROUP = "load-smoke"
+ALL_GROUPS = (*OTHER_GROUPS[::-1], *BACKEND_GROUPS, *BROWSER_GROUPS, LOAD_GROUP)
 
 
 class CheckFailed(Exception):
@@ -243,6 +299,10 @@ def run_group(name: str) -> None:
         _install_frontend()
         _run([_tool("npm"), "run", "lint"], FRONTEND)
         _build_frontend()
+    elif name == LOAD_GROUP:
+        _sync_backend()
+        _build_frontend()
+        _run([_tool("uv"), "run", "python", "-m", "loadtest", "--frontend"], BACKEND)
     elif name in BACKEND_GROUPS:
         _sync_backend()
         if name == "backend-core":

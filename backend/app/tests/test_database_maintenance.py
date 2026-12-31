@@ -8,7 +8,7 @@ import sqlite3
 import sys
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import event, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core import database_backup, database_maintenance as maintenance, db_monitoring
@@ -41,9 +41,7 @@ def clean_state(seed_accounts, tmp_path, monkeypatch):
         connection.execute("PRAGMA foreign_keys=ON")
         connection.execute("DELETE FROM notifications")
     monkeypatch.setattr(settings, "backup_dir", tmp_path / "backups")
-    db_monitoring._lock_errors.clear()
     yield
-    db_monitoring._lock_errors.clear()
     with closing(sqlite3.connect(app_database())) as connection, connection:
         connection.execute("PRAGMA foreign_keys=ON")
         connection.execute("DELETE FROM notifications")
@@ -113,17 +111,14 @@ def test_integrity_failure_alerts_administrators_once_and_by_email(tmp_path, mon
     assert queued_emails() == 1
 
 
-def test_warnings_for_size_and_repeated_lock_errors(tmp_path: Path, monkeypatch) -> None:
+def test_warning_for_a_database_that_grew_too_large(tmp_path: Path, monkeypatch) -> None:
     database = sample_database(tmp_path / "warn.sqlite3")
     assert maintenance.find_warnings(database) == []
 
     monkeypatch.setattr(maintenance, "DATABASE_LIMIT_BYTES", 1)
-    for _ in range(maintenance.LOCK_ERRORS_PER_HOUR):
-        db_monitoring._lock_errors.append(db_monitoring.monotonic())
     warnings = maintenance.find_warnings(database)
 
-    assert len(warnings) == 2
-    assert "MB" in warnings[0] and "blocată" in warnings[1]
+    assert len(warnings) == 1 and "MB" in warnings[0]
 
 
 def test_wal_warning_only_while_it_cannot_be_checkpointed(tmp_path: Path, monkeypatch) -> None:
@@ -177,7 +172,10 @@ def test_worker_checks_integrity_once_per_day(monkeypatch) -> None:
         runs.append(integrity)
         return []
 
-    async def sleep(_seconds):
+    waits: list[float] = []
+
+    async def sleep(seconds):
+        waits.append(seconds)
         if len(runs) == 3:
             raise asyncio.CancelledError
 
@@ -187,6 +185,8 @@ def test_worker_checks_integrity_once_per_day(monkeypatch) -> None:
         asyncio.run(maintenance.run_maintenance_worker())
 
     assert runs == [True, False, False]
+    # Nothing runs the moment the app starts, only after the first delay.
+    assert waits[0] == maintenance.FIRST_CHECK_DELAY.total_seconds()
 
 
 def test_command_line_reports_status_checks_and_checkpoints(tmp_path, monkeypatch, capsys) -> None:
@@ -238,8 +238,8 @@ def test_failed_restore_drill_alerts_administrators(monkeypatch) -> None:
     assert "restaurare" in message
 
 
-def test_slow_statements_and_transactions_are_logged_without_values(monkeypatch, caplog) -> None:
-    monkeypatch.setattr(settings, "slow_query_ms", 0)
+def test_long_write_transactions_are_logged_without_values(monkeypatch, caplog) -> None:
+    monkeypatch.setattr(db_monitoring, "LONG_TRANSACTION_MS", 0)
 
     async def write():
         async with SessionLocal() as db:
@@ -252,7 +252,6 @@ def test_slow_statements_and_transactions_are_logged_without_values(monkeypatch,
     with caplog.at_level(logging.WARNING, "app.database"):
         run(write())
 
-    assert "Slow statement" in caplog.text
     assert "Long write transaction" in caplog.text
     assert "UPDATE users SET first_name" in caplog.text
     assert "private-value" not in caplog.text
@@ -274,3 +273,27 @@ def test_database_errors_do_not_carry_parameters() -> None:
     with pytest.raises(IntegrityError) as failure:
         run(duplicate())
     assert "parameters hidden" in str(failure.value)
+
+
+def test_rolling_back_an_invalidated_connection_does_not_reconnect() -> None:
+    """A cancelled request invalidates its connection. Opening a new one while it
+    is being rolled back left the writer lock held and the app unable to stop."""
+    connects: list[int] = []
+
+    def count(_connection, _record) -> None:
+        connects.append(1)
+
+    async def cancelled_write():
+        event.listen(engine.sync_engine, "connect", count)
+        try:
+            async with engine.connect() as connection:
+                await connection.execute(text("UPDATE users SET first_name = first_name"))
+                await connection.invalidate()
+                await connection.rollback()
+        finally:
+            event.remove(engine.sync_engine, "connect", count)
+
+    run(engine.dispose())
+    run(cancelled_write())
+
+    assert len(connects) == 1
