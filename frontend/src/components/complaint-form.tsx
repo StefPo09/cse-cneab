@@ -69,7 +69,7 @@ export function ComplaintForm() {
         </h3>
         <p className="mt-2 text-sm leading-6 text-text-secondary">
           Sesizarea ta ajunge cu prioritate la Consiliul Școlar al Elevilor. Biroul
-          Executiv va folosi datele tale de contact pentru a lua legătura cu
+          executiv va folosi datele tale de contact pentru a lua legătura cu
           tine.
         </p>
       </div>
