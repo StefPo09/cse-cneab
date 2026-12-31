@@ -68,10 +68,7 @@ export default function GetInvolvedPage() {
 
       <div className="brand-hero px-5 py-14 text-white md:py-20">
         <div className="mx-auto max-w-4xl">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-            Ghid pentru elevi
-          </p>
-          <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl">
+          <h1 className="font-serif text-4xl font-bold leading-tight sm:text-5xl">
             Implică-te
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">
