@@ -85,7 +85,7 @@ export default function TeamPage() {
           <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden bg-brand-navy-soft shadow-[0_8px_24px_rgba(15,39,68,0.18)]">
             <Image
               src="/bex-logo.png"
-              alt="Sigla Biroului Executiv al CȘE CNEAB"
+              alt="Sigla Biroului executiv al CȘE CNEAB"
               fill
               loading="eager"
               fetchPriority="high"
@@ -107,7 +107,7 @@ export default function TeamPage() {
           <div className="mb-8 flex flex-col justify-between gap-3 border-b border-border-subtle pb-5 sm:flex-row sm:items-end">
             <div>
               <h2 className="mt-2 font-serif text-3xl font-bold text-brand-navy sm:text-4xl">
-                Membrii Biroului Executiv
+                Membrii Biroului executiv
               </h2>
             </div>
             <p className="max-w-md text-sm leading-6 text-text-secondary">

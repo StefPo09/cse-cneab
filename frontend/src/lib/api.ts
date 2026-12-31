@@ -10,7 +10,7 @@ import { PUBLIC_PATHS, publicPath } from "@/lib/public-paths";
 
 export const FAQ_CATEGORIES = {
   about: "Despre CȘE și reprezentare",
-  bex: "Biroul Executiv",
+  bex: "Biroul executiv",
   events: "Evenimente și participare",
   feedback: "Idei, feedback și sesizări",
   elections: "Alegeri și implicare",

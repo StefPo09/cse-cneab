@@ -61,7 +61,7 @@ export default function PrivacyPage() {
 
         <Section title="Cine le primește">
           <p>
-            Administratorul platformei și membrii Biroului Executiv. Ei văd
+            Administratorul platformei și membrii Biroului executiv. Ei văd
             mesajul în panoul securizat și îl primesc integral pe e-mail, cu
             datele de contact pe care le-ai completat.
           </p>
