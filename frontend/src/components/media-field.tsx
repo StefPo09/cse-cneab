@@ -76,7 +76,7 @@ export function MediaUploader({
         type="file"
         accept={MEDIA_ACCEPT[kind]}
         aria-label={kind === "image" ? "Imagine de încărcat" : "Document de încărcat"}
-        className="text-sm"
+        className="admin-file-input"
       />
       <p className="text-xs font-normal text-text-secondary">{MEDIA_HINT[kind]}</p>
       {kind === "image" && (
