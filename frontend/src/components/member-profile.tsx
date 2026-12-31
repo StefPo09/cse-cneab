@@ -92,7 +92,7 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
               </div>
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-                  Biroul Executiv · CȘE CNEAB
+                  Biroul executiv · CȘE CNEAB
                 </p>
                 <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl">
                   {member.name}
@@ -171,7 +171,7 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
               href="/echipa"
               className="mt-8 inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
             >
-              ← Înapoi la Biroul Executiv
+              ← Înapoi la Biroul executiv
             </Link>
           </section>
         </>
@@ -196,7 +196,7 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
             href="/echipa"
             className="mt-6 inline-flex bg-brand-emerald px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-navy"
           >
-            Vezi Biroul Executiv
+            Vezi Biroul executiv
           </Link>
         </section>
       )}
