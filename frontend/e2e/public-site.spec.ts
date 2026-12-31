@@ -1061,3 +1061,16 @@ test("editors add an event image and an old link does not block an edit", async 
   expect(sent[1].body).toMatchObject({ cover_image_alt: "Standuri cu cărți" });
   expect(sent[1].body).not.toHaveProperty("cover_image_url");
 });
+
+test("buttons show the pointer cursor unless they are disabled", async ({ page }) => {
+  await stubPublicRequests(page);
+  await page.goto("/");
+
+  const submit = page.locator("#trimite-idee button[type=\"submit\"]");
+  await expect(submit).toHaveCSS("cursor", "pointer");
+
+  await submit.evaluate((button: HTMLButtonElement) => {
+    button.disabled = true;
+  });
+  await expect(submit).toHaveCSS("cursor", "wait");
+});

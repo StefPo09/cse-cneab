@@ -63,6 +63,14 @@ body {
   font-family: var(--font-montserrat), sans-serif;
 }
 
+/* Tailwind leaves buttons with the arrow cursor. In the base layer, so a
+   `disabled:cursor-*` utility still applies. */
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 .site-nav-link {
   position: relative;
   color: var(--color-brand-navy);
