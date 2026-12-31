@@ -112,6 +112,21 @@ test("media: the library uploads an image only with alternative text", async ({ 
   expect(headers["content-type"]).toBe("application/octet-stream");
 });
 
+test("media: the file picker looks like a button and opens the file dialog", async ({ page }) => {
+  await stubPanel(page);
+  await page.goto("/admin#media");
+  const input = page.locator("#media").getByLabel("Imagine de încărcat");
+  const border = await input.evaluate(
+    (element) => getComputedStyle(element, "::file-selector-button").borderTopWidth,
+  );
+  expect(border).toBe("1px");
+
+  const chooser = page.waitForEvent("filechooser");
+  await input.click({ position: { x: 20, y: 10 } });
+  await (await chooser).setFiles(png);
+  await expect(input).toHaveValue(/poză nouă\.png$/);
+});
+
 test("media: a used file cannot be deleted and an unused one goes to the trash", async ({ page }) => {
   await stubPanel(page);
   page.on("dialog", (dialog) => dialog.accept());
