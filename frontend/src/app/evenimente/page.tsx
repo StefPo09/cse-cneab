@@ -6,7 +6,7 @@ import { ServerEventsList } from "@/components/server/public-content";
 import { SearchLink } from "@/components/search-link";
 
 export const metadata: Metadata = {
-  title: "Evenimente | Consiliul Elevilor CNEAB",
+  title: "Evenimente | Consiliul Școlar al Elevilor CNEAB",
   description:
     "Evenimente și activități organizate de Consiliul Școlar al Elevilor CNEAB.",
   alternates: { canonical: "/evenimente" },

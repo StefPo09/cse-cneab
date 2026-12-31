@@ -5,7 +5,7 @@ import { NewsHeader } from "@/components/news-header";
 
 // Who may change this text and what needs approval: reference/get-involved-page.md.
 export const metadata: Metadata = {
-  title: "Implică-te | Consiliul Elevilor CNEAB",
+  title: "Implică-te | Consiliul Școlar al Elevilor CNEAB",
   description:
     "Cum poți participa la viața școlii alături de CȘE CNEAB: idei, sesizări, evenimente, proiecte și sondaje.",
   alternates: { canonical: "/implica-te" },

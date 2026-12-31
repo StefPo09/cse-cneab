@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Browser blocat | Consiliul Elevilor CNEAB",
+  title: "Browser blocat | Consiliul Școlar al Elevilor CNEAB",
   robots: { index: false, follow: false },
 };
 

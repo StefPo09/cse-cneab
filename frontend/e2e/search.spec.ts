@@ -57,7 +57,7 @@ async function stubSearch(page: Page, body: unknown = results) {
 test("search: submitting shows grouped, highlighted results at a shareable URL", async ({ page }) => {
   const queries = await stubSearch(page);
   await page.goto("/cautare");
-  await expect(page).toHaveTitle("Căutare | Consiliul Elevilor CNEAB");
+  await expect(page).toHaveTitle("Căutare | Consiliul Școlar al Elevilor CNEAB");
 
   await page.getByRole("searchbox", { name: "Caută pe site" }).fill("  scoala ");
   await page.keyboard.press("Enter");

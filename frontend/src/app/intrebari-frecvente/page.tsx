@@ -5,7 +5,7 @@ import { NewsHeader } from "@/components/news-header";
 import { ServerFaq } from "@/components/server/public-content";
 
 export const metadata: Metadata = {
-  title: "Întrebări frecvente | Consiliul Elevilor CNEAB",
+  title: "Întrebări frecvente | Consiliul Școlar al Elevilor CNEAB",
   description:
     "Răspunsuri la întrebările elevilor despre Consiliul Școlar al Elevilor CNEAB.",
   alternates: { canonical: "/intrebari-frecvente" },

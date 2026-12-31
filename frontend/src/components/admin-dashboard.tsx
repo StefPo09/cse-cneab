@@ -403,7 +403,7 @@ function StaffPanel({
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-gold">
-              Consiliul Elevilor CNEAB · spațiu securizat
+              Consiliul Școlar al Elevilor CNEAB · spațiu securizat
             </p>
             <h1 className="mt-1 font-serif text-3xl font-bold">
               Panoul de administrare

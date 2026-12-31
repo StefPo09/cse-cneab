@@ -6,7 +6,7 @@ import { ServerTeamGrid, ServerTeamPresentation } from "@/components/server/publ
 import { SearchLink } from "@/components/search-link";
 
 export const metadata: Metadata = {
-  title: "Biroul executiv (BEx) | Consiliul Elevilor CNEAB",
+  title: "Biroul executiv (BEx) | Consiliul Școlar al Elevilor CNEAB",
   description:
     "Cunoaște Biroul executiv al Consiliului Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” Brașov.",
   alternates: { canonical: "/echipa" },

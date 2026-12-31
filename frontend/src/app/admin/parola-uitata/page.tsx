@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ForgotPasswordForm } from "@/components/forgot-password-form";
 
 export const metadata: Metadata = {
-  title: "Parolă uitată | Consiliul Elevilor CNEAB",
+  title: "Parolă uitată | Consiliul Școlar al Elevilor CNEAB",
   robots: { index: false, follow: false },
 };
 

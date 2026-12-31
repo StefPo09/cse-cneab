@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AdminLoginForm } from "@/components/admin-login-form";
 
 export const metadata: Metadata = {
-  title: "Autentificare | Consiliul Elevilor CNEAB",
+  title: "Autentificare | Consiliul Școlar al Elevilor CNEAB",
   robots: { index: false, follow: false },
 };
 

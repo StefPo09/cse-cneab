@@ -16,17 +16,17 @@ const montserrat = Montserrat({
 
 export const metadata: Metadata = {
   metadataBase: new URL(absoluteSiteUrl("/")),
-  title: "Consiliul Elevilor CNEAB",
+  title: "Consiliul Școlar al Elevilor CNEAB",
   description: "Consiliul Școlar al Elevilor - Colegiul Național Economic „Andrei Bârseanu” Brașov",
   alternates: { canonical: "/" },
   manifest: "/pwa/manifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Consiliul Elevilor CNEAB",
+    title: "Consiliul Școlar al Elevilor CNEAB",
   },
   openGraph: {
-    siteName: "Consiliul Elevilor CNEAB",
+    siteName: "Consiliul Școlar al Elevilor CNEAB",
     locale: "ro_RO",
     type: "website",
   },

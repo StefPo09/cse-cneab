@@ -33,7 +33,7 @@ async function openFaq(page: Page) {
 test("faq: questions are grouped under headings in a fixed order", async ({ page }) => {
   await openFaq(page);
 
-  await expect(page).toHaveTitle("Întrebări frecvente | Consiliul Elevilor CNEAB");
+  await expect(page).toHaveTitle("Întrebări frecvente | Consiliul Școlar al Elevilor CNEAB");
   await expect(page.locator("main h2")).toHaveText([
     "Despre CȘE și reprezentare",
     "Evenimente și participare",

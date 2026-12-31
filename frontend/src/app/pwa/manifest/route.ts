@@ -14,8 +14,8 @@ const BACKEND_URL = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace
 
 const manifest = {
   id: "/admin",
-  name: "Consiliul Elevilor CNEAB",
-  short_name: "Consiliul Elevilor",
+  name: "Consiliul Școlar al Elevilor CNEAB",
+  short_name: "Consiliul Școlar al Elevilor",
   description:
     "Spațiul de lucru al Consiliului Școlar al Elevilor CNEAB Brașov.",
   start_url: "/admin",

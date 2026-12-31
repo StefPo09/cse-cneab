@@ -149,7 +149,7 @@ test("sharing: crawlers get preview metadata in the served head", async ({ reque
 
       expect(head, label).toContain(`<link rel="canonical" href="${site}${path}"`);
       expect(meta("og:url"), label).toBe(`${site}${path}`);
-      expect(meta("og:site_name"), label).toBe("Consiliul Elevilor CNEAB");
+      expect(meta("og:site_name"), label).toBe("Consiliul Școlar al Elevilor CNEAB");
       expect(meta("og:title"), label).toBeTruthy();
       expect(meta("og:description"), label).toBeTruthy();
       expect(meta("og:image"), label).toBe(image);
