@@ -584,7 +584,11 @@ export async function submitFeedback(feedback: FeedbackInput): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new Error("Nu am putut trimite mesajul. Verifică datele și încearcă din nou.");
+    // A sending limit says when to try again; checking the data would not help.
+    const limit = response.status === 429 ? await response.json().catch(() => null) : null;
+    throw new Error(
+      limit?.detail ?? "Nu am putut trimite mesajul. Verifică datele și încearcă din nou.",
+    );
   }
 }
 

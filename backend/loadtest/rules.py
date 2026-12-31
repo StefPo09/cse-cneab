@@ -36,10 +36,24 @@ async def check_rules(run: Run, manifest: dict, sessions: list[tuple[str, object
 
         statuses = await _burst(
             run, anonymous, 8, "POST", "/api/v1/feedback",
-            headers={"X-Forwarded-For": run.address()},
+            headers={"X-Forwarded-For": run.address(), "Cookie": ""},
             bodies=[{"category": "general", "message": "Mesaj de test pentru limită."}] * 8,
         )
         record("five messages per address, eight at once", [201] * 5 + [429] * 3, statuses)
+        run.accepted["feedback"] += statuses.count(201)
+
+        async with run.client() as browser:
+            await browser.get("/api/v1/faq")  # receives the browser cookie
+            responses = await asyncio.gather(*(
+                browser.post(
+                    "/api/v1/feedback",
+                    headers={"X-Forwarded-For": run.address()},
+                    json={"category": "general", "message": "Mesaj de test pentru limită."},
+                )
+                for _ in range(8)
+            ))
+        statuses = sorted(response.status_code for response in responses)
+        record("five messages per browser and day, eight at once", [201] * 5 + [429] * 3, statuses)
         run.accepted["feedback"] += statuses.count(201)
 
         record("anonymous cannot read notifications", [401], [

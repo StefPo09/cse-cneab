@@ -66,6 +66,7 @@ def seed_accounts(cheap_password_hashing):
                 "login_attempts",
                 "login_ip_delays",
                 "feedback_rate_limits",
+                "feedback_daily_limits",
                 "password_reset_requests",
                 "password_change_attempts",
             ):

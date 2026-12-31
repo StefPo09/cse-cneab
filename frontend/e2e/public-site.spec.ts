@@ -891,6 +891,7 @@ test("both forms say who receives the message and link to the privacy page", asy
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: button }) });
     await expect(form).toContainText("în panoul securizat și pe e-mail");
     await expect(form).toContainText("După închidere, este păstrat 12 luni");
+    await expect(form).toContainText("cel mult 5 mesaje pe zi");
     await expect(form.getByRole("link", { name: "Cum folosim datele tale" })).toHaveAttribute(
       "href",
       "/confidentialitate",
@@ -902,6 +903,24 @@ test("both forms say who receives the message and link to the privacy page", asy
   await expect(page.getByRole("main")).toContainText("șterse automat după 12 luni de la închidere");
   await expect(page.getByRole("main")).toContainText("se păstrează 30 de zile");
   await expect(page.getByRole("main")).toContainText("Adresează-te Consiliului Elevilor");
+});
+
+test("both forms say when the daily sending limit is reached", async ({ page }) => {
+  await stubPublicRequests(page);
+  const detail = "Ai atins limita de 5 mesaje pe zi (idei și sesizări la un loc). Poți trimite din nou mâine.";
+  await page.route("**/api/v1/feedback", (route) => route.fulfill(json({ detail }, 429)));
+  await page.goto("/");
+
+  for (const button of ["Trimite ideea", "Trimite sesizarea"]) {
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: button }) });
+    await form.locator('[name="name"]').fill("Elev Test");
+    await form.locator('[name="email"]').fill("elev@example.com");
+    const category = form.locator('select[name="category"]');
+    if (await category.count()) await category.selectOption({ index: 1 });
+    await form.locator('[name="message"]').fill("Un mesaj de test pentru limita zilnică.");
+    await form.getByRole("button", { name: button }).click();
+    await expect(form).toContainText(detail);
+  }
 });
 
 test("forgot password asks for a link from the login page", async ({ page }) => {

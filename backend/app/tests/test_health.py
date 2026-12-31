@@ -403,13 +403,19 @@ def test_feedback_rate_limit_stores_only_a_hash_and_expires(
     browser = TestClient(app, client=("192.0.2.55", 5000))
     payload = {"category": "propunere", "message": "O idee pentru școală."}
 
-    for _ in range(5):
-        assert browser.post("/api/v1/feedback", json=payload).status_code == 201
+    def send_as_new_browser():
+        # Without its cookie every request is a new browser, so only the
+        # address limit applies.
+        browser.cookies.clear()
+        return browser.post("/api/v1/feedback", json=payload)
 
-    blocked = browser.post("/api/v1/feedback", json=payload)
+    for _ in range(5):
+        assert send_as_new_browser().status_code == 201
+
+    blocked = send_as_new_browser()
     assert blocked.status_code == 429
     assert blocked.headers["retry-after"] == "900"
-    assert browser.post("/api/v1/feedback", json=payload).status_code == 429
+    assert send_as_new_browser().status_code == 429
 
     database_path = make_url(settings.database_url).database
     assert database_path is not None
@@ -425,7 +431,68 @@ def test_feedback_rate_limit_stores_only_a_hash_and_expires(
         "_utc_now",
         lambda: frozen_now + timedelta(minutes=16),
     )
-    assert browser.post("/api/v1/feedback", json=payload).status_code == 201
+    assert send_as_new_browser().status_code == 201
+
+
+def test_feedback_daily_limit_is_shared_by_ideas_and_complaints(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from datetime import datetime
+
+    from app.api.v1.endpoints import feedback as feedback_endpoint
+
+    now = datetime(2026, 3, 10, 22, 0)
+    monkeypatch.setattr(feedback_endpoint, "romanian_now", lambda: now)
+    addresses = iter(range(1, 100))
+
+    def send(cookie, payload):
+        # A new address each time, so only the browser limit applies.
+        sender = TestClient(app, client=(f"198.51.100.{next(addresses)}", 5000))
+        if cookie:
+            sender.cookies.set("cse_browser_id", cookie)
+        response = sender.post("/api/v1/feedback", json=payload)
+        return response, cookie or sender.cookies.get("cse_browser_id")
+
+    idea = {"category": "propunere", "message": "O idee pentru școală."}
+    complaint = {
+        "category": "sesizare",
+        "name": "Elev Sesizare",
+        "email": "elev@example.com",
+        "message": "Situație care trebuie analizată.",
+    }
+
+    first, cookie = send(None, idea)
+    assert first.status_code == 201
+    # A message that fails validation does not count.
+    assert send(cookie, {"category": "sesizare", "message": "Fără date de contact."})[0].status_code == 422
+    for payload in (complaint, idea, complaint, idea):
+        assert send(cookie, payload)[0].status_code == 201
+
+    for payload in (idea, complaint):
+        blocked, _ = send(cookie, payload)
+        assert blocked.status_code == 429
+        assert "5 mesaje pe zi" in blocked.json()["detail"]
+        assert blocked.headers["retry-after"] == "7200"
+
+    # Another browser is not affected.
+    assert send(None, idea)[0].status_code == 201
+
+    database_path = make_url(settings.database_url).database
+    assert database_path is not None
+    with sqlite3.connect(database_path) as connection:
+        rows = connection.execute(
+            "SELECT browser_hash, submissions FROM feedback_daily_limits ORDER BY submissions"
+        ).fetchall()
+    assert [count for _, count in rows] == [1, 5]
+    assert all(len(stored) == 64 and stored not in cookie for stored, _ in rows)
+
+    # Romanian midnight starts a new day and removes the old counts.
+    now = datetime(2026, 3, 11, 0, 0)
+    assert send(cookie, idea)[0].status_code == 201
+    with sqlite3.connect(database_path) as connection:
+        assert connection.execute(
+            "SELECT day, submissions FROM feedback_daily_limits"
+        ).fetchall() == [("2026-03-11", 1)]
 
 
 def test_complaints_require_contact_and_are_managed_separately(login_client) -> None:
