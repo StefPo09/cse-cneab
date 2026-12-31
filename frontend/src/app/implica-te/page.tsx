@@ -128,7 +128,7 @@ export default function GetInvolvedPage() {
         <Section id="sesizare" title="Când trimiți o sesizare">
           <p>
             Folosește sesizarea pentru o problemă pe care vrei să o semnalezi și
-            pentru care Biroul Executiv trebuie să te poată contacta.
+            pentru care Biroul executiv trebuie să te poată contacta.
           </p>
           <ol className="grid list-decimal gap-2 pl-5">
             <li>
@@ -148,7 +148,7 @@ export default function GetInvolvedPage() {
           <ul className="grid list-disc gap-2 pl-5">
             <li>Mesajul este salvat în panoul securizat al consiliului.</li>
             <li>
-              Administratorul platformei și membrii Biroului Executiv sunt
+              Administratorul platformei și membrii Biroului executiv sunt
               anunțați în panou și pe e-mail. Sesizările sunt marcate ca
               importante.
             </li>
@@ -196,7 +196,7 @@ export default function GetInvolvedPage() {
             de contact ale acestora.
           </p>
           <p>
-            Membrii Biroului Executiv sunt prezentați pe{" "}
+            Membrii Biroului executiv sunt prezentați pe{" "}
             <Link href="/echipa" className={linkClass}>pagina echipei</Link>. Unele profiluri includ date
             de contact adăugate public de membru.
           </p>

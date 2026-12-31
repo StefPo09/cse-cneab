@@ -53,7 +53,7 @@ export default function DocumentsPage() {
               Implică-te
             </Link>
             <Link className="site-nav-link" href="/echipa">
-              Biroul Executiv
+              Biroul executiv
             </Link>
             <Link className="site-nav-link" href="/sondaje">
               Sondaje

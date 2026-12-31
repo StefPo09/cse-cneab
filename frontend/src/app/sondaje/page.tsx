@@ -52,7 +52,7 @@ export default function PollsPage() {
               Implică-te
             </Link>
             <Link className="site-nav-link" href="/echipa">
-              Biroul Executiv
+              Biroul executiv
             </Link>
             <Link className="site-nav-link" href="/documente">
               Documente

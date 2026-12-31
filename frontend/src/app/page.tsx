@@ -370,7 +370,7 @@ export default function Home() {
               href="/echipa"
               className="inline-flex items-center gap-2 border border-brand-navy px-5 py-3 text-sm font-semibold text-brand-navy transition hover:bg-brand-navy hover:text-white"
             >
-              Vezi pagina Biroului Executiv <span aria-hidden="true">→</span>
+              Vezi pagina Biroului executiv <span aria-hidden="true">→</span>
             </Link>
           </div>
         </div>
