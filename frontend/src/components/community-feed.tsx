@@ -143,10 +143,7 @@ export function CommunityFeed({
   return (
     <div className="scroll-reveal mx-auto max-w-7xl px-6 py-16 md:py-20 lg:px-10">
       <div className="text-center">
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
-          Din comunitatea noastră
-        </p>
-        <h2 className="mt-2 font-serif text-3xl font-bold text-brand-navy sm:text-4xl">
+        <h2 className="font-serif text-3xl font-bold text-brand-navy sm:text-4xl">
           Noutăți și activități
         </h2>
         <span

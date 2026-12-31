@@ -47,9 +47,11 @@ export default function PrivacyPage() {
             opționale.
           </p>
           <p>
-            Pentru a limita trimiterile repetate păstrăm o amprentă criptografică
-            a adresei IP, nu adresa însăși. Site-ul folosește și un cookie tehnic,
-            care protejează autentificarea echipei.
+            Pentru a limita trimiterile repetate (cel mult 5 idei și sesizări pe
+            zi, la un loc, din același browser) păstrăm amprente criptografice ale
+            adresei IP și ale identificatorului din cookie-ul tehnic al site-ului,
+            nu valorile însele. Numărătoarea zilnică nu este legată de mesajele
+            trimise. Același cookie protejează și autentificarea echipei.
           </p>
         </Section>
 
@@ -59,7 +61,7 @@ export default function PrivacyPage() {
 
         <Section title="Cine le primește">
           <p>
-            Administratorul platformei și membrii Biroului Executiv. Ei văd
+            Administratorul platformei și membrii Biroului executiv. Ei văd
             mesajul în panoul securizat și îl primesc integral pe e-mail, cu
             datele de contact pe care le-ai completat.
           </p>

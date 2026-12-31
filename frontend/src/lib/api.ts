@@ -10,7 +10,7 @@ import { PUBLIC_PATHS, publicPath } from "@/lib/public-paths";
 
 export const FAQ_CATEGORIES = {
   about: "Despre CȘE și reprezentare",
-  bex: "Biroul Executiv",
+  bex: "Biroul executiv",
   events: "Evenimente și participare",
   feedback: "Idei, feedback și sesizări",
   elections: "Alegeri și implicare",
@@ -584,7 +584,11 @@ export async function submitFeedback(feedback: FeedbackInput): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new Error("Nu am putut trimite mesajul. Verifică datele și încearcă din nou.");
+    // A sending limit says when to try again; checking the data would not help.
+    const limit = response.status === 429 ? await response.json().catch(() => null) : null;
+    throw new Error(
+      limit?.detail ?? "Nu am putut trimite mesajul. Verifică datele și încearcă din nou.",
+    );
   }
 }
 

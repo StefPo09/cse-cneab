@@ -45,6 +45,7 @@ def test_all_migrations_apply_cleanly_to_a_new_database(
     assert {
         "feedback",
         "feedback_rate_limits",
+        "feedback_daily_limits",
         "known_browsers",
         "login_attempts",
         "login_ip_delays",
@@ -52,6 +53,7 @@ def test_all_migrations_apply_cleanly_to_a_new_database(
         "users",
     }.issubset(tables)
     assert "CȘE CNEAB" in description
+    assert "Biroul executiv (BEx)" in description
 
 
 def test_post_type_migration_preserves_existing_articles(
