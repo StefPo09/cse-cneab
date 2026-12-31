@@ -201,6 +201,29 @@ test("images: portraits and covers request the size they are shown at", async ({
   expect(await requestedWidth(cover)).toBe(640);
 });
 
+test("images: the team header shows the group photo behind its title", async ({ page }) => {
+  await stub(page, { "team-members": [] });
+
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/echipa");
+    const photo = page.getByRole("img", { name: "Fotografie de grup cu membrii Biroului executiv" });
+    await expect(photo).toHaveAttribute("fetchpriority", "high");
+    // Rejects if the optimizer refuses the file.
+    await photo.evaluate((element: HTMLImageElement) => element.decode());
+
+    const hero = page.locator("section.brand-hero");
+    expect(await photo.boundingBox()).toEqual({
+      ...(await hero.boundingBox()),
+      // The gold bottom border stays visible under the photo.
+      height: (await hero.boundingBox())!.height - 2,
+    });
+    // The title is painted above the photo and its overlay.
+    await page.getByRole("heading", { level: 1, name: "Biroul executiv" }).click({ trial: true });
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  }
+});
+
 test("images: loading moves nothing and fits a phone screen", async ({ page }) => {
   await stub(page, { "posts/feed": feedPage([post(1, approved), post(2, elsewhere)]) });
   let release = () => {};

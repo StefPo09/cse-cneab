@@ -10,15 +10,19 @@ export const remoteImagePatterns = [
   },
 ];
 
-// Top-level PNG files from public/, so the optimizer cannot be pointed at
-// /api/* or other routes of this site.
-export const localImagePatterns = [{ pathname: "/*.png", search: "" }];
+// Top-level PNG files and the BEx group photo from public/, so the optimizer
+// cannot be pointed at /api/* or other routes of this site.
+export const localImagePatterns = [
+  { pathname: "/*.png", search: "" },
+  { pathname: "/bex-group.jpg", search: "" },
+];
 
 const LOCAL_IMAGE = /^\/[^/\\?#]+\.png$/;
 const UPLOADS_PATH = "/wp/wp-content/uploads/";
 
 export function isOptimizableImage(src: string): boolean {
   if (LOCAL_IMAGE.test(src)) return true;
+  if (src === "/bex-group.jpg") return true;
   if (!URL.canParse(src)) return false;
 
   const url = new URL(src);

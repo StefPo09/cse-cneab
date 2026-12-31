@@ -111,7 +111,7 @@ test("delivery: no page is kept by a shared cache past a deploy", async ({ reque
 });
 
 test("delivery: pictures are kept for a day and text is compressed once", async ({ request }) => {
-  for (const picture of ["/bex-logo.png", "/cse-cneab-logo.png", "/icon-192.png", "/icon-512.png"]) {
+  for (const picture of ["/bex-group.jpg", "/bex-logo.png", "/cse-cneab-logo.png", "/icon-192.png", "/icon-512.png"]) {
     const response = await request.get(picture, { headers: { "Accept-Encoding": "br, gzip" } });
     expect(response.status(), picture).toBe(200);
     expect(response.headers()["cache-control"], picture).toBe(

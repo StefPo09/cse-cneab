@@ -68,7 +68,18 @@ export default function TeamPage() {
         </div>
       </header>
 
-      <section className="brand-hero px-5 py-14 text-white md:py-20">
+      <section className="brand-hero relative isolate overflow-hidden px-5 py-14 text-white md:py-20">
+        <Image
+          src="/bex-group.jpg"
+          alt="Fotografie de grup cu membrii Biroului executiv"
+          fill
+          loading="eager"
+          fetchPriority="high"
+          // A tall phone header crops the sides, so the photo is wider than the screen.
+          sizes="(max-width: 768px) 250vw, 100vw"
+          className="-z-20 object-cover object-[center_60%]"
+        />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-brand-navy/75" />
         <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-[1fr_340px] md:gap-16">
           <div>
             <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
