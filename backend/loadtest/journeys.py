@@ -81,7 +81,9 @@ class VirtualUser:
             "feedback",
             "POST",
             "/api/v1/feedback",
-            headers={"X-Forwarded-For": self.run.address()},
+            # A new visitor each time: no cookie, so the daily limit of one
+            # browser is not reached.
+            headers={"X-Forwarded-For": self.run.address(), "Cookie": ""},
             json={"category": "general", "message": "Mesaj de test trimis de testul de sarcină."},
             expect=(201,),
         )

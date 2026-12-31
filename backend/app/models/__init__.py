@@ -7,6 +7,7 @@ from app.models.email_delivery import EmailDelivery
 from app.models.event import Event
 from app.models.faq import Faq
 from app.models.feedback import Feedback
+from app.models.feedback_daily_limit import FeedbackDailyLimit
 from app.models.feedback_rate_limit import FeedbackRateLimit
 from app.models.known_browser import KnownBrowser
 from app.models.login_attempt import LoginAttempt
