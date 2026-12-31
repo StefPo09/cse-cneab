@@ -201,7 +201,7 @@ test("images: portraits and covers request the size they are shown at", async ({
   expect(await requestedWidth(cover)).toBe(640);
 });
 
-test("images: the team header shows the group photo behind its title", async ({ page }) => {
+test("images: the team header shows the whole group photo below its text", async ({ page }) => {
   await stub(page, { "team-members": [] });
 
   for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 800 }]) {
@@ -212,14 +212,16 @@ test("images: the team header shows the group photo behind its title", async ({ 
     // Rejects if the optimizer refuses the file.
     await photo.evaluate((element: HTMLImageElement) => element.decode());
 
-    const hero = page.locator("section.brand-hero");
-    expect(await photo.boundingBox()).toEqual({
-      ...(await hero.boundingBox()),
-      // The gold bottom border stays visible under the photo.
-      height: (await hero.boundingBox())!.height - 2,
-    });
-    // The title is painted above the photo and its overlay.
-    await page.getByRole("heading", { level: 1, name: "Biroul executiv" }).click({ trial: true });
+    // The whole group stays visible: the photo starts below the text and the logo.
+    const box = (await photo.boundingBox())!;
+    for (const above of [
+      page.getByText("Colegiul Național Economic „Andrei Bârseanu” · Brașov"),
+      page.getByRole("img", { name: "Sigla Biroului executiv al CȘE CNEAB" }),
+    ]) {
+      const other = (await above.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(other.y + other.height);
+    }
+    expect(box.width).toBe(viewport.width);
     expect(await noHorizontalOverflow(page)).toBe(true);
   }
 });
