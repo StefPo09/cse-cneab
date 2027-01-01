@@ -248,7 +248,8 @@ async def update_user(
 ) -> User:
     user = await _get_user(db, user_id)
     updates = payload.model_dump(exclude_unset=True)
-    for required in ("username", "first_name", "last_name", "role", "is_active"):
+    required_fields = ("username", "first_name", "last_name", "role", "is_active", "receives_contact")
+    for required in required_fields:
         if required in updates and updates[required] is None:
             raise HTTPException(status_code=422, detail=f"Câmpul {required} nu poate fi gol.")
     if "member_id" in updates:
@@ -267,6 +268,14 @@ async def update_user(
             status_code=409,
             detail="Primul cont rămâne mereu administrator activ.",
         )
+    role = updates.get("role", user.role)
+    if updates.get("receives_contact") and role != "vice_president":
+        raise HTTPException(
+            status_code=422,
+            detail="Doar vicepreședinții pot fi aleși pentru mesajele de contact.",
+        )
+    if role != "vice_president":
+        updates["receives_contact"] = False
     previous = (user.role, user.is_active)
     old_email_to_warn = None
     if "email" in updates and updates["email"] != user.email:

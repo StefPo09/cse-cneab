@@ -84,6 +84,8 @@ class Settings(BaseSettings):
     smtp_starttls: bool = True
     smtp_timeout_seconds: float = Field(default=10, ge=1, le=60)
     frontend_url: str = "http://localhost:3000"
+    # Where the contact form's messages are e-mailed.
+    contact_email: EmailStr = "contact@csecneab.ro"
     # Logs and measurements (reference/monitoring.md).
     log_file: Path | None = None
     log_retention_days: int = Field(default=14, ge=1, le=365)
@@ -137,6 +139,13 @@ class Settings(BaseSettings):
         if self._public_site_passkeys and origin == PUBLIC_SITE_ORIGIN:
             return urlsplit(PUBLIC_SITE_ORIGIN).hostname, [PUBLIC_SITE_ORIGIN]
         return self.webauthn_rp_id, self.webauthn_origins
+
+    @field_validator("contact_email", mode="before")
+    @classmethod
+    def blank_contact_email_means_default(cls, value: object) -> object:
+        if isinstance(value, str) and not value.strip():
+            return "contact@csecneab.ro"
+        return value
 
     @field_validator("log_file", mode="before")
     @classmethod

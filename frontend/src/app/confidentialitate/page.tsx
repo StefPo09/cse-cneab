@@ -38,19 +38,20 @@ export default function PrivacyPage() {
             Confidențialitate
           </h1>
           <p className="mt-4 leading-7 text-text-secondary">
-            Aici explicăm ce se întâmplă cu datele trimise prin formularele de idei
-            și sesizări ale Consiliului Școlar al Elevilor CNEAB.
+            Aici explicăm ce se întâmplă cu datele trimise prin formularele de idei,
+            sesizări și contact ale Consiliului Școlar al Elevilor CNEAB.
           </p>
 
           <Section title="Ce date colectăm">
             <p>
               Mesajul, categoria și data trimiterii. La sesizări cerem numele și un
               e-mail sau un număr de telefon. La idei, numele și e-mailul sunt
-              opționale.
+              opționale. La formularul de contact cerem numele, e-mailul, subiectul
+              și mesajul.
             </p>
             <p>
-              Pentru a limita trimiterile repetate (cel mult 5 idei și sesizări pe
-              zi, la un loc, din același browser) păstrăm amprente criptografice ale
+              Pentru a limita trimiterile repetate (cel mult 5 idei, sesizări și
+              mesaje de contact pe zi, la un loc, din același browser) păstrăm amprente criptografice ale
               adresei IP și ale identificatorului din cookie-ul tehnic al site-ului,
               nu valorile însele. Numărătoarea zilnică nu este legată de mesajele
               trimise. Același cookie protejează și autentificarea echipei.
@@ -58,14 +59,20 @@ export default function PrivacyPage() {
           </Section>
 
           <Section title="De ce le folosim">
-            <p>Pentru a analiza ideea sau sesizarea și pentru a-ți răspunde.</p>
+            <p>Pentru a analiza ideea, sesizarea sau mesajul și pentru a-ți răspunde.</p>
           </Section>
 
           <Section title="Cine le primește">
             <p>
-              Administratorul platformei și membrii Biroului executiv. Ei văd
+              Ideile și sesizările: administratorul platformei și membrii Biroului executiv. Ei văd
               mesajul în panoul securizat și îl primesc integral pe e-mail, cu
               datele de contact pe care le-ai completat.
+            </p>
+            <p>
+              Mesajele de contact sunt trimise pe e-mail la contact@csecneab.ro.
+              Administratorul, președintele, secretarul și un vicepreședinte desemnat
+              primesc în panou doar anunțul că a sosit un mesaj, fără datele și
+              conținutul lui.
             </p>
             <p>
               Copiile trimise pe e-mail rămân în căsuțele personale ale
@@ -79,6 +86,10 @@ export default function PrivacyPage() {
               Ideile și sesizările închise (rezolvate, arhivate sau respinse) sunt
               șterse automat după 12 luni de la închidere. Cele încă în lucru rămân
               salvate până sunt închise sau șterse de administrator.
+            </p>
+            <p>
+              Un mesaj de contact este șters de pe site imediat ce a fost trimis pe
+              e-mail. Dacă nu poate fi trimis, este șters după cel mult 30 de zile.
             </p>
             <p>
               Copiile de siguranță ale bazei de date se păstrează 30 de zile, așa

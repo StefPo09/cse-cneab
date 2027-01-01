@@ -13,6 +13,7 @@ const pages = [
   "/echipa",
   "/echipa/1",
   "/cautare",
+  "/contact",
   "/implica-te",
   "/intrebari-frecvente",
   "/confidentialitate",

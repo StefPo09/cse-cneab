@@ -9,6 +9,7 @@ const PAGES: Record<string, string> = {
   admin: "admin",
   cautare: "search",
   confidentialitate: "privacy",
+  contact: "contact",
   documente: "documents",
   echipa: "team",
   evenimente: "events",

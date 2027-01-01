@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 PageCategory = Literal[
     "home", "news", "news-article", "results", "result-article", "events", "event",
     "documents", "team", "member", "polls", "faq", "get-involved", "search",
-    "privacy", "admin", "other",
+    "privacy", "contact", "admin", "other",
 ]
 
 

@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.documents import router as documents_router
 from app.api.v1.endpoints.auth import router as auth_router
+from app.api.v1.endpoints.contact import router as contact_router
 from app.api.v1.endpoints.emails import router as emails_router
 from app.api.v1.endpoints.events import router as events_router
 from app.api.v1.endpoints.faq import router as faq_router
@@ -38,6 +39,7 @@ api_router.include_router(documents_router, prefix="/documents", tags=["document
 api_router.include_router(media_router, prefix="/media", tags=["media"])
 api_router.include_router(faq_router, prefix="/faq", tags=["faq"])
 api_router.include_router(feedback_router, prefix="/feedback", tags=["feedback"])
+api_router.include_router(contact_router, prefix="/contact", tags=["contact"])
 api_router.include_router(polls_router, prefix="/polls", tags=["polls"])
 api_router.include_router(search_router, prefix="/search", tags=["search"])
 api_router.include_router(vitals_router, prefix="/vitals", tags=["monitoring"])

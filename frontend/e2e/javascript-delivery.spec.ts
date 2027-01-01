@@ -23,6 +23,7 @@ const publicPages = [
   "/sondaje",
   "/intrebari-frecvente",
   "/implica-te",
+  "/contact",
   "/confidentialitate",
   "/cautare",
   "/noutati/noutate-de-distribuit",
