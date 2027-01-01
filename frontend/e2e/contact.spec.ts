@@ -55,24 +55,28 @@ test("contact page shows the identification data and the president", async ({ pa
   await expect(data).toContainText("Președinte Exemplu (Președinte)");
   await expect(data).not.toContainText("Vice Exemplu");
   await expect(data).toContainText("Strada Școlii nr. 11, Etaj 2, Sala A2");
-  await expect(data.getByRole("link", { name: "presedinte@example.com" })).toHaveAttribute(
+  await expect(data.getByRole("link", { name: "contact@csecneab.ro" })).toHaveAttribute(
     "href",
-    "mailto:presedinte@example.com",
+    "mailto:contact@csecneab.ro",
   );
-  await expect(data.getByRole("link", { name: "https://cse-cneab.adv.ro" })).toBeVisible();
+  // The council's address, never the president's own.
+  await expect(data).not.toContainText("presedinte@example.com");
+  await expect(
+    data.getByRole("link", { name: "https://cse-cneab.adv.ro/", exact: true }),
+  ).toHaveAttribute("href", "https://cse-cneab.adv.ro/");
   await expect(data.getByRole("link", { name: "+40 742 583 105" })).toHaveAttribute(
     "href",
     "tel:+40742583105",
   );
 });
 
-test("contact page hides the e-mail row until the president adds one", async ({ page }) => {
-  await stubApi(page, null);
+test("contact page keeps the council's address without a president", async ({ page }) => {
+  await page.route("**/api/v1/**", (route) => route.fulfill(json([])));
   await page.goto("/contact");
 
   const data = page.getByRole("region", { name: "Date de identificare" });
-  await expect(data).toContainText("Președinte Exemplu (Președinte)");
-  await expect(data.getByRole("term").filter({ hasText: "E-mail" })).toHaveCount(0);
+  await expect(data.getByRole("link", { name: "contact@csecneab.ro" })).toBeVisible();
+  await expect(data.getByRole("term").filter({ hasText: "Reprezentant" })).toHaveCount(0);
 });
 
 test("contact form sends every field and thanks the sender", async ({ page }) => {
@@ -191,4 +195,21 @@ test("administrator chooses which vice-president hears about contact messages", 
   await checkbox.click();
   await expect(checkbox).toBeChecked();
   expect(sent).toEqual({ receives_contact: true });
+});
+
+test("every public footer links to Instagram and TikTok", async ({ page }) => {
+  await stubApi(page);
+
+  for (const path of ["/", "/contact", "/implica-te", "/documente", "/confidentialitate"]) {
+    await page.goto(path);
+    const footer = page.locator("footer.site-footer");
+    await expect(footer.getByRole("link", { name: "Instagram" }), path).toHaveAttribute(
+      "href",
+      "https://www.instagram.com/cne.andrei_barseanu",
+    );
+    await expect(footer.getByRole("link", { name: "TikTok" }), path).toHaveAttribute(
+      "href",
+      "https://www.tiktok.com/@cne.andrei_barseanu",
+    );
+  }
 });

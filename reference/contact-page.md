@@ -4,7 +4,8 @@
 
 Textul se află în `frontend/src/app/contact/page.tsx`. Excepții:
 
-- „Reprezentant” și „E-mail” vin din profilul activ din echipă cu funcția exact „Președinte” (`components/contact-president.tsx`). „E-mail” este adresa publică de contact din profil; fără ea, rândul nu apare. Adresa contului nu este folosită.
+- „Reprezentant” vine din profilul activ din echipă cu funcția exact „Președinte” (`components/contact-president.tsx`).
+- „E-mail” este adresa consiliului, `contact@csecneab.ro`, scrisă în pagină.
 - „Website” este `SITE_URL`.
 
 ## Formularul de contact
@@ -19,5 +20,4 @@ Textul se află în `frontend/src/app/contact/page.tsx`. Excepții:
 ## Când se schimbă echipa
 
 - La „Conturi”, bifează „Primește notificări pentru mesajele de contact” la vicepreședintele ales. Migrarea a bifat contul existent al lui Matei Udrea; un cont creat după migrare trebuie bifat manual.
-- Completează adresa publică de contact în profilul noului președinte.
-- Dacă schimbi `CONTACT_EMAIL`, actualizează adresa din `/confidentialitate` și din `privacy-notice.tsx`.
+- Dacă schimbi `CONTACT_EMAIL`, actualizează adresa din `/confidentialitate`; adresa din pagina de contact și din subsol (`site-footer.tsx`) este scrisă separat.
