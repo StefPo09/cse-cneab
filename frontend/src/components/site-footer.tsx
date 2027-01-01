@@ -1,4 +1,5 @@
 import { EmailAppChooser } from "@/components/email-app-chooser";
+import { SocialLinks } from "@/components/social-links";
 
 const EMAIL = "contact@csecneab.ro";
 const PHONE = "+40742583105";
@@ -39,6 +40,9 @@ export function SiteFooter({ id, children }: { id?: string; children?: React.Rea
                 <a href={`tel:${PHONE}`} className={linkStyle}>
                   (+40) 742 583 105
                 </a>
+              </li>
+              <li className="break-words">
+                Instagram/TikTok: <SocialLinks className={linkStyle} />
               </li>
             </ul>
           </div>

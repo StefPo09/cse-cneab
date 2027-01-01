@@ -5,6 +5,7 @@ import { ContactForm } from "@/components/contact-form";
 import { ContactRow, contactLinkClass } from "@/components/contact-row";
 import { NewsHeader } from "@/components/news-header";
 import { ServerContactPresident } from "@/components/server/public-content";
+import { SocialLinks } from "@/components/social-links";
 import { SiteFooter } from "@/components/site-footer";
 import { siteUrl } from "@/lib/site";
 
@@ -63,12 +64,17 @@ export default function ContactPage() {
               )
             </ContactRow>
             <ServerContactPresident />
+            <ContactRow label="E-mail">
+              <a className={contactLinkClass} href="mailto:contact@csecneab.ro">
+                contact@csecneab.ro
+              </a>
+            </ContactRow>
             <ContactRow label="Adresă">
               Strada Școlii nr. 11, Etaj 2, Sala A2, Brașov, jud. Brașov, România, 500059
             </ContactRow>
             <ContactRow label="Website">
-              <a className={contactLinkClass} href={siteUrl}>
-                {siteUrl}
+              <a className={contactLinkClass} href={`${siteUrl}/`}>
+                {`${siteUrl}/`}
               </a>
             </ContactRow>
             <ContactRow label="Mobil">
@@ -77,12 +83,7 @@ export default function ContactPage() {
               </a>
             </ContactRow>
             <ContactRow label="Instagram/TikTok">
-              @cne.andrei_barseanu:{" "}
-              <ExternalLink href="https://www.instagram.com/cne.andrei_barseanu">
-                Instagram
-              </ExternalLink>
-              {" · "}
-              <ExternalLink href="https://www.tiktok.com/@cne.andrei_barseanu">TikTok</ExternalLink>
+              <SocialLinks className={contactLinkClass} />
             </ContactRow>
           </dl>
         </section>

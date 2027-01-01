@@ -1,6 +1,6 @@
 "use client";
 
-import { ContactRow, contactLinkClass } from "@/components/contact-row";
+import { ContactRow } from "@/components/contact-row";
 import { LoadError } from "@/components/load-error";
 import { Skeleton } from "@/components/skeleton";
 import { getActiveTeamMembers, type TeamMember } from "@/lib/api";
@@ -8,8 +8,8 @@ import { normalizeSearchText } from "@/lib/search";
 import { useResource } from "@/lib/use-resource";
 
 /**
- * The representative and e-mail rows, from the president's public team profile,
- * so a new president needs no code change.
+ * The representative row, from the president's team profile, so a new president
+ * needs no code change.
  */
 export function ContactPresident({ initialMembers }: { initialMembers: TeamMember[] | null }) {
   const { data: members, status, refresh } = useResource(
@@ -36,18 +36,7 @@ export function ContactPresident({ initialMembers }: { initialMembers: TeamMembe
   );
   if (!president) return null;
 
-  return (
-    <>
-      <ContactRow label="Reprezentant">{president.name} (Președinte)</ContactRow>
-      {president.contact_email && (
-        <ContactRow label="E-mail">
-          <a className={contactLinkClass} href={`mailto:${president.contact_email}`}>
-            {president.contact_email}
-          </a>
-        </ContactRow>
-      )}
-    </>
-  );
+  return <ContactRow label="Reprezentant">{president.name} (Președinte)</ContactRow>;
 }
 
 export function ContactPresidentSkeleton() {
