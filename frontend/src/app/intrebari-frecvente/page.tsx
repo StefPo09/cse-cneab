@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { NewsHeader } from "@/components/news-header";
 import { ServerFaq } from "@/components/server/public-content";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
   title: "Întrebări frecvente | Consiliul Școlar al Elevilor CNEAB",
@@ -58,6 +59,7 @@ export default function FaqPage() {
           </div>
         </section>
       </div>
+      <SiteFooter />
     </main>
   );
 }

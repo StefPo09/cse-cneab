@@ -5,6 +5,7 @@ import { ContactForm } from "@/components/contact-form";
 import { ContactRow, contactLinkClass } from "@/components/contact-row";
 import { NewsHeader } from "@/components/news-header";
 import { ServerContactPresident } from "@/components/server/public-content";
+import { SiteFooter } from "@/components/site-footer";
 import { siteUrl } from "@/lib/site";
 
 // Where each value comes from and who gets the messages: reference/contact-page.md.
@@ -104,14 +105,12 @@ export default function ContactPage() {
         </section>
       </div>
 
-      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-        <div className="mx-auto flex max-w-4xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · Contact</p>
-          <Link className="text-white/75 transition hover:text-white" href="/">
-            Înapoi la pagina principală
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter>
+        <p className="font-semibold">CȘE CNEAB · Contact</p>
+        <Link className="text-white/75 transition hover:text-white" href="/">
+          Înapoi la pagina principală
+        </Link>
+      </SiteFooter>
     </main>
   );
 }

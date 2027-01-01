@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { ServerTeamGrid, ServerTeamPresentation } from "@/components/server/public-content";
 import { SearchLink } from "@/components/search-link";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
   title: "Biroul executiv (BEx) | Consiliul Școlar al Elevilor CNEAB",
@@ -148,14 +149,12 @@ export default function TeamPage() {
         </div>
       </section>
 
-      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · Biroul executiv</p>
-          <Link className="text-white/75 transition hover:text-white" href="/">
-            Înapoi la pagina principală
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter>
+        <p className="font-semibold">CȘE CNEAB · Biroul executiv</p>
+        <Link className="text-white/75 transition hover:text-white" href="/">
+          Înapoi la pagina principală
+        </Link>
+      </SiteFooter>
     </main>
   );
 }

@@ -10,6 +10,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { SearchLink } from "@/components/search-link";
+import { SiteFooter } from "@/components/site-footer";
 
 const pillars = [
   {
@@ -437,61 +438,50 @@ export default function Home() {
         </div>
       </section>
 
-      <footer
-        id="contact"
-        className="site-footer scroll-mt-6 bg-brand-navy px-5 py-8 text-white"
-      >
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-serif text-lg font-bold">CȘE CNEAB</p>
-            <p className="mt-1 text-white/65">
-              Colegiul Național Economic „Andrei Bârseanu” · Brașov
-            </p>
-          </div>
-          <nav
-            aria-label="Navigare subsol"
-            className="flex flex-wrap gap-5 text-white/75"
-          >
-            <a className="transition hover:text-white" href="#despre">
-              Despre CȘE
-            </a>
-            <Link className="transition hover:text-white" href="/implica-te">
-              Implică-te
-            </Link>
-            <a className="transition hover:text-white" href="#noutati">
-              Noutăți
-            </a>
-            <Link className="transition hover:text-white" href="/evenimente">
-              Evenimente
-            </Link>
-            <Link className="transition hover:text-white" href="/rezultate">
-              Rezultate
-            </Link>
-            <Link className="transition hover:text-white" href="/sondaje">
-              Sondaje
-            </Link>
-            <Link className="transition hover:text-white" href="/documente">
-              Documente
-            </Link>
-            <Link className="transition hover:text-white" href="/intrebari-frecvente">
-              Întrebări frecvente
-            </Link>
-            <Link className="transition hover:text-white" href="/contact">
-              Contact
-            </Link>
-            <Link
-              className="transition hover:text-white"
-              href="/admin/login"
-              prefetch={false}
-            >
-              Acces echipă
-            </Link>
-          </nav>
-          <a className="text-white/75 transition hover:text-white" href="#top">
-            Înapoi sus ↑
+      <SiteFooter id="contact">
+        <nav
+          aria-label="Navigare subsol"
+          className="flex flex-wrap gap-5 text-white/75"
+        >
+          <a className="transition hover:text-white" href="#despre">
+            Despre CȘE
           </a>
-        </div>
-      </footer>
+          <Link className="transition hover:text-white" href="/implica-te">
+            Implică-te
+          </Link>
+          <a className="transition hover:text-white" href="#noutati">
+            Noutăți
+          </a>
+          <Link className="transition hover:text-white" href="/evenimente">
+            Evenimente
+          </Link>
+          <Link className="transition hover:text-white" href="/rezultate">
+            Rezultate
+          </Link>
+          <Link className="transition hover:text-white" href="/sondaje">
+            Sondaje
+          </Link>
+          <Link className="transition hover:text-white" href="/documente">
+            Documente
+          </Link>
+          <Link className="transition hover:text-white" href="/intrebari-frecvente">
+            Întrebări frecvente
+          </Link>
+          <Link className="transition hover:text-white" href="/contact">
+            Contact
+          </Link>
+          <Link
+            className="transition hover:text-white"
+            href="/admin/login"
+            prefetch={false}
+          >
+            Acces echipă
+          </Link>
+        </nav>
+        <a className="text-white/75 transition hover:text-white" href="#top">
+          Înapoi sus ↑
+        </a>
+      </SiteFooter>
     </main>
   );
 }

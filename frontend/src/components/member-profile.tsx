@@ -12,6 +12,7 @@ import { useResource } from "@/lib/use-resource";
 import { MemberProfileSkeleton } from "@/components/skeleton";
 import { PortraitPlaceholder } from "@/components/portrait-placeholder";
 import { SearchLink } from "@/components/search-link";
+import { SiteFooter } from "@/components/site-footer";
 
 export function MemberProfile({ initialMember }: { initialMember: TeamMember | null }) {
   const { id } = useParams<{ id: string }>();
@@ -193,6 +194,7 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
           </Link>
         </section>
       )}
+      <SiteFooter />
     </main>
   );
 }

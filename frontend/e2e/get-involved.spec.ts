@@ -42,8 +42,11 @@ test("get involved guide renders with a clear structure and working links", asyn
   const hrefs = await page
     .getByRole("link")
     .evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-  expect(hrefs.filter((href) => !destinations.includes(href))).toEqual([]);
-  for (const path of new Set(hrefs.map((href) => href.split("#")[0]))) {
+  // The footer's e-mail and phone links lead off the site.
+  const contacts = ["mailto:contact@csecneab.ro", "tel:+40742583105"];
+  const pageLinks = hrefs.filter((href) => !contacts.includes(href));
+  expect(pageLinks.filter((href) => !destinations.includes(href))).toEqual([]);
+  for (const path of new Set(pageLinks.map((href) => href.split("#")[0]))) {
     expect((await request.get(path)).ok(), `${path} should be available`).toBeTruthy();
   }
 });
