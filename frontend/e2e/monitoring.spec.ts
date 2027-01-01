@@ -61,6 +61,51 @@ test("monitoring: a production page reports its Web Vitals without personal data
   expect(reports.length).toBeGreaterThanOrEqual(sent);
 });
 
+/** A visit that moves on inside the site and meets a slow click there. */
+async function slowClickAfterMoving(page: Page) {
+  const reports = await collectReports(page);
+  await asVisitor(page);
+  await page.goto("/implica-te");
+  await page.waitForLoadState("networkidle");
+  await page.locator('a[href="/confidentialitate"]').first().click();
+  await expect(page).toHaveURL(/\/confidentialitate$/);
+  await page.waitForLoadState("networkidle");
+  // A click that keeps the browser busy, so it is the worst one.
+  await page.evaluate(() => {
+    document.addEventListener("click", () => {
+      const end = performance.now() + 300;
+      while (performance.now() < end);
+    });
+  });
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  // The browser times an interaction only once the next frame is on screen.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 100))),
+  );
+  await leave(page);
+  const slow = () =>
+    reports.find((report) => report.body.name === "INP" && Number(report.body.value) >= 300);
+  await expect.poll(() => slow()?.body.page).toBe("privacy");
+  return (name: string) =>
+    reports.filter((report) => report.body.name === name).map((report) => report.body.page);
+}
+
+test("monitoring: each page of a visit is measured under its own kind", async ({ page }) => {
+  const pagesOf = await slowClickAfterMoving(page);
+  expect(pagesOf("LCP")).toEqual(["get-involved", "privacy"]);
+  await expect.poll(() => pagesOf("CLS")).toEqual(["get-involved", "privacy"]);
+});
+
+test("monitoring: without soft navigations a slow click still counts where it happened", async ({ page }) => {
+  await page.addInitScript(() => {
+    const types = PerformanceObserver.supportedEntryTypes.filter((type) => type !== "soft-navigation");
+    Object.defineProperty(PerformanceObserver, "supportedEntryTypes", { get: () => types });
+  });
+  const pagesOf = await slowClickAfterMoving(page);
+  // One set for the whole visit: the load stays with the first page.
+  expect(pagesOf("LCP")).toEqual(["get-involved"]);
+});
+
 test("monitoring: a failing collector does not disturb the page", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   const errors: Error[] = [];
