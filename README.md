@@ -106,7 +106,9 @@ vicepreședinte, secretar executiv sau utilizator) și, opțional, asociază un
 profil din echipă. Dacă numele de utilizator rămâne gol, se generează
 `prenume.nume`, fără diacritice. Parola stabilită de administrator
 este temporară și trebuie schimbată la prima autentificare. Conturile nu se
-șterg, ci se dezactivează.
+șterg, ci se dezactivează. Înainte de a crea un cont, de a reseta o parolă sau
+de a schimba rolul, adresa de e-mail ori accesul cuiva, administratorul își
+confirmă identitatea (parolă sau passkey, valabil 10 minute).
 Fiecare utilizator își poate schimba parola din „Parola mea”.
 
 - Fiecare cont are un nume permanent în baza de date: `user_1`, `user_2`, …
@@ -303,7 +305,9 @@ document, browser blocat) se trimite și pe e-mail administratorului și membril
 BEx care au o adresă (alerta de browser blocat doar administratorului). Adresa
 expeditorului no-reply este `SMTP_FROM_EMAIL`. Un e-mail nereușit se reîncearcă
 după 1 min, 5 min, 30 min, 2 h și 12 h; apoi apare ca netrimis în secțiunea
-„E-mailuri”, unde poate fi retrimis. Fără server configurat, e-mailurile
+„E-mailuri”, unde poate fi retrimis. Mesajele publice (idei și sesizări)
+trimit echipei cel mult 30 de e-mailuri pe oră în total; peste limită mesajul se
+salvează și apare în panou, dar fără e-mail, iar administratorul este anunțat. Fără server configurat, e-mailurile
 așteaptă cel mult 72 de ore.
 
 Adresele se editează în secțiunea „Conturi” sau se importă din `backend/`

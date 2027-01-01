@@ -133,6 +133,7 @@ def test_other_account_changes_cancel_the_link(outbox, change: str) -> None:
     token = token_in(outbox[0][1])
     admin, president = browser("198.51.100.233"), browser("198.51.100.234")
     assert login(ADMIN[0], ADMIN[1], admin).status_code == 200
+    assert admin.post("/api/v1/security/confirm", json={"password": ADMIN[1]}).status_code == 204
     [(user_id,)] = rows(f"SELECT id FROM users WHERE username = '{PRESIDENT[0]}'")
     if change == "password":
         assert login(PRESIDENT[0], PRESIDENT[1], president).status_code == 200
