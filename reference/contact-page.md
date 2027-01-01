@@ -12,7 +12,7 @@ Textul se află în `frontend/src/app/contact/page.tsx`. Excepții:
 
 `POST /api/v1/contact` cere numele, e-mailul, subiectul și mesajul.
 
-- Mesajul ajunge pe e-mail la `CONTACT_EMAIL` (implicit `contact@csecneab.ro`), cu `Reply-To` setat la expeditor. Trimiterea folosește coada de e-mailuri, cu aceleași reîncercări.
+- Mesajul ajunge pe e-mail la `CONTACT_EMAIL` (implicit `contact@csecneab.ro`), cu `Reply-To` setat la expeditor. Trimiterea folosește coada de e-mailuri, cu aceleași reîncercări. Peste 30 de mesaje pe oră (de la toți expeditorii la un loc), trimiterea lor se eșalonează la câte unul la 2 minute; niciunul nu se pierde din cauza limitei.
 - După trimitere este șters din baza de date. Dacă nu poate fi trimis, rămâne cel mult 30 de zile, iar administratorul îl poate retrimite din „E-mailuri”. Conținutul lui nu se vede în panou.
 - Administratorul, președintele, secretarul și vicepreședinții bifați primesc în panou doar anunțul că a sosit un mesaj, fără e-mail personal.
 - Limita (5 pe zi per browser, 5 la 15 minute per IP) este comună cu ideile și sesizările (`app/core/message_limits.py`).
