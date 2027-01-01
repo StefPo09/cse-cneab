@@ -25,7 +25,9 @@ def configuration_problem() -> str | None:
     return None
 
 
-def send_email(recipient: str, *, subject: str, message: str) -> None:
+def send_email(
+    recipient: str, *, subject: str, message: str, reply_to: str | None = None
+) -> None:
     problem = configuration_problem()
     if problem:
         raise EmailNotConfigured(problem)
@@ -33,6 +35,8 @@ def send_email(recipient: str, *, subject: str, message: str) -> None:
     email = EmailMessage()
     email["From"] = str(settings.smtp_from_email)
     email["To"] = recipient.strip()
+    if reply_to:
+        email["Reply-To"] = reply_to
     email["Subject"] = " ".join(subject.splitlines()).strip()
     email.set_content(message)
 

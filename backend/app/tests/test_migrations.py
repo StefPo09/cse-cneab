@@ -4,6 +4,7 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+import pytest
 
 from app.core.config import settings
 
@@ -135,3 +136,32 @@ def test_bex_name_migration_updates_seeded_members(
         "Udrea Matei",
         "Briciu Alessia-Gabriela",
     }
+
+
+@pytest.mark.parametrize("role", ["vice_president", "user"])
+def test_contact_messages_go_to_the_chosen_vice_president_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, role: str
+) -> None:
+    database = tmp_path / "contact.sqlite3"
+    monkeypatch.setattr(settings, "database_url", f"sqlite+aiosqlite:///{database.as_posix()}")
+    alembic_config = Config(str(Path(__file__).resolve().parents[2] / "alembic.ini"))
+    command.upgrade(alembic_config, "c5a1e9d3f7b2")
+    with sqlite3.connect(database) as connection:
+        for username, name in (("matei", "Udrea Matei"), ("briana", "Ster Briana-Alexandra")):
+            connection.execute(
+                "INSERT INTO users (id, username, username_key, password_hash, first_name,"
+                " last_name, role, member_id, is_active, must_change_password)"
+                " VALUES (?, ?, ?, 'x', 'A', 'B', ?,"
+                " (SELECT id FROM team_members WHERE name = ?), 1, 0)",
+                # ID 1 has to be an administrator.
+                (2 if username == "matei" else 3, username, username, role, name),
+            )
+
+    command.upgrade(alembic_config, "head")
+    with sqlite3.connect(database) as connection:
+        chosen = connection.execute("SELECT username FROM users WHERE receives_contact").fetchall()
+        assert connection.execute("SELECT COUNT(*) FROM user_roles").fetchone() == (2,)
+    assert chosen == ([("matei",)] if role == "vice_president" else [])
+
+    command.downgrade(alembic_config, "c5a1e9d3f7b2")
+    command.upgrade(alembic_config, "head")

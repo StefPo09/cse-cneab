@@ -1,9 +1,9 @@
-"""In-app notifications for staff, each with a queued e-mail."""
+"""In-app notifications for staff, normally each with a queued e-mail."""
 
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.email_delivery import EmailDelivery
@@ -16,17 +16,20 @@ async def add_staff_notifications(
     *,
     title: str,
     message: str,
-    href: str,
-    details: str,
+    href: str | None = None,
+    details: str | None = None,
     priority: Literal["normal", "important"] = "normal",
     kind: Literal["new", "important", "warning"] | None = None,
     feedback_id: int | None = None,
     roles: tuple[str, ...] = STAFF_ROLES,
+    where: ColumnElement[bool] | None = None,
+    email: bool = True,
 ) -> None:
     """Add to the caller's transaction, so nothing is queued if saving fails."""
-    users = await db.scalars(
-        select(User).where(User.is_active.is_(True), User.role.in_(roles)).order_by(User.id)
-    )
+    statement = select(User).where(User.is_active.is_(True), User.role.in_(roles))
+    if where is not None:
+        statement = statement.where(where)
+    users = await db.scalars(statement.order_by(User.id))
     now = datetime.now(timezone.utc)
     for user in users.all():
         notification = Notification(
@@ -40,7 +43,7 @@ async def add_staff_notifications(
             href=href,
         )
         db.add(notification)
-        if user.email:
+        if email and user.email:
             db.add(EmailDelivery(notification=notification, created_at=now, next_attempt_at=now))
 
 
