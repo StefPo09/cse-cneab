@@ -27,8 +27,16 @@ const json = (body: unknown, status = 200) => ({
   body: JSON.stringify(body),
 });
 
+/** Answers each request with the shape the API has; the homepage asks for several. */
 async function stubApi(page: Page, email: string | null = "presedinte@example.com") {
-  await page.route("**/api/v1/**", (route) => route.fulfill(json(team(email))));
+  await page.route("**/api/v1/**", (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/team-members")) return route.fulfill(json(team(email)));
+    if (path.endsWith("/feed")) return route.fulfill(json({ items: [], next_cursor: null }));
+    if (path.endsWith("/auth/me")) return route.fulfill(json({ detail: "Neautentificat" }, 401));
+    return route.fulfill(json([]));
+  });
+  await page.route("**/_next/image**", (route) => route.abort());
 }
 
 async function fill(page: Page) {
@@ -119,9 +127,14 @@ test("contact form does not send fields made of spaces", async ({ page }) => {
 test("contact links on the homepage lead to the contact page, which fits a phone", async ({
   page,
 }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
   await stubApi(page);
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
+  // Every section has its data by now, so a crash while showing it is caught.
+  await page.waitForLoadState("networkidle");
+  expect(errors).toEqual([]);
 
   await expect(
     page.getByRole("navigation", { name: "Navigare subsol" }).getByRole("link", { name: "Contact" }),
