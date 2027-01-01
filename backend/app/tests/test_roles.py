@@ -31,6 +31,9 @@ def signed_in(account=ADMIN) -> TestClient:
         "/api/v1/auth/login", json={"username": account[0], "password": account[1]}
     )
     assert response.status_code == 200
+    if account == ADMIN:
+        # Account changes need a recent confirmation of identity.
+        assert browser.post("/api/v1/security/confirm", json={"password": account[1]}).status_code == 204
     return browser
 
 

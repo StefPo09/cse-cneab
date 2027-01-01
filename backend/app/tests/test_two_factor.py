@@ -349,6 +349,7 @@ def test_changed_address_suspends_email_codes_and_warns_the_old_one(outbox, cloc
     reauth(client)
     add_email(client, outbox, clock)
     admin = signed_in(ADMIN, "198.51.100.45")
+    reauth(admin, ADMIN)
     [(user_id,)] = rows("SELECT id FROM users WHERE username = ?", PRESIDENT[0])
     changed = admin.patch(f"/api/v1/users/{user_id}", json={"email": "new@example.com"})
     assert changed.status_code == 200
@@ -439,6 +440,7 @@ def test_password_reset_and_deactivation_keep_two_factor(clock) -> None:
     pending = browser()
     login(client=pending)
 
+    reauth(admin, ADMIN)
     reset = admin.post(f"/api/v1/users/{user_id}/password", json={"password": "temporary-password-1"})
     assert reset.status_code == 204
     assert verify(pending, "totp", totp(secret, clock)).status_code == 401

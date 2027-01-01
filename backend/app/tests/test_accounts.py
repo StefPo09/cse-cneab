@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy.engine import make_url
 
 from app.api.v1.endpoints import auth as auth_endpoint
+from app.api.v1.endpoints import users as users_endpoint
 from app.core import users as users_cli
 from app.core.config import settings
 from app.core.db import engine
@@ -46,9 +47,12 @@ def login(browser: TestClient, username: str, password: str):
     return browser.post("/api/v1/auth/login", json={"username": username, "password": password})
 
 
-def signed_in(account=ADMIN, address: str = "198.51.100.200") -> TestClient:
+def signed_in(account=ADMIN, address: str = "198.51.100.200", *, confirmed: bool = True) -> TestClient:
+    """An administrator also confirms their identity, as account changes require."""
     browser = new_client(address)
     assert login(browser, account[0], account[1]).status_code == 200
+    if account == ADMIN and confirmed:
+        assert browser.post("/api/v1/security/confirm", json={"password": account[1]}).status_code == 204
     return browser
 
 
@@ -339,3 +343,72 @@ def test_command_line_recovery(clock) -> None:
     assert len(run_cli(users_cli.describe_users())) == 3
     clock(seconds=31)
     assert login(banned, ADMIN[0], "recovered-password").json()["must_change_password"] is True
+
+
+NEW_ACCOUNT = {"first_name": "Cont", "last_name": "Nou", "role": "user", "password": "temporary-password"}
+
+
+def notices(username: str) -> list[str]:
+    with database() as connection:
+        return [title for (title,) in connection.execute(
+            "SELECT n.title FROM notifications n JOIN users u ON u.id = n.user_id"
+            " WHERE u.username = ?", (username,)
+        )]
+
+
+def test_changes_to_who_can_sign_in_need_a_recent_confirmation() -> None:
+    admin = signed_in(confirmed=False)
+    president_id = account_id(admin, PRESIDENT[0])
+    member_id = signed_in(PRESIDENT).get("/api/v1/auth/me").json()["member_id"]
+    before = admin.get("/api/v1/users").json()
+    url = f"/api/v1/users/{president_id}"
+    refused = [
+        admin.post("/api/v1/users", json=NEW_ACCOUNT),
+        admin.post(f"{url}/password", json={"password": "reset-password-123"}),
+        admin.delete(f"{url}/passkeys"),
+        *(admin.patch(url, json=change) for change in (
+            {"role": "admin"},
+            {"email": "attacker@example.com"},
+            {"username": "taken-over"},
+            {"is_active": False},
+            {"member_id": None},
+        )),
+    ]
+    assert [response.status_code for response in refused] == [403] * len(refused)
+    assert all(response.json()["detail"].startswith("Confirmă-ți identitatea") for response in refused)
+    assert admin.get("/api/v1/users").json() == before
+
+    # The panel sends the whole form; only names differ here.
+    unchanged = {"username": PRESIDENT[0], "email": None, "member_id": member_id, "role": "president"}
+    assert admin.patch(url, json={**unchanged, "first_name": "Alt"}).status_code == 200
+
+
+def test_the_confirmation_expires() -> None:
+    admin = signed_in()
+    with database() as connection, connection:
+        connection.execute("UPDATE auth_sessions SET reauthenticated_at = '2000-01-01 00:00:00'")
+    assert admin.post("/api/v1/users", json=NEW_ACCOUNT).status_code == 403
+
+
+def test_the_owner_hears_about_a_new_role_or_password() -> None:
+    admin = signed_in()
+    president_id = account_id(admin, PRESIDENT[0])
+    assert admin.post(f"/api/v1/users/{president_id}/password", json={"password": "reset-password-123"}).status_code == 204
+    assert admin.patch(f"/api/v1/users/{president_id}", json={"role": "secretary"}).status_code == 200
+    assert notices(PRESIDENT[0]) == [
+        "Parola a fost resetată de un administrator",
+        "Rolul contului a fost schimbat",
+    ]
+    assert notices(ADMIN[0]) == []
+
+
+def test_the_old_address_is_warned_even_about_ones_own_change(monkeypatch: pytest.MonkeyPatch) -> None:
+    warned: list[str] = []
+    monkeypatch.setattr(users_endpoint.mailer, "configuration_problem", lambda: None)
+    monkeypatch.setattr(users_endpoint, "_warn_old_address", warned.append)
+    admin = signed_in()
+    url = f"/api/v1/users/{account_id(admin, ADMIN[0])}"
+    assert admin.patch(url, json={"email": "first@example.com"}).status_code == 200
+    assert warned == []
+    assert admin.patch(url, json={"email": "second@example.com"}).status_code == 200
+    assert warned == ["first@example.com"]
