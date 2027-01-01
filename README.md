@@ -159,6 +159,11 @@ origine neautorizată.
   dublează până la 15 minute. Se resetează după 24 de ore fără eșecuri. Un
   browser care s-a autentificat în contul respectiv în ultimele 90 de zile nu
   este întârziat. Baza de date păstrează doar un HMAC al adresei.
+- **Întârziere pe cont.** După 20 de încercări nereușite pentru același nume de
+  utilizator, de la oricâte adrese, se aplică aceeași pauză. Browserele obișnuite
+  ale proprietarului și passkey-urile nu sunt întârziate.
+- **Parole noi.** Sunt respinse parolele prea folosite, formate doar din cifre
+  sau care conțin numele de utilizator.
 
 Sesiunile sunt înregistrate în `auth_sessions` și pot fi revocate: la logout,
 la schimbarea sau resetarea parolei și la dezactivarea contului. În producție

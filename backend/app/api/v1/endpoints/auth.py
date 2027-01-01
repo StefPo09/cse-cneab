@@ -23,16 +23,19 @@ from app.core.auth import (
 from app.core import two_factor
 from app.core.config import settings
 from app.core.email import configuration_problem
+from app.core.passkeys import user_passkeys
 from app.core.password_reset import create_reset_links, send_reset_emails, token_hash
 from app.core.notifications import add_staff_notifications, describe, local_time
 from app.core.db import get_db
 from app.core.login_delay import (
+    FREE_ACCOUNT_FAILURES,
+    account_key,
     client_ip_key,
     is_known_browser,
     release_attempt,
     reserve_attempt,
 )
-from app.core.passwords import hash_password, needs_rehash, verify_password
+from app.core.passwords import hash_password, needs_rehash, password_weakness, verify_password
 from app.core.security import check_current_password, describe_browser, notify_owner, record_event, utc
 from app.core.sessions import start_session
 from app.models.auth_session import AuthSession
@@ -236,8 +239,16 @@ async def login(
     # A browser that already signed in to this account skips the IP delay, so
     # that others on the same network cannot hold its owner up.
     reserved = user_id is None or not await is_known_browser(db, browser_hash, user_id, now)
+    name_key = account_key(payload.username)
     if reserved:
         await reserve_attempt(db, ip_key, now)
+        try:
+            await reserve_attempt(db, name_key, now, free=FREE_ACCOUNT_FAILURES)
+        except HTTPException:
+            # The account is delayed, so this address did not try a password.
+            await release_attempt(db, ip_key)
+            await db.commit()
+            raise
     else:
         await db.commit()
 
@@ -254,12 +265,14 @@ async def login(
     if not await _check_member(db, user):
         if reserved:
             await release_attempt(db, ip_key)
+            await release_attempt(db, name_key)
             await db.commit()
         raise HTTPException(status_code=503, detail="Contul BEx nu este asociat unui membru activ.")
     if needs_rehash(user.password_hash):
         user.password_hash = await hash_password(payload.password)
     if reserved:
         await release_attempt(db, ip_key)
+        await release_attempt(db, name_key)
 
     if await two_factor.is_enabled(db, user.id):
         # No session and no reset of the failure counter until the second step.
@@ -378,8 +391,16 @@ async def verify_second_factor(
 
 
 @router.get("/me", response_model=UserResponse)
-async def get_me(user: CurrentUser = Depends(get_authenticated_user)) -> UserResponse:
-    return to_response(user)
+async def get_me(
+    user: CurrentUser = Depends(get_authenticated_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserResponse:
+    response = to_response(user)
+    if user.role == "admin":
+        response.second_step_missing = not (
+            await two_factor.is_enabled(db, user.id) or await user_passkeys(db, user.id)
+        )
+    return response
 
 
 @router.post("/password", status_code=status.HTTP_204_NO_CONTENT)
@@ -394,6 +415,8 @@ async def change_password(
     await check_current_password(db, user, payload.current_password, _utc_now())
     if payload.new_password == payload.current_password:
         raise HTTPException(status_code=422, detail="Parola nouă trebuie să fie diferită.")
+    if weakness := password_weakness(payload.new_password, user.username):
+        raise HTTPException(status_code=422, detail=weakness)
     user.password_hash = await hash_password(payload.new_password)
     user.must_change_password = False
     await record_event(db, user.id, "password_changed", request=request)
@@ -440,8 +463,14 @@ async def reset_password(
     validate_request_origin(request)
     hashed = token_hash(payload.token)
     usable = (PasswordResetToken.token_hash == hashed, PasswordResetToken.expires_at > _utc_now())
-    if await db.scalar(select(PasswordResetToken.user_id).where(*usable)) is None:
+    username = await db.scalar(
+        select(User.username).join(PasswordResetToken, PasswordResetToken.user_id == User.id).where(*usable)
+    )
+    if username is None:
         raise HTTPException(status_code=400, detail=INVALID_LINK)
+    # Checked before the link is used up, so it still works for a better password.
+    if weakness := password_weakness(payload.new_password, username):
+        raise HTTPException(status_code=422, detail=weakness)
     password_hash = await hash_password(payload.new_password)
     # Deleting is what uses the link up, so two requests cannot both succeed.
     user_id = await db.scalar(
