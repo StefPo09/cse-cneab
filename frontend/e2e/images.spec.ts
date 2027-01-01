@@ -201,7 +201,7 @@ test("images: portraits and covers request the size they are shown at", async ({
   expect(await requestedWidth(cover)).toBe(640);
 });
 
-test("images: the team header shows the whole group photo below its text", async ({ page }) => {
+test("images: the team header shows every head below the text, over the group photo", async ({ page }) => {
   await stub(page, { "team-members": [] });
 
   for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 800 }]) {
@@ -212,16 +212,25 @@ test("images: the team header shows the whole group photo below its text", async
     // Rejects if the optimizer refuses the file.
     await photo.evaluate((element: HTMLImageElement) => element.decode());
 
-    // The whole group stays visible: the photo starts below the text and the logo.
-    const box = (await photo.boundingBox())!;
-    for (const above of [
-      page.getByText("Colegiul Național Economic „Andrei Bârseanu” · Brașov"),
-      page.getByRole("img", { name: "Sigla Biroului executiv al CȘE CNEAB" }),
-    ]) {
-      const other = (await above.boundingBox())!;
-      expect(box.y).toBeGreaterThanOrEqual(other.y + other.height);
-    }
-    expect(box.width).toBe(viewport.width);
+    // The photo is behind the logo, shown whole in width, with every head below
+    // the text and the logo: the tallest hair starts 27.9% of the width down.
+    // Measured in one step, so scrolling cannot move one box against another.
+    const layout = await page.locator("section.brand-hero").evaluate((hero) => {
+      const box = (selector: string) => hero.querySelector(selector)!.getBoundingClientRect();
+      const photo = box('img[alt^="Fotografie de grup"]');
+      const logo = box('img[alt^="Sigla"]');
+      return {
+        width: photo.width,
+        photoTop: photo.top,
+        heads: photo.top + 0.279 * photo.width,
+        logoBottom: logo.bottom,
+        textBottom: box("p:last-of-type").bottom,
+      };
+    });
+    expect(layout.width).toBe(viewport.width);
+    expect(layout.heads).toBeGreaterThan(layout.logoBottom);
+    expect(layout.heads).toBeGreaterThan(layout.textBottom);
+    expect(layout.photoTop).toBeLessThan(layout.logoBottom);
     expect(await noHorizontalOverflow(page)).toBe(true);
   }
 });
