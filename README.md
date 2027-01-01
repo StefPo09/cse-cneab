@@ -106,7 +106,9 @@ vicepreședinte, secretar executiv sau utilizator) și, opțional, asociază un
 profil din echipă. Dacă numele de utilizator rămâne gol, se generează
 `prenume.nume`, fără diacritice. Parola stabilită de administrator
 este temporară și trebuie schimbată la prima autentificare. Conturile nu se
-șterg, ci se dezactivează.
+șterg, ci se dezactivează. Înainte de a crea un cont, de a reseta o parolă sau
+de a schimba rolul, adresa de e-mail ori accesul cuiva, administratorul își
+confirmă identitatea (parolă sau passkey, valabil 10 minute).
 Fiecare utilizator își poate schimba parola din „Parola mea”.
 
 - Fiecare cont are un nume permanent în baza de date: `user_1`, `user_2`, …

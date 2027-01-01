@@ -1,4 +1,8 @@
-"""Account management and login bans. Administrators only."""
+"""Account management and login bans. Administrators only.
+
+Changes that decide who can get into an account need a recent confirmation of
+identity, so that a stolen session cannot take accounts over.
+"""
 
 import logging
 
@@ -49,6 +53,8 @@ logger = logging.getLogger(__name__)
 users_router = APIRouter()
 bans_router = APIRouter()
 admin_only = require_roles("admin")
+# The other fields of an account do not affect who can sign in or what they may do.
+ACCESS_FIELDS = ("username", "email", "role", "is_active", "member_id")
 
 
 async def _get_user(db: AsyncSession, user_id: int) -> User:
@@ -206,7 +212,7 @@ async def reject_two_factor_recovery(
 @users_router.post("", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
 async def create_user(
     payload: UserCreate,
-    _: CurrentUser = Depends(admin_only),
+    _: CurrentUser = Depends(admin_reauthenticated),
     db: AsyncSession = Depends(get_db),
 ) -> User:
     username = payload.username or await suggest_username(
@@ -248,6 +254,9 @@ async def update_user(
 ) -> User:
     user = await _get_user(db, user_id)
     updates = payload.model_dump(exclude_unset=True)
+    # The panel sends the whole form, so only a different value counts.
+    if any(key in updates and updates[key] != getattr(user, key) for key in ACCESS_FIELDS):
+        await recently_confirmed(current, db)
     required_fields = ("username", "first_name", "last_name", "role", "is_active", "receives_contact")
     for required in required_fields:
         if required in updates and updates[required] is None:
@@ -280,10 +289,11 @@ async def update_user(
     old_email_to_warn = None
     if "email" in updates and updates["email"] != user.email:
         await cancel_reset_links(db, user.id)
+        # Whoever had the address hears about it, even if they made the change.
+        old_email_to_warn = user.email
         row = await db.get(TwoFactorSettings, user.id)
         if row is not None and row.email_enabled_at is not None:
             # Codes stop until the new address is verified by the owner.
-            old_email_to_warn = user.email
             await record_event(db, user.id, "email_changed", actor_id=current.id)
             notify_owner(
                 db, user, "Adresa de e-mail a contului a fost schimbată",
@@ -304,6 +314,11 @@ async def update_user(
         await _check_limit(db, user.role)
     if updates.get("is_active") is False:
         await end_user_access(db, user.id)
+    if user.id != current.id and user.role != previous[0]:
+        notify_owner(
+            db, user, "Rolul contului a fost schimbat",
+            "Un administrator a schimbat rolul contului tău.",
+        )
     await db.commit()
     await db.refresh(user)
     if old_email_to_warn and mailer.configuration_problem() is None:
@@ -327,7 +342,7 @@ def _warn_old_address(address: str) -> None:
 async def reset_password(
     user_id: int,
     payload: PasswordReset,
-    current: CurrentUser = Depends(admin_only),
+    current: CurrentUser = Depends(admin_reauthenticated),
     db: AsyncSession = Depends(get_db),
 ) -> None:
     if user_id == current.id:
@@ -337,6 +352,10 @@ async def reset_password(
     user.must_change_password = True
     await end_user_access(db, user.id)
     await record_event(db, user.id, "password_reset_by_admin", actor_id=current.id)
+    notify_owner(
+        db, user, "Parola a fost resetată de un administrator",
+        "Un administrator ți-a setat o parolă temporară și a închis sesiunile contului tău.",
+    )
     await db.commit()
 
 
@@ -344,7 +363,7 @@ async def reset_password(
 async def remove_passkeys(
     user_id: int,
     request: Request,
-    current: CurrentUser = Depends(admin_only),
+    current: CurrentUser = Depends(admin_reauthenticated),
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Recovery for someone who lost their passkeys. Their password still works."""

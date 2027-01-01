@@ -17,6 +17,7 @@ import { AdminPanelContext } from "@/components/admin-shared";
 import { LoadError } from "@/components/load-error";
 import { AdminListSkeleton } from "@/components/skeleton";
 import { AdminTwoFactorRecovery } from "@/components/admin-two-factor-recovery";
+import { useIdentityConfirmation } from "@/components/admin-identity-confirmation";
 import { useResource } from "@/lib/use-resource";
 
 // The API keeps the first account an active administrator.
@@ -35,6 +36,7 @@ export function AdminAccounts({ currentUsername }: { currentUsername: string }) 
   const members = team.data ?? [];
   const [loggedInUsername, setLoggedInUsername] = useState(currentUsername);
   const [busy, setBusy] = useState(false);
+  const identity = useIdentityConfirmation();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const shownError =
@@ -48,7 +50,7 @@ export function AdminAccounts({ currentUsername }: { currentUsername: string }) 
     setError("");
     setNotice("");
     try {
-      await action();
+      await identity.withConfirmation(action);
       await Promise.all([accountList.refresh(), onSaved()]);
       setNotice(success);
       return true;
@@ -126,6 +128,8 @@ export function AdminAccounts({ currentUsername }: { currentUsername: string }) 
         ) : (
           <AdminListSkeleton label="Se încarcă conturile..." />
         ))}
+
+      {identity.fields}
 
       <div className="mt-5 grid gap-4">
         {accounts.map((account) => (
@@ -339,7 +343,11 @@ export function AdminAccounts({ currentUsername }: { currentUsername: string }) 
       </div>
 
       {accountList.data && (
-        <AdminTwoFactorRecovery accounts={accounts} currentUsername={loggedInUsername} />
+        <AdminTwoFactorRecovery
+          accounts={accounts}
+          currentUsername={loggedInUsername}
+          withConfirmation={identity.withConfirmation}
+        />
       )}
 
       <h3 className="mt-7 font-serif text-lg font-bold text-brand-navy">
