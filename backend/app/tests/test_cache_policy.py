@@ -85,3 +85,9 @@ def test_an_answer_that_sets_a_cookie_is_not_cached(monkeypatch: pytest.MonkeyPa
 
     assert "set-cookie" in response.headers
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_api_answers_are_never_sniffed_for_another_type() -> None:
+    client = TestClient(app)
+    for path in ("/api/v1/faq", "/api/v1/auth/me", "/api/v1/nothing-here"):
+        assert client.get(path).headers["X-Content-Type-Options"] == "nosniff"

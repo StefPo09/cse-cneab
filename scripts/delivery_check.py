@@ -150,6 +150,19 @@ def check_source_maps(site: Site, assets: set[str]) -> None:
         site.expect(status == 404, f"{path}.map: source map is public ({status})")
 
 
+def check_security(site: Site) -> None:
+    for path in PAGES:
+        _, headers, _ = site.get(path)
+        for name, wanted in (
+            ("x-content-type-options", "nosniff"),
+            ("x-frame-options", "sameorigin"),
+            ("referrer-policy", "strict-origin-when-cross-origin"),
+            ("content-security-policy", "frame-ancestors 'self'"),
+        ):
+            site.expect(wanted in headers.get(name, "").lower(),
+                        f"{path}: {name} is not {wanted} ({headers.get(name)})")
+
+
 def check_https(site: Site) -> None:
     _, headers, _ = site.get("/")
     site.expect("strict-transport-security" in headers, "/: no Strict-Transport-Security")
@@ -185,6 +198,7 @@ def main(arguments: list[str]) -> int:
         check_source_maps(site, assets)
         check_mutable(site)
         check_private(site)
+        check_security(site)
         if site.scheme == "https":
             check_https(site)
         report(site, assets)
