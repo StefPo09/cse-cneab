@@ -32,6 +32,8 @@ async def apply_cache_policy(request: Request, call_next) -> Response:
     path = request.url.path
     if not path.startswith("/api/v1/"):
         return response
+    # Next.js adds no headers of its own to what it proxies.
+    response.headers["X-Content-Type-Options"] = "nosniff"
     # A delivered upload already says who may keep it; an error still gets no-store.
     if path.startswith(MEDIA_URL_PREFIX) and response.status_code < 400:
         return response

@@ -20,6 +20,8 @@ Lanțul este `browser → nginx (TLS) → next start → FastAPI`. Nu există CD
 | `/api/v1/*` | backend (`app/core/cache_policy.py`); Next.js doar le transmite | `no-store`, cu excepția listei publice |
 | `/pwa/manifest` | ruta Next.js | `private, no-store` |
 | Source maps | nu se publică | 404 |
+| `nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy` | `delivery-headers.ts` | tot ce servește Next.js; pe `/api/` backendul trimite `nosniff` |
+| `Content-Security-Policy` (încadrare, `object`, `base`, formulare) | `delivery-headers.ts` | tot în afară de `/api/` (vizualizatorul PDF nu merge sub CSP); scripturile nu sunt restricționate |
 
 nginx nu trebuie să păstreze răspunsuri (`proxy_cache`), să rescrie
 `Cache-Control` sau să comprime din nou.

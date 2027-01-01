@@ -2,6 +2,9 @@
 
 Call `admit_message` before saving and `count_message` in the transaction that
 saves the message.
+
+The limits per sender do not bound how much e-mail many senders cause, so the
+e-mails are also capped for the whole site. That cap never refuses a message.
 """
 
 from dataclasses import dataclass
@@ -10,16 +13,20 @@ import hmac
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, Request, status
-from sqlalchemy import case, delete, select, update
+from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.client_ip import limit_bytes, normalized_client_ip
 from app.core.config import settings
+from app.core.notifications import add_staff_notifications
+from app.core.security import utc
 from app.core.timezones import romanian_now
+from app.models.email_delivery import EmailDelivery
 from app.models.feedback_daily_limit import FeedbackDailyLimit
 from app.models.feedback_rate_limit import FeedbackRateLimit
+from app.models.notification import Notification
 
 MAX_FEEDBACK_SUBMISSIONS = 5
 FEEDBACK_SUBMISSION_WINDOW = timedelta(minutes=15)
@@ -27,6 +34,15 @@ FEEDBACK_LOCKOUT = timedelta(minutes=15)
 FEEDBACK_RATE_LIMIT_RETENTION = timedelta(days=1)
 # Ideas, complaints and contact messages together, per browser and Romanian calendar day.
 MAX_DAILY_FEEDBACK = 5
+# E-mails caused by public messages, per hour and for all senders together.
+MAX_PUBLIC_EMAILS_PER_HOUR = 30
+PUBLIC_EMAIL_WINDOW = timedelta(hours=1)
+# Keys of the two site-wide counters; no address hashes to these.
+STAFF_EMAIL_COUNTER = "site:staff-email"
+CONTACT_EMAIL_COUNTER = "site:contact-email"
+# Above the cap, contact messages leave the queue this far apart.
+CONTACT_SPACING = PUBLIC_EMAIL_WINDOW / MAX_PUBLIC_EMAILS_PER_HOUR
+FLOOD_TITLE = "Multe mesaje de pe site"
 
 
 def _utc_now() -> datetime:
@@ -203,3 +219,79 @@ async def admit_message(db: AsyncSession, request: Request) -> Admission:
 
 async def count_message(db: AsyncSession, admission: Admission) -> None:
     await _count_daily_submission(db, admission.browser_hash, admission.today)
+
+
+async def _take_email_slots(db: AsyncSession, counter: str, wanted: int) -> bool:
+    """Count `wanted` e-mails against this hour's cap, or refuse all of them.
+
+    Call in the transaction that queues them, after a write: SQLite's lock then
+    keeps simultaneous requests from passing the cap together.
+    """
+    now = _utc_now()
+    expired = FeedbackRateLimit.window_started_at <= now - PUBLIC_EMAIL_WINDOW
+    counted = await db.scalar(
+        insert(FeedbackRateLimit)
+        .values(client_ip_hash=counter, submission_count=wanted, window_started_at=now)
+        .on_conflict_do_update(
+            index_elements=[FeedbackRateLimit.client_ip_hash],
+            set_={
+                "submission_count": case(
+                    (expired, wanted), else_=FeedbackRateLimit.submission_count + wanted
+                ),
+                "window_started_at": case(
+                    (expired, now), else_=FeedbackRateLimit.window_started_at
+                ),
+            },
+            where=expired
+            | (FeedbackRateLimit.submission_count + wanted <= MAX_PUBLIC_EMAILS_PER_HOUR),
+        )
+        .returning(FeedbackRateLimit.submission_count)
+    )
+    return counted is not None
+
+
+async def _report_flood(db: AsyncSession) -> None:
+    """One unread panel notice for the administrators; never e-mailed."""
+    unread = await db.scalar(
+        select(Notification.id)
+        .where(Notification.title == FLOOD_TITLE, Notification.read_at.is_(None))
+        .limit(1)
+    )
+    if unread is None:
+        await add_staff_notifications(
+            db,
+            title=FLOOD_TITLE,
+            message=(
+                "Au sosit foarte multe mesaje prin formularele site-ului, așa că o parte "
+                "dintre e-mailuri sunt oprite sau amânate. Verifică ideile și sesizările în panou."
+            ),
+            priority="important",
+            kind="warning",
+            roles=("admin",),
+            email=False,
+        )
+
+
+async def reserve_staff_emails(db: AsyncSession, recipients: int) -> bool:
+    """Whether the staff may be e-mailed about one more public message."""
+    if await _take_email_slots(db, STAFF_EMAIL_COUNTER, recipients):
+        return True
+    await _report_flood(db)
+    return False
+
+
+async def contact_send_time(db: AsyncSession, now: datetime) -> datetime:
+    """When to e-mail a contact message: at once, or in turn above the cap.
+
+    It exists only as an e-mail, so it is postponed and never skipped.
+    """
+    if await _take_email_slots(db, CONTACT_EMAIL_COUNTER, 1):
+        return now
+    await _report_flood(db)
+    latest = await db.scalar(
+        select(func.max(EmailDelivery.next_attempt_at)).where(
+            EmailDelivery.contact_message_id.is_not(None),
+            EmailDelivery.status == "pending",
+        )
+    )
+    return max(now, utc(latest) or now) + CONTACT_SPACING

@@ -1,4 +1,4 @@
-/** `Cache-Control` set by this app (see reference/asset-delivery.md). */
+/** `Cache-Control` and security headers set by this app (see reference/asset-delivery.md). */
 
 // Without this Next.js sends prerendered pages with `s-maxage=31536000`, and a
 // shared cache would serve HTML that names files the next deploy deletes. The
@@ -30,7 +30,30 @@ const PUBLIC_PICTURES = [
 
 const cacheControl = (value: string) => [{ key: "Cache-Control", value }];
 
+const headerList = (values: Record<string, string>) =>
+  Object.entries(values).map(([key, value]) => ({ key, value }));
+
+// For everything Next.js serves itself. Answers proxied from the API do not get
+// these; the API sets its own (app/core/cache_policy.py).
+const ALWAYS = headerList({
+  "X-Content-Type-Options": "nosniff",
+  // Same origin, not DENY: the documents page previews uploaded PDFs in a frame.
+  "X-Frame-Options": "SAMEORIGIN",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+});
+
+// Never for /api: Chrome's PDF viewer does not work under a content security
+// policy, and the API sets its own on other uploads. Scripts are not restricted:
+// that needs a nonce in every page, which prerendered pages cannot have.
+const PAGES_ONLY = headerList({
+  "Content-Security-Policy":
+    "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+});
+
 export const deliveryHeaders = [
+  { source: "/:path*", headers: ALWAYS },
+  { source: "/((?!api/).*)", headers: PAGES_ONLY },
   ...PRERENDERED_PAGES.map((source) => ({ source, headers: cacheControl(PAGE_CACHE) })),
   ...PUBLIC_PICTURES.map((source) => ({ source, headers: cacheControl(PICTURE_CACHE) })),
 ];

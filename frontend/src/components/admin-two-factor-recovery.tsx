@@ -3,14 +3,13 @@
 import { useState } from "react";
 
 import {
-  ApiError,
-  confirmWithPassword,
   decideTwoFactorRecovery,
   getTwoFactorAccounts,
   requestTwoFactorRecovery,
 } from "@/lib/admin-api";
 import type { Account } from "@/lib/api";
 import { Field } from "@/components/admin-ui";
+import type { ConfirmedChange } from "@/components/admin-identity-confirmation";
 import { formatDate, useAdminAction } from "@/components/admin-shared";
 import { LoadError } from "@/components/load-error";
 import { useResource } from "@/lib/use-resource";
@@ -19,14 +18,14 @@ import { useResource } from "@/lib/use-resource";
 export function AdminTwoFactorRecovery({
   accounts,
   currentUsername,
+  withConfirmation,
 }: {
   accounts: Account[];
   currentUsername: string;
+  withConfirmation: ConfirmedChange;
 }) {
   const list = useResource(getTwoFactorAccounts);
   const action = useAdminAction(list.refresh);
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
   const [userId, setUserId] = useState("");
   const [reason, setReason] = useState("");
   const [verified, setVerified] = useState(false);
@@ -40,20 +39,7 @@ export function AdminTwoFactorRecovery({
 
   /** Every recovery step needs the administrator to prove who they are. */
   const confirmed = (change: () => Promise<unknown>, success: string) =>
-    action.run(async () => {
-      try {
-        await change();
-      } catch (changeError) {
-        const unconfirmed =
-          changeError instanceof ApiError &&
-          changeError.status === 403 &&
-          changeError.message.startsWith("Confirmă-ți identitatea");
-        if (!unconfirmed) throw changeError;
-        if (!password) throw new Error("Completează parola ta pentru a confirma identitatea.");
-        await confirmWithPassword(password, code ? "totp" : undefined, code || undefined);
-        await change();
-      }
-    }, success);
+    action.run(() => withConfirmation(change), success);
 
   return (
     <div className="mt-7 grid gap-4">
@@ -61,7 +47,7 @@ export function AdminTwoFactorRecovery({
       <p className="text-sm leading-6 text-text-secondary">
         Doar după ce ai verificat personal identitatea. Se dezactivează verificarea în doi pași și se
         închid sesiunile. Pentru un administrator este nevoie de aprobarea altui administrator. Identitatea
-        ta se poate confirma și din secțiunea „Securitate”.
+        ta se confirmă mai sus sau din secțiunea „Securitate”.
       </p>
       {!list.data && list.status === "error" && (
         <LoadError message={list.error?.message ?? ""} onRetry={list.refresh} />
@@ -81,26 +67,6 @@ export function AdminTwoFactorRecovery({
       ) : (
         list.data && (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Parola ta">
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  className="admin-input"
-                />
-              </Field>
-              <Field label="Codul tău din aplicație (dacă folosești doi pași)">
-                <input
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  className="admin-input"
-                />
-              </Field>
-            </div>
             {list.data.pending.map((item) => (
               <article key={item.id} className="grid gap-2 border border-border-subtle bg-bg-page p-4 text-sm">
                 <p>
