@@ -20,6 +20,7 @@ const PRERENDERED_PAGES = [
 ];
 
 const PUBLIC_PICTURES = [
+  "/bex-group.jpg",
   "/bex-logo.png",
   "/cse-cneab-logo.png",
   "/icon-192.png",

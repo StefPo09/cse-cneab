@@ -68,8 +68,8 @@ export default function TeamPage() {
         </div>
       </header>
 
-      <section className="brand-hero px-5 py-14 text-white md:py-20">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 md:grid-cols-[1fr_340px] md:gap-16">
+      <section className="brand-hero pt-14 text-white md:pt-20">
+        <div className="mx-auto grid max-w-7xl px-5 items-center gap-10 md:grid-cols-[1fr_340px] md:gap-16">
           <div>
             <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
               Biroul executiv
@@ -94,6 +94,20 @@ export default function TeamPage() {
             />
           </div>
         </div>
+        {/* The photo sits below the text and the logo, so they cover no face. */}
+        <div className="relative mt-8 aspect-[25/9]">
+          <Image
+            src="/bex-group.jpg"
+            alt="Fotografie de grup cu membrii Biroului executiv"
+            fill
+            loading="eager"
+            fetchPriority="high"
+            sizes="100vw"
+            className="object-cover object-[center_52%]"
+          />
+          <div aria-hidden="true" className="absolute inset-0 bg-brand-navy/30" />
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1/5 bg-linear-to-b from-brand-navy to-transparent" />
+        </div>
       </section>
 
       <section className="px-5 py-12 md:py-16">
@@ -110,10 +124,6 @@ export default function TeamPage() {
                 Membrii Biroului executiv
               </h2>
             </div>
-            <p className="max-w-md text-sm leading-6 text-text-secondary">
-              Echipa este actualizată pe măsură ce membrii și rolurile sunt
-              publicate.
-            </p>
           </div>
           <ServerTeamGrid />
         </div>

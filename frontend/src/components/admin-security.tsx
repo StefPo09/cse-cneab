@@ -326,6 +326,11 @@ export function AdminSecurity() {
           cheie de securitate. Un passkey sincronizat poate apărea pe mai multe
           dispozitive, în funcție de furnizorul tău. Parola rămâne valabilă.
         </p>
+        <p className="mt-2 text-sm text-text-secondary">
+          După „Adaugă passkey”, browserul îți cere să îl salvezi: în Bitwarden,
+          Google, iCloud, pe telefon sau pe o cheie de securitate. Numele de mai
+          jos doar te ajută să îl recunoști în listă.
+        </p>
         {passkeys.length === 0 ? (
           <p className="mt-3 text-sm text-text-secondary">Nu ai niciun passkey.</p>
         ) : (
@@ -342,17 +347,23 @@ export function AdminSecurity() {
                 name="label"
                 required
                 maxLength={60}
-                placeholder="Telefonul meu"
+                placeholder="Bitwarden, Google, telefon..."
                 className="admin-input"
               />
             </Field>
             <button
               type="submit"
               disabled={busy || !confirmed || !supported}
+              aria-describedby={confirmed ? undefined : "passkey-add-hint"}
               className="admin-primary-button"
             >
               Adaugă passkey
             </button>
+            {!confirmed && (
+              <p id="passkey-add-hint" className="w-full text-sm text-status-warning">
+                Butonul se activează după ce îți confirmi identitatea, mai sus.
+              </p>
+            )}
           </form>
         )}
       </section>

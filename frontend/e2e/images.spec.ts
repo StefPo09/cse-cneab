@@ -201,6 +201,31 @@ test("images: portraits and covers request the size they are shown at", async ({
   expect(await requestedWidth(cover)).toBe(640);
 });
 
+test("images: the team header shows the whole group photo below its text", async ({ page }) => {
+  await stub(page, { "team-members": [] });
+
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 800 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/echipa");
+    const photo = page.getByRole("img", { name: "Fotografie de grup cu membrii Biroului executiv" });
+    await expect(photo).toHaveAttribute("fetchpriority", "high");
+    // Rejects if the optimizer refuses the file.
+    await photo.evaluate((element: HTMLImageElement) => element.decode());
+
+    // The whole group stays visible: the photo starts below the text and the logo.
+    const box = (await photo.boundingBox())!;
+    for (const above of [
+      page.getByText("Colegiul Național Economic „Andrei Bârseanu” · Brașov"),
+      page.getByRole("img", { name: "Sigla Biroului executiv al CȘE CNEAB" }),
+    ]) {
+      const other = (await above.boundingBox())!;
+      expect(box.y).toBeGreaterThanOrEqual(other.y + other.height);
+    }
+    expect(box.width).toBe(viewport.width);
+    expect(await noHorizontalOverflow(page)).toBe(true);
+  }
+});
+
 test("images: loading moves nothing and fits a phone screen", async ({ page }) => {
   await stub(page, { "posts/feed": feedPage([post(1, approved), post(2, elsewhere)]) });
   let release = () => {};
