@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
-from app.core.message_limits import admit_message, count_message
+from app.core.message_limits import admit_message, count_message, reserve_staff_emails
 from app.core.notifications import add_staff_notifications, describe
 from app.models.feedback import CLOSED_STATUSES, Feedback
 from app.schemas.feedback import FeedbackCreate, FeedbackResponse, FeedbackUpdate
@@ -78,6 +78,7 @@ async def create_feedback(
             ("Mesaj", feedback.message),
         ),
         feedback_id=feedback.id,
+        email_budget=reserve_staff_emails,
     )
     await db.commit()
     await db.refresh(feedback)
