@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { NewsHeader } from "@/components/news-header";
 import { ServerNewsArchive } from "@/components/server/public-content";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
   title: "Noutăți și anunțuri | Consiliul Școlar al Elevilor CNEAB",
@@ -37,19 +38,17 @@ export default function NewsPage() {
           </Link>
         </div>
       </section>
-      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · Noutăți</p>
-          <nav aria-label="Navigare subsol" className="flex gap-5 text-white/75">
-            <Link className="transition hover:text-white" href="/">
-              Acasă
-            </Link>
-            <Link className="transition hover:text-white" href="/evenimente">
-              Evenimente
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter>
+        <p className="font-semibold">CȘE CNEAB · Noutăți</p>
+        <nav aria-label="Navigare subsol" className="flex gap-5 text-white/75">
+          <Link className="transition hover:text-white" href="/">
+            Acasă
+          </Link>
+          <Link className="transition hover:text-white" href="/evenimente">
+            Evenimente
+          </Link>
+        </nav>
+      </SiteFooter>
     </main>
   );
 }

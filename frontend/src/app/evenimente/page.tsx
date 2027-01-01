@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { ServerEventsList } from "@/components/server/public-content";
 import { SearchLink } from "@/components/search-link";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
   title: "Evenimente | Consiliul Școlar al Elevilor CNEAB",
@@ -78,28 +79,26 @@ export default function EventsPage() {
         <ServerEventsList />
       </section>
 
-      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · Evenimente</p>
-          <nav aria-label="Navigare subsol" className="flex gap-5 text-white/75">
-            <Link className="transition hover:text-white" href="/">
-              Acasă
-            </Link>
-            <Link className="transition hover:text-white" href="/echipa">
-              Biroul executiv
-            </Link>
-            <Link className="transition hover:text-white" href="/sondaje">
-              Sondaje
-            </Link>
-            <Link className="transition hover:text-white" href="/documente">
-              Documente
-            </Link>
-            <Link className="transition hover:text-white" href="/#trimite-idee">
-              Feedback
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter>
+        <p className="font-semibold">CȘE CNEAB · Evenimente</p>
+        <nav aria-label="Navigare subsol" className="flex gap-5 text-white/75">
+          <Link className="transition hover:text-white" href="/">
+            Acasă
+          </Link>
+          <Link className="transition hover:text-white" href="/echipa">
+            Biroul executiv
+          </Link>
+          <Link className="transition hover:text-white" href="/sondaje">
+            Sondaje
+          </Link>
+          <Link className="transition hover:text-white" href="/documente">
+            Documente
+          </Link>
+          <Link className="transition hover:text-white" href="/#trimite-idee">
+            Feedback
+          </Link>
+        </nav>
+      </SiteFooter>
     </main>
   );
 }

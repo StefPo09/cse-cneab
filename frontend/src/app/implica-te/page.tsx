@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewsHeader } from "@/components/news-header";
+import { SiteFooter } from "@/components/site-footer";
 
 // Who may change this text and what needs approval: reference/get-involved-page.md.
 export const metadata: Metadata = {
@@ -212,14 +213,12 @@ export default function GetInvolvedPage() {
         </Section>
       </div>
 
-      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-        <div className="mx-auto flex max-w-4xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · Implică-te</p>
-          <Link className="text-white/75 transition hover:text-white" href="/">
-            Înapoi la pagina principală
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter>
+        <p className="font-semibold">CȘE CNEAB · Implică-te</p>
+        <Link className="text-white/75 transition hover:text-white" href="/">
+          Înapoi la pagina principală
+        </Link>
+      </SiteFooter>
     </main>
   );
 }

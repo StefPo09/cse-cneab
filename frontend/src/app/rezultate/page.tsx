@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { NewsHeader } from "@/components/news-header";
 import { ServerResultsArchive } from "@/components/server/public-content";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
   title: "Ce am făcut | Consiliul Școlar al Elevilor CNEAB",
@@ -37,6 +38,7 @@ export default function ResultsPage() {
           </Link>
         </div>
       </section>
+      <SiteFooter />
     </main>
   );
 }

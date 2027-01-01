@@ -14,6 +14,7 @@ import { getPublishedEventBySlug } from "@/lib/server/events";
 import { absoluteSiteUrl } from "@/lib/site";
 import { SearchLink } from "@/components/search-link";
 import { shareMetadata } from "@/lib/share-metadata";
+import { SiteFooter } from "@/components/site-footer";
 
 type EventPageProps = {
   params: Promise<{ slug: string }>;
@@ -180,14 +181,12 @@ export default async function EventPage({ params }: EventPageProps) {
           ← Înapoi la toate evenimentele
         </Link>
       </article>
-      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · Evenimente</p>
-          <Link className="text-white/75 transition hover:text-white" href="/">
-            Pagina principală
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter>
+        <p className="font-semibold">CȘE CNEAB · Evenimente</p>
+        <Link className="text-white/75 transition hover:text-white" href="/">
+          Pagina principală
+        </Link>
+      </SiteFooter>
     </main>
   );
 }

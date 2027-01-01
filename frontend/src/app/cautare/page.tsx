@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { NewsHeader } from "@/components/news-header";
 import { SiteSearch } from "@/components/search-results";
+import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
   title: "Căutare | Consiliul Școlar al Elevilor CNEAB",
@@ -30,14 +31,12 @@ export default function SearchPage() {
           <SiteSearch />
         </Suspense>
       </section>
-      <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-semibold">CȘE CNEAB · Căutare</p>
-          <Link className="text-white/75 transition hover:text-white" href="/">
-            Înapoi la pagina principală
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter>
+        <p className="font-semibold">CȘE CNEAB · Căutare</p>
+        <Link className="text-white/75 transition hover:text-white" href="/">
+          Înapoi la pagina principală
+        </Link>
+      </SiteFooter>
     </main>
   );
 }

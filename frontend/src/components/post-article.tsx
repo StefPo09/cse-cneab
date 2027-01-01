@@ -6,6 +6,7 @@ import type { Post } from "@/lib/api";
 import { formatDate } from "@/lib/dates";
 import { updatedDate } from "@/lib/posts";
 import { PostLabels, PostTags } from "@/components/post-labels";
+import { SiteFooter } from "@/components/site-footer";
 
 export function PostArticle({
   post,
@@ -95,14 +96,12 @@ export function PostArticle({
         )}
       </article>
       {!preview && (
-        <footer className="site-footer bg-brand-navy px-5 py-8 text-white">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-semibold">CȘE CNEAB · {footerLabel}</p>
-            <Link className="text-white/75 transition hover:text-white" href="/">
-              Pagina principală
-            </Link>
-          </div>
-        </footer>
+        <SiteFooter>
+          <p className="font-semibold">CȘE CNEAB · {footerLabel}</p>
+          <Link className="text-white/75 transition hover:text-white" href="/">
+            Pagina principală
+          </Link>
+        </SiteFooter>
       )}
     </>
   );
