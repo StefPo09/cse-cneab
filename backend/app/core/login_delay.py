@@ -1,4 +1,4 @@
-"""Temporary, growing per-IP delay for failed logins."""
+"""Temporary, growing delay for failed logins, per IP address and per account."""
 
 import hashlib
 import hmac
@@ -10,23 +10,27 @@ from sqlalchemy import case, delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.accounts import username_key
 from app.core.client_ip import limit_bytes, normalized_client_ip
 from app.core.config import settings
 from app.models.known_browser import KnownBrowser
 from app.models.login_ip_delay import LoginIpDelay
 
 FREE_FAILURES = 5
+# Failures spread over many addresses. Higher, so that a person mistyping from a
+# new device is not held up.
+FREE_ACCOUNT_FAILURES = 20
 FIRST_DELAY = timedelta(seconds=30)
 MAX_DELAY = timedelta(minutes=15)
 FAILURE_MEMORY = timedelta(hours=24)
 KNOWN_BROWSER_AGE = timedelta(days=90)
 
 
-def delay_after(failures: int) -> timedelta | None:
-    """30 s after the fifth failure, doubling with each one, up to 15 minutes."""
-    if failures < FREE_FAILURES:
+def delay_after(failures: int, free: int = FREE_FAILURES) -> timedelta | None:
+    """30 s after failure number `free`, doubling with each one, up to 15 minutes."""
+    if failures < free:
         return None
-    return min(FIRST_DELAY * 2 ** min(failures - FREE_FAILURES, 10), MAX_DELAY)
+    return min(FIRST_DELAY * 2 ** min(failures - free, 10), MAX_DELAY)
 
 
 def client_ip_key(request: Request, purpose: bytes = b"login-ip-delay:") -> str:
@@ -37,6 +41,15 @@ def client_ip_key(request: Request, purpose: bytes = b"login-ip-delay:") -> str:
     if address is None:
         raise HTTPException(status_code=503, detail="Adresa IP a clientului nu a putut fi identificată.")
     return hmac.new(secret.encode(), purpose + limit_bytes(address), hashlib.sha256).hexdigest()
+
+
+def account_key(username: str) -> str:
+    """The same for a name that has no account, so a delay reveals nothing."""
+    secret = settings.auth_secret_key
+    if not secret or len(secret) < 32:
+        raise HTTPException(status_code=503, detail="Autentificarea nu este configurată complet pe server.")
+    name = username_key(username).encode()
+    return hmac.new(secret.encode(), b"login-account-delay:" + name, hashlib.sha256).hexdigest()
 
 
 async def is_known_browser(db: AsyncSession, browser_hash: str, user_id: int, now: datetime) -> bool:
@@ -60,6 +73,7 @@ async def reserve_attempt(
     ip_key: str,
     now: datetime,
     message: str = "Prea multe încercări de autentificare.",
+    free: int = FREE_FAILURES,
 ) -> None:
     """Count an attempt as failed before checking the password, or raise 429.
 
@@ -69,8 +83,8 @@ async def reserve_attempt(
     await db.execute(delete(LoginIpDelay).where(LoginIpDelay.last_failure_at <= now - FAILURE_MEMORY))
     delayed_until = case(
         *(
-            (LoginIpDelay.failures + 1 >= failures, now + delay_after(failures))
-            for failures in range(FREE_FAILURES + 5, FREE_FAILURES - 1, -1)
+            (LoginIpDelay.failures + 1 >= failures, now + delay_after(failures, free))
+            for failures in range(free + 5, free - 1, -1)
         ),
         else_=None,
     )
@@ -96,7 +110,7 @@ async def reserve_attempt(
             await db.commit()
         except IntegrityError:
             await db.rollback()
-            await reserve_attempt(db, ip_key, now, message)
+            await reserve_attempt(db, ip_key, now, message, free)
         return
 
     await db.commit()

@@ -21,6 +21,8 @@ class UserResponse(BaseModel):
     role: str
     member_id: int | None = None
     must_change_password: bool = False
+    # Only from /auth/me: an administrator protected by a password alone.
+    second_step_missing: bool = False
 
 
 class PasswordForgotRequest(BaseModel):
