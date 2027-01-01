@@ -123,8 +123,50 @@ test("faq: the homepage links to it from the menus and its own section", async (
       page.locator(`nav[aria-label="${name}"] a[href="/intrebari-frecvente"]`),
     ).toHaveCount(1);
   }
-  await page.getByRole("link", { name: "Vezi întrebările frecvente" }).click();
+  await page.getByRole("link", { name: "Vezi toate întrebările" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Întrebări frecvente" })).toBeVisible();
+});
+
+test("faq: the homepage shows the first five questions, each opening in place", async ({ page }) => {
+  const many = Array.from({ length: 7 }, (_, index) => ({
+    ...faqs[0], id: index + 1, question: `Întrebarea ${index + 1}?`, answer: `Răspunsul ${index + 1}.`,
+  }));
+  await page.route("**/api/v1/**", (route) =>
+    route.fulfill(json(new URL(route.request().url()).pathname.endsWith("/faq") ? many : [])),
+  );
+  await page.route("**/_next/image**", (route) => route.abort());
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Întrebări frecvente" });
+
+  await expect(section.getByRole("heading", { level: 3 })).toHaveText(
+    [1, 2, 3, 4, 5].map((number) => new RegExp(`Întrebarea ${number}\\?`)),
+  );
+  await expect(section.getByText("Răspunsul 2.")).toBeHidden();
+  await section.getByRole("button", { name: "Întrebarea 2?" }).click();
+  await expect(section.getByText("Răspunsul 2.")).toBeVisible();
+  await expect(section.getByRole("link", { name: "Vezi toate întrebările" })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("faq: the homepage offers a retry when the questions fail to load", async ({ page }) => {
+  let failing = true;
+  await page.route("**/api/v1/**", (route) => {
+    const asked = new URL(route.request().url()).pathname.endsWith("/faq");
+    return route.fulfill(asked && failing ? json({}, 503) : json(asked ? faqs : []));
+  });
+  await page.route("**/_next/image**", (route) => route.abort());
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Întrebări frecvente" });
+
+  await expect(section.getByText("Întrebările nu au putut fi încărcate")).toBeVisible();
+  failing = false;
+  await section.getByRole("button", { name: /Încearcă din nou/ }).click();
+  await expect(section.getByRole("button", { name: "Ce este consiliul?" })).toBeVisible();
 });
 
 type Sent = { method: string; path: string; body: unknown };

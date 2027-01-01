@@ -7,6 +7,7 @@ import { Suspense } from "react";
 
 import { LatestNews, UpcomingActivities } from "@/components/community-feed";
 import { EventsList } from "@/components/events-list";
+import { HomeFaq } from "@/components/home-faq";
 import { MemberProfile } from "@/components/member-profile";
 import { NewsArchive } from "@/components/news-archive";
 import { PublicDocuments } from "@/components/public-documents";
@@ -138,6 +139,18 @@ export function ServerFaq() {
 
 async function FaqData() {
   return <PublicFaq initialFaqs={await readFaqs()} />;
+}
+
+export function ServerHomeFaq() {
+  return (
+    <Suspense fallback={<FaqSkeletons label="Se încarcă întrebările..." />}>
+      <HomeFaqData />
+    </Suspense>
+  );
+}
+
+async function HomeFaqData() {
+  return <HomeFaq initialFaqs={await readFaqs()} />;
 }
 
 export function ServerTeamGrid() {
