@@ -15,7 +15,7 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.client_ip import normalized_client_ip
+from app.core.client_ip import limit_bytes, normalized_client_ip
 from app.core.config import settings
 from app.core.timezones import romanian_now
 from app.models.feedback_daily_limit import FeedbackDailyLimit
@@ -48,7 +48,7 @@ def _feedback_client_hash(request: Request) -> str:
         )
     return hmac.new(
         secret.encode(),
-        b"feedback-rate-limit:" + address.packed,
+        b"feedback-rate-limit:" + limit_bytes(address),
         hashlib.sha256,
     ).hexdigest()
 

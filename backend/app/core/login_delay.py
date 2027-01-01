@@ -2,7 +2,6 @@
 
 import hashlib
 import hmac
-import ipaddress
 import math
 from datetime import datetime, timedelta, timezone
 
@@ -11,7 +10,7 @@ from sqlalchemy import case, delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.client_ip import normalized_client_ip
+from app.core.client_ip import limit_bytes, normalized_client_ip
 from app.core.config import settings
 from app.models.known_browser import KnownBrowser
 from app.models.login_ip_delay import LoginIpDelay
@@ -37,10 +36,7 @@ def client_ip_key(request: Request, purpose: bytes = b"login-ip-delay:") -> str:
     address = normalized_client_ip(request)
     if address is None:
         raise HTTPException(status_code=503, detail="Adresa IP a clientului nu a putut fi identificată.")
-    packed = address.packed
-    if isinstance(address, ipaddress.IPv6Address):
-        packed = packed[:8]  # one client usually controls a whole /64
-    return hmac.new(secret.encode(), purpose + packed, hashlib.sha256).hexdigest()
+    return hmac.new(secret.encode(), purpose + limit_bytes(address), hashlib.sha256).hexdigest()
 
 
 async def is_known_browser(db: AsyncSession, browser_hash: str, user_id: int, now: datetime) -> bool:
