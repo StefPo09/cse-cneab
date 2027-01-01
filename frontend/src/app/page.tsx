@@ -2,6 +2,7 @@ import { CommunityFeed } from "@/components/community-feed";
 import { FeedbackForm } from "@/components/feedback-form";
 import { ComplaintForm } from "@/components/complaint-form";
 import {
+  ServerHomeFaq,
   ServerLatestNews,
   ServerTeamGrid,
   ServerUpcomingActivities,
@@ -378,18 +379,24 @@ export default function Home() {
 
       <section
         aria-labelledby="faq-heading"
-        className="bg-brand-gold-soft px-5 py-10"
+        className="bg-brand-gold-soft px-5 py-16 md:py-20"
       >
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 text-center sm:flex-row sm:text-left">
-          <h2 id="faq-heading" className="font-serif text-2xl font-bold text-brand-navy">
-            Ai o întrebare despre CȘE?
-          </h2>
-          <Link
-            href="/intrebari-frecvente"
-            className="inline-flex items-center gap-2 bg-brand-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-emerald"
+        <div className="mx-auto max-w-4xl">
+          <h2
+            id="faq-heading"
+            className="mb-8 text-center font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl"
           >
-            Vezi întrebările frecvente <span aria-hidden="true">→</span>
-          </Link>
+            Întrebări frecvente
+          </h2>
+          <ServerHomeFaq />
+          <div className="mt-8 text-center">
+            <Link
+              href="/intrebari-frecvente"
+              className="inline-flex items-center gap-2 bg-brand-navy px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-emerald"
+            >
+              Vezi toate întrebările <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </div>
       </section>
 

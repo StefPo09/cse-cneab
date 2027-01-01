@@ -268,6 +268,10 @@ starea (ciornă, publicată sau arhivată). Doar cele publicate sunt vizibile
 public. Data „Actualizat la” se schimbă numai când se modifică întrebarea sau
 răspunsul.
 
+Pagina principală arată direct primele cinci întrebări publicate, cu răspunsul
+la un clic, și un buton „Vezi toate întrebările”. Sunt alese cele cu numărul de
+ordine cel mai mic din toate categoriile (la egalitate, cele adăugate primele).
+
 Pagina pornește goală: nu se încarcă întrebări predefinite. Publicați doar
 răspunsuri verificate cu regulamentele și procedurile școlii și nu includeți
 date de contact personale fără acordul persoanei.
