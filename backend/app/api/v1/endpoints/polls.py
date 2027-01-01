@@ -14,7 +14,7 @@ from app.core.auth import (
     require_roles,
     validate_request_origin,
 )
-from app.core.client_ip import normalized_client_ip
+from app.core.client_ip import limit_bytes, normalized_client_ip
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.notifications import add_staff_notifications, describe, local_time
@@ -59,7 +59,7 @@ def client_ip_hash(request: Request, *, required: bool = False) -> str | None:
         return None
     return hmac.new(
         secret.encode(),
-        address.packed,
+        limit_bytes(address),
         hashlib.sha256,
     ).hexdigest()
 
