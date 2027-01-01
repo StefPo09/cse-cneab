@@ -62,6 +62,8 @@ def verify(
         if unsent:
             problems.append(f"{unsent} e-mails were not sent.")
         delivered = one("SELECT COUNT(*) FROM email_deliveries WHERE status = 'sent'")
+        # A sent contact message is deleted together with its delivery.
+        delivered += accepted.get("contact", 0) - one("SELECT COUNT(*) FROM contact_messages")
         # Stopping the server can interrupt the one message being sent.
         in_flight = 0 if drained else 1
         if not 0 <= sent_messages - delivered <= in_flight:

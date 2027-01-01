@@ -121,6 +121,8 @@ async def execute(options: argparse.Namespace, work: Path, processes: list[subpr
             SMTP_PORT=str(sink.port),
             SMTP_STARTTLS="false",
             SMTP_FROM_EMAIL="loadtest@example.com",
+            # The real mailbox must not appear even in a throwaway run.
+            CONTACT_EMAIL="contact@example.com",
             LOADTEST_EMAIL_INTERVAL=str(options.email_interval),
         )
         with log.open("w", encoding="utf-8") as output:

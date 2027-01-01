@@ -6,6 +6,8 @@
 import { Suspense } from "react";
 
 import { LatestNews, UpcomingActivities } from "@/components/community-feed";
+import { ContactPresident, ContactPresidentSkeleton } from "@/components/contact-president";
+import { ContactRow } from "@/components/contact-row";
 import { EventsList } from "@/components/events-list";
 import { MemberProfile } from "@/components/member-profile";
 import { NewsArchive } from "@/components/news-archive";
@@ -150,6 +152,24 @@ export function ServerTeamGrid() {
 
 async function TeamData() {
   return <TeamGrid initialMembers={await readTeam()} />;
+}
+
+export function ServerContactPresident() {
+  return (
+    <Suspense
+      fallback={
+        <ContactRow label="Reprezentant">
+          <ContactPresidentSkeleton />
+        </ContactRow>
+      }
+    >
+      <ContactPresidentData />
+    </Suspense>
+  );
+}
+
+async function ContactPresidentData() {
+  return <ContactPresident initialMembers={await readTeam()} />;
 }
 
 export function ServerTeamPresentation() {
