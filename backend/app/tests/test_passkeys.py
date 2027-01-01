@@ -537,7 +537,9 @@ def test_password_change_and_admin_password_reset_keep_passkeys() -> None:
     assert passkey_login(device)[1].status_code == 200
 
     user_id = rows("SELECT id FROM users WHERE username = 'president-test'")[0][0]
-    reset = password_login().post(
+    admin = password_login()
+    confirm(admin)
+    reset = admin.post(
         f"/api/v1/users/{user_id}/password", json={"password": "temporary-password-123"}
     )
     assert reset.status_code == 204
@@ -549,6 +551,7 @@ def test_password_change_and_admin_password_reset_keep_passkeys() -> None:
 def test_administrator_recovery_removes_passkeys_and_ends_sessions() -> None:
     president, device = enrolled("president-test", BEX_PASSWORD)
     admin = password_login()
+    confirm(admin)
     user_id = rows("SELECT id FROM users WHERE username = 'president-test'")[0][0]
 
     assert president.delete(f"/api/v1/users/{user_id}/passkeys").status_code == 403

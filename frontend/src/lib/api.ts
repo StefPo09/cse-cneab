@@ -38,6 +38,7 @@ export type User = {
   role: keyof typeof ROLE_LABELS;
   member_id: number | null;
   must_change_password?: boolean;
+  second_step_missing?: boolean;
 };
 
 export type Account = {

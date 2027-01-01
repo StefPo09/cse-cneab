@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.db import get_db
-from app.core.message_limits import admit_message, count_message
+from app.core.message_limits import admit_message, contact_send_time, count_message
 from app.core.notifications import add_staff_notifications
 from app.models.contact_message import ContactMessage
 from app.models.email_delivery import EmailDelivery
@@ -28,7 +28,8 @@ async def send_contact_message(
     await count_message(db, admission)
     now = datetime.now(timezone.utc)
     message = ContactMessage(**payload.model_dump(), created_at=now)
-    db.add(EmailDelivery(contact_message=message, created_at=now, next_attempt_at=now))
+    send_at = await contact_send_time(db, now)
+    db.add(EmailDelivery(contact_message=message, created_at=now, next_attempt_at=send_at))
     # Nothing about the sender: notifications stay after the message is deleted.
     await add_staff_notifications(
         db,

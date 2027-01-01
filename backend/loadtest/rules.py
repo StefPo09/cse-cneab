@@ -42,6 +42,20 @@ async def check_rules(run: Run, manifest: dict, sessions: list[tuple[str, object
         record("five messages per address, eight at once", [201] * 5 + [429] * 3, statuses)
         run.accepted["feedback"] += statuses.count(201)
 
+        # Many senders: every idea is taken, but the staff e-mails stop at the
+        # site-wide cap, which the integrity check reads afterwards.
+        responses = await asyncio.gather(*(
+            anonymous.post(
+                "/api/v1/feedback",
+                headers={"X-Forwarded-For": run.address(), "Cookie": ""},
+                json={"category": "general", "message": "Mesaj de test pentru limită."},
+            )
+            for _ in range(12)
+        ))
+        statuses = sorted(response.status_code for response in responses)
+        record("many senders at once are never refused", [201] * 12, statuses)
+        run.accepted["feedback"] += statuses.count(201)
+
         async with run.client() as browser:
             await browser.get("/api/v1/faq")  # receives the browser cookie
             responses = await asyncio.gather(*(
