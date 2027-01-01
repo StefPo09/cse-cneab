@@ -89,3 +89,19 @@ test("choosing a web mail app opens it in a new tab", async ({ page, context }) 
   await expect(tab).toHaveURL(/^https:\/\/mail\.google\.com\/mail\/\?view=cm/);
   await expect(dialog).toBeHidden();
 });
+
+test("a refused copy says to copy the address by hand", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("refused")) },
+    });
+  });
+  const { dialog } = await openChooser(page);
+
+  await dialog.getByRole("button", { name: "Copiază adresa" }).click();
+
+  await expect(dialog.getByRole("status")).toHaveText(
+    "Adresa nu a putut fi copiată. Selecteaz-o și copiaz-o manual.",
+  );
+  await expect(dialog.getByText(member.contact_email, { exact: true })).toBeVisible();
+});
