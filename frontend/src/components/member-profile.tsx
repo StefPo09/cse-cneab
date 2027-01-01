@@ -103,10 +103,7 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
           </section>
 
           <section className="mx-auto max-w-5xl px-5 py-12 md:py-16">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand-emerald">
-              Despre
-            </p>
-            <h2 className="mt-2 font-serif text-3xl font-bold text-brand-navy">
+            <h2 className="font-serif text-3xl font-bold text-brand-navy">
               Biografie
             </h2>
             <div className="mt-5 max-w-3xl border-l-2 border-brand-gold pl-5 text-[15px] leading-8 text-text-secondary">
