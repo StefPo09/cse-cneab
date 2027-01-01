@@ -68,45 +68,45 @@ export default function TeamPage() {
         </div>
       </header>
 
-      <section className="brand-hero pt-14 text-white md:pt-20">
-        <div className="mx-auto grid max-w-7xl px-5 items-center gap-10 md:grid-cols-[1fr_340px] md:gap-16">
-          <div>
-            <h1 className="mt-3 font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
-              Biroul executiv
-            </h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-white/85 sm:text-lg">
-              Elevii care coordonează activitatea Consiliului Școlar al
-              Elevilor și reprezintă vocea comunității noastre.
-            </p>
-            <p className="mt-5 text-sm text-white/70">
-              Colegiul Național Economic „Andrei Bârseanu” · Brașov
-            </p>
-          </div>
-          <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden bg-brand-navy-soft shadow-[0_8px_24px_rgba(15,39,68,0.18)]">
-            <Image
-              src="/bex-logo.png"
-              alt="Sigla Biroului executiv al CȘE CNEAB"
-              fill
-              loading="eager"
-              fetchPriority="high"
-              sizes="(max-width: 768px) 80vw, 300px"
-              className="object-contain"
-            />
-          </div>
-        </div>
-        {/* The photo sits below the text and the logo, so they cover no face. */}
-        <div className="relative mt-8 aspect-[25/9]">
+      {/* The photo is behind the text and the logo. The padding below them, and the
+          photo's position, keep every head under both at any width. */}
+      <section className="brand-hero relative isolate overflow-hidden pt-12 pb-[calc(33vw+1rem)] text-white">
+        <div className="absolute inset-x-0 -bottom-[14vw] -z-10">
           <Image
             src="/bex-group.jpg"
             alt="Fotografie de grup cu membrii Biroului executiv"
-            fill
+            width={2048}
+            height={1538}
             loading="eager"
             fetchPriority="high"
             sizes="100vw"
-            className="object-cover object-[center_52%]"
+            className="aspect-[2048/1538] h-auto w-full object-cover"
           />
-          <div aria-hidden="true" className="absolute inset-0 bg-brand-navy/30" />
-          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1/5 bg-linear-to-b from-brand-navy to-transparent" />
+          <div aria-hidden="true" className="absolute inset-0 bg-linear-to-b from-brand-navy/75 via-brand-navy/55 to-brand-navy/15" />
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1/4 bg-linear-to-b from-brand-navy to-transparent" />
+        </div>
+        <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 md:grid-cols-[1fr_280px] md:gap-16">
+          <div>
+            <h1 className="font-serif text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
+              Biroul executiv
+            </h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-white sm:text-lg">
+              Elevii care coordonează activitatea Consiliului Școlar al
+              Elevilor și reprezintă vocea comunității noastre.
+            </p>
+            <p className="mt-5 text-sm text-white/85">
+              Colegiul Național Economic „Andrei Bârseanu” · Brașov
+            </p>
+          </div>
+          <Image
+            src="/bex-logo-white.png"
+            alt="Sigla Biroului executiv al CȘE CNEAB"
+            width={699}
+            height={668}
+            loading="eager"
+            sizes="(max-width: 768px) 200px, 260px"
+            className="mx-auto h-auto w-full max-w-[200px] md:max-w-[260px]"
+          />
         </div>
       </section>
 
