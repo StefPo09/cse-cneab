@@ -28,7 +28,7 @@ from app.core.accounts import (
 from app.core.auth import CurrentUser, require_roles
 from app.core.db import get_db
 from app.core.passkeys import remove_all_passkeys
-from app.core.passwords import hash_password
+from app.core.passwords import hash_password, password_weakness
 from app.core.recovery import FORMER_ADMIN_PERIOD, REQUEST_LIFETIME, reset_two_factor
 from app.core.security import notify_owner, record_event, utc as aware
 from app.models.security_event import SecurityEvent
@@ -221,6 +221,8 @@ async def create_user(
     if await find_user(db, username) is not None:
         raise HTTPException(status_code=409, detail="Numele de utilizator există deja.")
     await _check_member(db, payload.member_id)
+    if weakness := password_weakness(payload.password, username):
+        raise HTTPException(status_code=422, detail=weakness)
     user = User(
         username=username,
         username_key=username_key(username),
@@ -348,6 +350,8 @@ async def reset_password(
     if user_id == current.id:
         raise HTTPException(status_code=409, detail="Pentru contul tău folosește „Schimbă parola”.")
     user = await _get_user(db, user_id)
+    if weakness := password_weakness(payload.password, user.username):
+        raise HTTPException(status_code=422, detail=weakness)
     user.password_hash = await hash_password(payload.password)
     user.must_change_password = True
     await end_user_access(db, user.id)
