@@ -141,7 +141,7 @@ Accounts are rows in `users`, hashed with Argon2id (`app/core/passwords.py`). Ea
 - Browser ban: five failures within 15 minutes permanently ban the profile identified by the signed `cse_browser_id` cookie. Middleware in `app/main.py` then returns 403 for all of `/api/v1/*` except health and uploaded files (`/api/v1/media/files/`, which are cacheable and set no cookie). Admins unban in the panel or by command line.
 - IP delay (`app/core/login_delay.py`): from the fifth failure, 30 s doubling to 15 min, answered with 429. An attempt is counted before the password is checked and given back on success. A browser that recently signed in to that account skips it.
 - The frontend detects a ban by matching the start of the Romanian error text (`admin-login-form.tsx`), so change that text in `main.py`, `endpoints/auth.py` and the form together. The notice page is still named `/ip-blocat`.
-- The middleware rejects requests whose `Content-Length` exceeds 1 MB (10 MB for `POST /api/v1/media`). CORS allows only the listed methods and headers.
+- `core/body_limit.py` refuses bodies over 1 MB (10 MB for `POST /api/v1/media`, 1 kB for Web Vitals), counting the received bytes as well as `Content-Length`. CORS allows only the listed methods and headers.
 
 ### Monitoring
 
