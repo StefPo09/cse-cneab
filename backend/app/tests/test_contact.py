@@ -54,6 +54,9 @@ def signed_in(username: str) -> TestClient:
     browser = TestClient(app, client=("198.51.100.151", 5000))
     response = browser.post("/api/v1/auth/login", json={"username": username, "password": password})
     assert response.status_code == 200
+    if username == "admin-contact":
+        # Account changes need a recent confirmation of identity.
+        assert browser.post("/api/v1/security/confirm", json={"password": password}).status_code == 204
     return browser
 
 
