@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useCallback } from "react";
 
 import { ContentImage } from "@/components/content-image";
+import { EmailAppChooser } from "@/components/email-app-chooser";
 import { getTeamMember, type TeamMember } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 import { MemberProfileSkeleton } from "@/components/skeleton";
@@ -144,12 +145,7 @@ export function MemberProfile({ initialMember }: { initialMember: TeamMember | n
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   {member.contact_email && (
-                    <a
-                      href={`mailto:${member.contact_email}`}
-                      className="border border-brand-emerald px-4 py-2 text-sm font-semibold text-brand-emerald hover:bg-brand-emerald hover:text-white"
-                    >
-                      Trimite e-mail
-                    </a>
+                    <EmailAppChooser email={member.contact_email} />
                   )}
                   {member.contact_url && (
                     <a
