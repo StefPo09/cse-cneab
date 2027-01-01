@@ -25,7 +25,7 @@ from app.core.accounts import (
 from app.core.db import SessionLocal, engine
 from app.core.email import EmailFailed, EmailNotConfigured, send_email
 from app.core.passkeys import remove_all_passkeys
-from app.core.passwords import check_new_password, hash_password_sync
+from app.core.passwords import check_new_password, hash_password_sync, password_weakness
 from app.core.recovery import reset_two_factor
 from app.core.security import record_event
 from app.models.team_member import TeamMember
@@ -65,7 +65,10 @@ def _email(value: str, label: str) -> str | None:
         raise AccountError(f"{label}: adresa de e-mail nu este validă.") from error
 
 
-def _password(value: str, label: str) -> str:
+def _password(value: str, label: str, username: str | None = None) -> str:
+    """With a username the password is new, so it also has to be hard to guess."""
+    if username is not None and (weakness := password_weakness(value, username)):
+        raise AccountError(f"{label}: {weakness}")
     try:
         check_new_password(value)
     except ValueError as error:
@@ -177,7 +180,7 @@ async def reset_password(username: str, password: str) -> None:
         user = await find_user(db, username)
         if user is None:
             raise AccountError("Contul nu există.")
-        user.password_hash = hash_password_sync(_password(password, "Parolă"))
+        user.password_hash = hash_password_sync(_password(password, "Parolă", user.username))
         user.must_change_password = True
         await end_user_access(db, user.id)
         await record_event(db, user.id, "password_reset_by_admin")

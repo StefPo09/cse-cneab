@@ -12,6 +12,7 @@ from sqlalchemy.exc import OperationalError
 
 from app.api.v1.router import api_router
 from app.core import monitoring
+from app.core.body_limit import BodyLimitMiddleware
 from app.core.cache_policy import apply_cache_policy
 from app.core.config import settings
 from app.core.database_maintenance import run_maintenance_worker
@@ -26,7 +27,6 @@ from app.core.auth import (
 from app.core.db import SessionLocal
 from app.core.db_monitoring import is_lock_error
 from app.core.email_queue import run_worker
-from app.core.media import MAX_BYTES
 from app.core.media_files import MEDIA_URL_PREFIX
 from app.core.observability import (
     REQUEST_ID_HEADER,
@@ -120,6 +120,8 @@ async def database_busy(_: Request, error: OperationalError) -> JSONResponse:
     )
 
 
+# Added first, so it is the closest to the endpoints.
+app.add_middleware(BodyLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -137,23 +139,14 @@ async def enforce_browser_bans(request: Request, call_next):
     # in does not hide the pictures of public pages.
     if request.url.path.startswith(MEDIA_URL_PREFIX):
         return await call_next(request)
-    # Web Vitals are anonymous: no cookie, no ban lookup, and a tiny body.
+    # Web Vitals are anonymous: no cookie and no ban lookup.
     if request.url.path == "/api/v1/vitals":
-        if int(request.headers.get("content-length") or 0) > 1_000:
-            return JSONResponse(status_code=413, content={"detail": "Cererea depășește dimensiunea maximă permisă."})
         return await call_next(request)
     browser_id = verify_browser_cookie(request.cookies.get(BROWSER_COOKIE))
     new_browser_cookie = browser_id is None
     if browser_id is None:
         browser_id = issue_browser_id()
     request.state.browser_id = browser_id
-
-    # Uploads are the one larger request; the endpoint applies the exact limit.
-    upload = request.method == "POST" and request.url.path == "/api/v1/media"
-    size_limit = max(MAX_BYTES.values()) if upload else 1_000_000
-    content_length = request.headers.get("content-length")
-    if content_length and content_length.isdigit() and int(content_length) > size_limit:
-        return JSONResponse(status_code=413, content={"detail": "Cererea depășește dimensiunea maximă permisă."})
 
     origin = request.headers.get("origin")
     trusted_origin = not origin or origin.rstrip("/") in {
