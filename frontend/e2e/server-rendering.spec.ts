@@ -30,7 +30,7 @@ function watch(page: Page) {
 }
 
 const pages = [
-  { path: "/", shown: ["Noutate de pe server", "Eveniment viitor de pe server", "Membru de pe server"] },
+  { path: "/", shown: ["Noutate de pe server", "Eveniment viitor de pe server", "Membru de pe server", "Întrebare de pe server?"] },
   { path: "/noutati", shown: ["Noutate de pe server", "2 ianuarie 2026"] },
   { path: "/rezultate", shown: ["Rezultat de pe server"] },
   { path: "/evenimente", shown: ["Eveniment viitor de pe server", "Eveniment trecut de pe server"] },
