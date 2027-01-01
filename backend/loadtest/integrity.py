@@ -6,6 +6,10 @@ import sqlite3
 
 from loadtest.seed_counts import COUNTS
 
+# `app.core.message_limits.MAX_PUBLIC_EMAILS_PER_HOUR`: this process has no
+# settings, so it cannot import the app (test_message_email_cap.py compares them).
+MAX_PUBLIC_EMAILS_PER_HOUR = 30
+
 
 def pending_emails(database: Path) -> int:
     with closing(sqlite3.connect(database)) as connection:
@@ -54,6 +58,12 @@ def verify(
             " GROUP BY post_type HAVING COUNT(*) > 2)"
         ):
             problems.append("A section has more than two pinned posts.")
+
+        if one(
+            "SELECT COUNT(*) FROM feedback_rate_limits WHERE client_ip_hash LIKE 'site:%'"
+            f" AND submission_count > {MAX_PUBLIC_EMAILS_PER_HOUR}"
+        ):
+            problems.append("Public messages caused more e-mail than the hourly cap.")
 
         unsent = one(
             "SELECT COUNT(*) FROM email_deliveries WHERE status "

@@ -460,6 +460,16 @@ function StaffPanel({
         {/* Tall enough that a short skeleton can still be scrolled to the top. */}
         <div ref={contentRef} tabIndex={-1} className="min-h-screen min-w-0 scroll-mt-6 space-y-8">
           <AdminNotice error={error} />
+          {user.second_step_missing && (
+            <p role="note" className="admin-notice border border-border-subtle bg-bg-page px-4 py-3 text-sm">
+              Contul tău de administrator este protejat doar de parolă. Activează autentificarea în doi
+              pași sau adaugă un passkey din{" "}
+              <a href="/admin#securitate" className="font-semibold underline">
+                Securitate
+              </a>
+              .
+            </p>
+          )}
           <AdminPanelContext value={panel}>
             {sections
               .filter((section) => section.id === active || visited.includes(section.id))
