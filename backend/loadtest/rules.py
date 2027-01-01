@@ -56,6 +56,29 @@ async def check_rules(run: Run, manifest: dict, sessions: list[tuple[str, object
         record("five messages per browser and day, eight at once", [201] * 5 + [429] * 3, statuses)
         run.accepted["feedback"] += statuses.count(201)
 
+        contact = {
+            "name": "Test", "email": "test@example.com",
+            "subject": "Test", "message": "Mesaj de test pentru limită.",
+        }
+        async with run.client() as browser:
+            await browser.get("/api/v1/faq")
+            address = {"X-Forwarded-For": run.address()}
+            responses = await asyncio.gather(*(
+                browser.post("/api/v1/contact", headers=address, json=contact)
+                if index % 2 else
+                browser.post(
+                    "/api/v1/feedback", headers=address,
+                    json={"category": "general", "message": "Mesaj de test pentru limită."},
+                )
+                for index in range(8)
+            ))
+        codes = [response.status_code for response in responses]
+        # Only three refusals, so exactly five of the eight were taken.
+        record("ideas and contact messages share the daily limit", [429] * 3,
+               [code for code in codes if code not in (201, 202)])
+        run.accepted["contact"] = codes.count(202)
+        run.accepted["feedback"] += codes.count(201)
+
         record("anonymous cannot read notifications", [401], [
             (await anonymous.get("/api/v1/notifications")).status_code
         ])

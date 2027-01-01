@@ -11,6 +11,7 @@ from app.core import email, monitoring
 from app.core.config import settings
 from app.core.db import SessionLocal
 from app.core.observability import job_context
+from app.models.contact_message import ContactMessage
 from app.models.email_delivery import EmailDelivery
 from app.models.notification import Notification
 from app.models.user import STAFF_ROLES, User
@@ -45,6 +46,18 @@ def compose(notification: Notification) -> tuple[str, str]:
         "Panoul de administrare:\n" f"{settings.frontend_url.rstrip('/')}/admin/login",
     ]
     return subject, "\n\n".join(part for part in parts if part)
+
+
+def compose_contact(contact: ContactMessage) -> tuple[str, str]:
+    subject = f"[Contact] {contact.subject} — CȘE CNEAB"
+    body = (
+        "Mesaj primit prin formularul de contact al site-ului.\n\n"
+        f"Nume: {contact.name}\n"
+        f"E-mail: {contact.email}\n"
+        f"Subiect: {contact.subject}\n\n"
+        f"{contact.message}"
+    )
+    return subject, body
 
 
 async def _alert_admins(db: AsyncSession) -> None:
@@ -98,30 +111,37 @@ async def _deliver(db: AsyncSession, delivery_id: int, now: datetime) -> bool:
     await db.commit()
     if not claimed.rowcount:
         return False
-    row = (
-        await db.execute(
-            select(EmailDelivery.attempts, Notification, User)
-            .join(Notification, Notification.id == EmailDelivery.notification_id)
-            .join(User, User.id == Notification.user_id)
-            .where(EmailDelivery.id == delivery_id)
-        )
-    ).one_or_none()
-    if row is None:
+    delivery = await db.get(EmailDelivery, delivery_id)
+    if delivery is None:
         return False
-    attempts, notification, user = row
-    target = delete(EmailDelivery).where(EmailDelivery.id == delivery_id)
-    # The account may have lost its address or staff role since it was queued.
-    if not user.is_active or user.role not in STAFF_ROLES or not user.email:
-        await db.execute(target)
-        await db.commit()
-        return False
-    subject, message = compose(notification)
-    address = user.email
+    attempts, contact = delivery.attempts, None
+    options = {}
+    if delivery.contact_message_id is not None:
+        contact = await db.get(ContactMessage, delivery.contact_message_id)
+        if contact is None:
+            return False
+        subject, message = compose_contact(contact)
+        address = str(settings.contact_email)
+        options["reply_to"] = contact.email
+    else:
+        notification = await db.get(Notification, delivery.notification_id)
+        user = await db.get(User, notification.user_id) if notification else None
+        if user is None:
+            return False
+        # The account may have lost its address or staff role since it was queued.
+        if not user.is_active or user.role not in STAFF_ROLES or not user.email:
+            await db.execute(delete(EmailDelivery).where(EmailDelivery.id == delivery_id))
+            await db.commit()
+            return False
+        subject, message = compose(notification)
+        address = user.email
     await db.commit()
 
     change = update(EmailDelivery).where(EmailDelivery.id == delivery_id)
     try:
-        await asyncio.to_thread(email.send_email, address, subject=subject, message=message)
+        await asyncio.to_thread(
+            email.send_email, address, subject=subject, message=message, **options
+        )
     except (email.EmailFailed, email.EmailNotConfigured) as error:
         attempts += 1
         gave_up = attempts > len(RETRY_DELAYS)
@@ -137,9 +157,13 @@ async def _deliver(db: AsyncSession, delivery_id: int, now: datetime) -> bool:
             await _alert_admins(db)
         await db.commit()
         return False
-    await db.execute(
-        change.values(status="sent", attempts=attempts + 1, sent_at=now, last_error=None)
-    )
+    if contact is None:
+        await db.execute(
+            change.values(status="sent", attempts=attempts + 1, sent_at=now, last_error=None)
+        )
+    else:
+        # The mailbox has it now, so the site keeps no copy.
+        await db.execute(delete(ContactMessage).where(ContactMessage.id == contact.id))
     await db.commit()
     return True
 

@@ -7,6 +7,7 @@ from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.auth import CurrentUser, require_roles
+from app.core.config import settings
 from app.core.db import get_db
 from app.core.email import configuration_problem
 from app.models.email_delivery import EmailDelivery
@@ -29,8 +30,8 @@ async def email_status(
 ) -> EmailStatusResponse:
     rows = await db.execute(
         select(EmailDelivery, Notification.title, User)
-        .join(Notification, Notification.id == EmailDelivery.notification_id)
-        .join(User, User.id == Notification.user_id)
+        .outerjoin(Notification, Notification.id == EmailDelivery.notification_id)
+        .outerjoin(User, User.id == Notification.user_id)
         .where(EmailDelivery.status != "sent")
         .order_by(EmailDelivery.id.desc())
         .limit(100)
@@ -49,9 +50,10 @@ async def email_status(
         deliveries=[
             EmailDeliveryResponse(
                 id=delivery.id,
-                recipient=user.display_name,
-                address=user.email,
-                title=title,
+                # Without a user it is a contact message; its sender stays private.
+                recipient=user.display_name if user else "Căsuța de contact",
+                address=user.email if user else str(settings.contact_email),
+                title=title if user else "Mesaj de contact",
                 status=delivery.status,
                 attempts=delivery.attempts,
                 last_error=delivery.last_error,

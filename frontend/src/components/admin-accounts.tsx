@@ -186,6 +186,25 @@ export function AdminAccounts({ currentUsername }: { currentUsername: string }) 
                 </select>
               </Field>
             </div>
+            {account.role === "vice_president" && (
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={Boolean(account.receives_contact)}
+                  disabled={busy}
+                  onChange={(event) =>
+                    void run(
+                      () =>
+                        updateAccount(account.id, {
+                          receives_contact: event.target.checked,
+                        }),
+                      "Destinatarii mesajelor de contact au fost actualizați.",
+                    )
+                  }
+                />
+                Primește notificări pentru mesajele de contact
+              </label>
+            )}
             <form
               className="flex flex-wrap items-end gap-3"
               onSubmit={async (event) => {

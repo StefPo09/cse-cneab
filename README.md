@@ -15,6 +15,7 @@ Documentația funcțiilor existente este în `reference/`:
 - [Cache pentru conținutul public](reference/public-caching.md)
 - [Autentificarea în doi pași](reference/two-factor-authentication.md)
 - [Pagina „Implică-te”](reference/get-involved-page.md)
+- [Pagina „Contact”](reference/contact-page.md)
 - [Monitorizare și bugete de performanță](reference/monitoring.md)
 - [Teste de sarcină](reference/load-testing.md)
 

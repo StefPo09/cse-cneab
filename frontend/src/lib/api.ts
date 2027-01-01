@@ -51,6 +51,8 @@ export type Account = {
   role: User["role"];
   member_id: number | null;
   is_active: boolean;
+  /** Vice-presidents told about contact form messages. */
+  receives_contact: boolean;
   must_change_password: boolean;
 };
 
@@ -254,6 +256,13 @@ export type ComplaintInput = {
   name: string;
   email?: string;
   phone?: string;
+  message: string;
+};
+
+export type ContactInput = {
+  name: string;
+  email: string;
+  subject: string;
   message: string;
 };
 
@@ -576,11 +585,11 @@ export function getPublicTeamPresentation(): Promise<TeamPresentation | null> {
   return getPublicItem<TeamPresentation>("/api/v1/team-presentation");
 }
 
-export async function submitFeedback(feedback: FeedbackInput): Promise<void> {
-  const response = await fetch("/api/v1/feedback", {
+async function sendMessage(path: string, body: FeedbackInput | ContactInput): Promise<void> {
+  const response = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(feedback),
+    body: JSON.stringify(body),
   });
 
   if (!response.ok) {
@@ -590,6 +599,14 @@ export async function submitFeedback(feedback: FeedbackInput): Promise<void> {
       limit?.detail ?? "Nu am putut trimite mesajul. Verifică datele și încearcă din nou.",
     );
   }
+}
+
+export function submitFeedback(feedback: FeedbackInput): Promise<void> {
+  return sendMessage("/api/v1/feedback", feedback);
+}
+
+export function submitContact(contact: ContactInput): Promise<void> {
+  return sendMessage("/api/v1/contact", contact);
 }
 
 export function submitComplaint(complaint: ComplaintInput): Promise<void> {

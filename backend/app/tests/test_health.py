@@ -396,10 +396,10 @@ def test_feedback_rate_limit_stores_only_a_hash_and_expires(
 ) -> None:
     from datetime import datetime, timedelta, timezone
 
-    from app.api.v1.endpoints import feedback as feedback_endpoint
+    from app.core import message_limits
 
     frozen_now = datetime(2026, 1, 1, tzinfo=timezone.utc)
-    monkeypatch.setattr(feedback_endpoint, "_utc_now", lambda: frozen_now)
+    monkeypatch.setattr(message_limits, "_utc_now", lambda: frozen_now)
     browser = TestClient(app, client=("192.0.2.55", 5000))
     payload = {"category": "propunere", "message": "O idee pentru școală."}
 
@@ -427,7 +427,7 @@ def test_feedback_rate_limit_stores_only_a_hash_and_expires(
     assert len(stored_hash) == 64
 
     monkeypatch.setattr(
-        feedback_endpoint,
+        message_limits,
         "_utc_now",
         lambda: frozen_now + timedelta(minutes=16),
     )
@@ -439,10 +439,10 @@ def test_feedback_daily_limit_is_shared_by_ideas_and_complaints(
 ) -> None:
     from datetime import datetime
 
-    from app.api.v1.endpoints import feedback as feedback_endpoint
+    from app.core import message_limits
 
     now = datetime(2026, 3, 10, 22, 0)
-    monkeypatch.setattr(feedback_endpoint, "romanian_now", lambda: now)
+    monkeypatch.setattr(message_limits, "romanian_now", lambda: now)
     addresses = iter(range(1, 100))
 
     def send(cookie, payload):

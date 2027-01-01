@@ -39,6 +39,7 @@ class UserUpdate(BaseModel):
     role: Role | None = None
     member_id: int | None = None
     is_active: bool | None = None
+    receives_contact: bool | None = None
 
     @field_validator("username")
     @classmethod
@@ -65,6 +66,7 @@ class AccountResponse(BaseModel):
     member_id: int | None
     is_active: bool
     must_change_password: bool
+    receives_contact: bool
 
 
 class BanResponse(BaseModel):
