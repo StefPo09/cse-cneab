@@ -46,6 +46,7 @@ const loaders = {
   events: () => import("@/components/admin-events").then((m) => m.AdminEvents),
   profile: () => import("@/components/admin-profile").then((m) => m.AdminProfile),
   team: () => import("@/components/admin-team").then((m) => m.AdminTeam),
+  polls: () => import("@/components/admin-polls").then((m) => m.AdminPolls),
   content: () => import("@/components/admin-content").then((m) => m.AdminContent),
   faq: () => import("@/components/admin-faq").then((m) => m.AdminFaq),
   accounts: () => import("@/components/admin-accounts").then((m) => m.AdminAccounts),
@@ -60,6 +61,7 @@ const AdminFeedback = memo(dynamic(loaders.feedback, { loading: sectionLoading }
 const AdminEvents = memo(dynamic(loaders.events, { loading: sectionLoading }));
 const AdminProfile = memo(dynamic(loaders.profile, { loading: sectionLoading }));
 const AdminTeam = memo(dynamic(loaders.team, { loading: sectionLoading }));
+const AdminPolls = memo(dynamic(loaders.polls, { loading: sectionLoading }));
 const AdminContent = memo(dynamic(loaders.content, { loading: sectionLoading }));
 const AdminFaq = memo(dynamic(loaders.faq, { loading: sectionLoading }));
 const AdminAccounts = memo(dynamic(loaders.accounts, { loading: sectionLoading }));
@@ -322,15 +324,21 @@ function StaffPanel({
       render: () => <AdminMedia isAdmin={isAdmin} />,
     });
   }
-  // Every staff role manages polls; only the administrator the rest.
+  // Every staff role manages polls.
   sections.push({
-    id: "continut",
-    label: isAdmin ? "Conținut site" : "Sondaje",
-    preload: loaders.content,
-    render: () => <AdminContent isAdmin={isAdmin} />,
+    id: "sondaje",
+    label: "Sondaje",
+    preload: loaders.polls,
+    render: () => <AdminPolls />,
   });
   if (isAdmin) {
     sections.push(
+      {
+        id: "continut",
+        label: "Conținut site",
+        preload: loaders.content,
+        render: () => <AdminContent />,
+      },
       {
         id: "intrebari",
         label: "Întrebări frecvente",

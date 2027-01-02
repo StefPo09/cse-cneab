@@ -231,7 +231,8 @@ aplică migrările singur).
 
 Elevii pot trimite feedback din formularul de pe pagina principală, pot
 participa la sondajele deschise din `/sondaje` și pot consulta documentele
-publice din `/documente`. Echipa gestionează feedback-ul, sondajele și
+publice din `/documente`. Sondajele sunt create, editate și șterse de
+administrator și de tot Biroul executiv, din secțiunea „Sondaje” a panoului. Echipa gestionează feedback-ul, sondajele și
 documentele din panoul de administrare. Documentele publice folosesc linkuri
 HTTPS sau HTTP către fișiere găzduite; pagina oferă căutare, filtre pe
 categorie și previzualizare pentru imagini și PDF-uri. Încărcarea directă a

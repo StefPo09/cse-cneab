@@ -1054,3 +1054,28 @@ def test_anonymous_public_reads_hide_unpublished_content() -> None:
         response = client.get(path)
         assert response.status_code == 200, path
         assert "ascuns" not in response.text, path
+
+
+def test_poll_times_keep_their_zone_through_an_edit(login_client) -> None:
+    admin = login_client()
+    created = admin.post(
+        "/api/v1/polls",
+        json={
+            "question": "Poll times?",
+            "opens_at": "2035-01-01T08:00:00.000Z",
+            "closes_at": "2035-01-01T12:00:00+02:00",
+            "options": [{"text": "Yes"}, {"text": "No"}],
+        },
+    ).json()
+
+    stored = admin.get(f"/api/v1/polls/{created['id']}").json()
+    assert stored["opens_at"] == "2035-01-01T08:00:00Z"
+    # Sent with an offset, which SQLite would drop if it were not converted first.
+    assert stored["closes_at"] == "2035-01-01T10:00:00Z"
+
+    saved = admin.patch(
+        f"/api/v1/polls/{created['id']}",
+        json={"opens_at": stored["opens_at"], "closes_at": stored["closes_at"]},
+    ).json()
+    assert (saved["opens_at"], saved["closes_at"]) == (stored["opens_at"], stored["closes_at"])
+    assert admin.delete(f"/api/v1/polls/{created['id']}").status_code == 204

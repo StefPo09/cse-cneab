@@ -62,10 +62,9 @@ def test_all_staff_accounts_keep_their_role_permission_matrix() -> None:
             f"/api/v1/polls/{poll_id}",
             json={"question": f"Updated by {role}"},
         )
-        assert poll_update.status_code == (200 if role == "admin" else 403)
-        if role != "admin":
-            assert member.delete(f"/api/v1/polls/{poll_id}").status_code == 403
-        assert admin.delete(f"/api/v1/polls/{poll_id}").status_code == 204
+        assert poll_update.status_code == 200, f"{username} must be able to edit polls"
+        assert poll_update.json()["question"] == f"Updated by {role}"
+        assert member.delete(f"/api/v1/polls/{poll_id}").status_code == 204
 
         # Only the president, secretary, and administrator can create events.
         event = member.post(

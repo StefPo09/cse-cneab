@@ -133,7 +133,7 @@ async def create_poll(
         db,
         title="Sondaj nou",
         message=f"A fost creat sondajul „{poll.question}”.",
-        href="/admin#continut",
+        href="/admin#sondaje",
         details=describe(
             ("Întrebare", poll.question),
             ("Variante", "; ".join(option["text"] for option in options)),
@@ -179,7 +179,7 @@ async def get_poll(
 async def update_poll(
     poll_id: int,
     payload: PollUpdate,
-    user: CurrentUser = Depends(require_roles("admin")),
+    user: CurrentUser = Depends(require_roles(*POLL_MANAGER_ROLES)),
     db: AsyncSession = Depends(get_db),
 ) -> Poll:
     result = await db.execute(
@@ -265,7 +265,7 @@ async def vote_on_poll(
 @router.delete("/{poll_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_poll(
     poll_id: int,
-    user: CurrentUser = Depends(require_roles("admin")),
+    user: CurrentUser = Depends(require_roles(*POLL_MANAGER_ROLES)),
     db: AsyncSession = Depends(get_db),
 ) -> None:
     poll = await db.get(Poll, poll_id)
