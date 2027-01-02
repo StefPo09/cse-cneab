@@ -198,6 +198,8 @@ for (const outcome of [
 ]) {
   test(`animations: the admin ${outcome.name} message stays on screen`, async ({ page }) => {
     await stubAdminRequests(page, { failCreate: outcome.failCreate, loads: 0 });
+    // Short enough that the form is far down the page.
+    await page.setViewportSize({ width: 1280, height: 500 });
     await page.goto("/admin#sondaje");
 
     await page.getByLabel("Întrebare", { exact: true }).first().fill("Alt sondaj?");

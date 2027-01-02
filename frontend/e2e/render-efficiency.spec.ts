@@ -259,7 +259,13 @@ test("render efficiency: admin polling renders only what changed and keeps typed
     if (path.startsWith("/posts")) return deleted ? [] : [article];
     return [];
   });
-  await page.goto("/admin#sondaje");
+  // The forms of the articles and documents are opened first, then left hidden.
+  await page.goto("/admin#continut");
+  const content = page.locator("#continut");
+  const documents = await watchRender(content.getByRole("button", { name: "Adaugă document", includeHidden: true }));
+  const articles = await watchRender(content.getByRole("button", { name: "Salvează conținutul", includeHidden: true }));
+  const menu = page.locator("aside nav");
+  await menu.getByRole("link", { name: "Sondaje" }).click();
 
   const section = page.locator("#sondaje");
   const question = section.getByRole("textbox", { name: "Întrebare" }).first();
@@ -276,16 +282,15 @@ test("render efficiency: admin polling renders only what changed and keeps typed
   expect(await heading()).toBe(true);
   await expect(question).toHaveValue("Text nesalvat");
 
-  // Polls have their own section, so the forms of the articles and documents
-  // are not rendered by a poll refresh. Their list reloads after its own actions.
-  await page.locator("aside nav").getByRole("link", { name: "Conținut site" }).click();
-  const content = page.locator("#continut");
-  const documents = await watchRender(content.getByRole("button", { name: "Adaugă document" }));
+  expect(await documents()).toBe(false);
+  expect(await articles()).toBe(false);
+
+  // The memoised list still reloads after its own actions.
+  await menu.getByRole("link", { name: "Conținut site" }).click();
   page.on("dialog", (dialog) => void dialog.accept());
   await content.getByRole("button", { name: "Șterge", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Articolul a fost șters." })).toBeVisible();
   await expect(content.getByText("Articol existent")).toHaveCount(0);
-  expect(await documents()).toBe(false);
 });
 
 test("render efficiency: a new notification does not render the open section again", async ({ page }) => {
