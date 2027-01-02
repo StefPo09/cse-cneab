@@ -39,6 +39,29 @@ test("homepage keeps the idea and complaint forms separate", async ({ page }) =>
   ).toHaveAttribute("href", "#trimite-sesizare");
 });
 
+test("homepage forms sit side by side on wide screens and stack on narrow ones", async ({
+  page,
+}) => {
+  await stubPublicRequests(page);
+  const ideas = page.locator("#trimite-idee form");
+  const complaints = page.locator("#trimite-sesizare form");
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await expect(complaints).toBeVisible();
+  const left = (await ideas.boundingBox())!;
+  const right = (await complaints.boundingBox())!;
+  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width);
+  expect(Math.abs(right.y - left.y)).toBeLessThan(1);
+  expect(Math.abs(right.height - left.height)).toBeLessThan(1);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const top = (await ideas.boundingBox())!;
+  const bottom = (await complaints.boundingBox())!;
+  expect(bottom.y).toBeGreaterThanOrEqual(top.y + top.height);
+  expect(Math.abs(bottom.x - top.x)).toBeLessThan(1);
+});
+
 test("app stays in light mode and exposes no theme switcher", async ({ page }) => {
   await stubPublicRequests(page);
   await page.emulateMedia({ colorScheme: "dark" });
