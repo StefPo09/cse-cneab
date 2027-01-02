@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class PollOptionCreate(BaseModel):
@@ -14,7 +14,13 @@ class PollOptionResponse(PollOptionCreate):
     vote_count: int
 
 
+def _to_utc(value: datetime | None) -> datetime | None:
+    return None if value is None else _as_utc(value)
+
+
 class PollCreate(BaseModel):
+    _utc_times = field_validator("opens_at", "closes_at", check_fields=False)(_to_utc)
+
     question: str = Field(min_length=1, max_length=300)
     description: str | None = None
     status: str = Field(default="draft", pattern=r"^(draft|open|closed|archived)$")
@@ -38,6 +44,8 @@ def _as_utc(value: datetime) -> datetime:
 
 
 class PollUpdate(BaseModel):
+    _utc_times = field_validator("opens_at", "closes_at", check_fields=False)(_to_utc)
+
     question: str | None = Field(default=None, min_length=1, max_length=300)
     description: str | None = None
     status: str | None = Field(default=None, pattern=r"^(draft|open|closed|archived)$")
@@ -58,3 +66,10 @@ class PollResponse(BaseModel):
     has_voted: bool = False
     voted_option_id: int | None = None
     options: list[PollOptionResponse]
+
+    # SQLite drops the zone of the UTC times it stores. Without it a browser
+    # reads them as local time, and each save in the panel would move them.
+    @field_validator("opens_at", "closes_at", "created_at")
+    @classmethod
+    def mark_utc(cls, value: datetime | None) -> datetime | None:
+        return _to_utc(value)

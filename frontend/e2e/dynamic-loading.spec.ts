@@ -429,7 +429,7 @@ test("loading: polls are only refreshed while their section is open", async ({ p
   await page.clock.install();
   const api = await stubAdmin(page);
   const loads = () => api.requested.filter((path) => path === "/polls").length;
-  await page.goto("/admin#continut");
+  await page.goto("/admin#sondaje");
   await expect(page.getByRole("button", { name: "Creează sondajul" })).toBeVisible();
 
   const first = loads();
@@ -503,7 +503,8 @@ const sectionCode = [
   { id: "evenimente", link: "Evenimente", marker: "Evenimentul a fost adăugat și echipa" },
   { id: "profil", link: "Profilul meu", marker: "Poți edita doar profilul tău" },
   { id: "echipa", link: "Prezentarea BEx", marker: "Ordine de afișare" },
-  { id: "continut", link: "Conținut site", marker: "Creează sondajul" },
+  { id: "sondaje", link: "Sondaje", marker: "Creează sondajul" },
+  { id: "continut", link: "Conținut site", marker: "Adaugă document" },
   { id: "conturi", link: "Conturi", marker: "Se încarcă conturile..." },
   { id: "browsere-blocate", link: "Browsere blocate", marker: "Se încarcă browserele blocate..." },
   { id: "emailuri", link: "E-mailuri", marker: "Nu există e-mailuri în așteptare" },
@@ -565,7 +566,7 @@ test("loading: a role never downloads the administrator's sections", async ({ pa
   for (const [link, id] of [
     ["Sesizări", "sesizari"],
     ["Cutia cu idei", "propuneri"],
-    ["Sondaje", "continut"],
+    ["Sondaje", "sondaje"],
     ["Parola mea", "parola"],
   ]) {
     await menuLink(page, link).click();
@@ -574,7 +575,7 @@ test("loading: a role never downloads the administrator's sections", async ({ pa
   await page.waitForLoadState("networkidle");
 
   const code = await downloaded();
-  for (const id of ["conturi", "browsere-blocate", "emailuri"]) {
+  for (const id of ["continut", "conturi", "browsere-blocate", "emailuri"]) {
     const { marker } = sectionCode.find((section) => section.id === id)!;
     expect(code.includes(marker), id).toBe(false);
   }

@@ -259,16 +259,19 @@ test("render efficiency: admin polling renders only what changed and keeps typed
     if (path.startsWith("/posts")) return deleted ? [] : [article];
     return [];
   });
+  // The forms of the articles and documents are opened first, then left hidden.
   await page.goto("/admin#continut");
+  const content = page.locator("#continut");
+  const documents = await watchRender(content.getByRole("button", { name: "Adaugă document", includeHidden: true }));
+  const articles = await watchRender(content.getByRole("button", { name: "Salvează conținutul", includeHidden: true }));
+  const menu = page.locator("aside nav");
+  await menu.getByRole("link", { name: "Sondaje" }).click();
 
-  const section = page.locator("#continut");
+  const section = page.locator("#sondaje");
   const question = section.getByRole("textbox", { name: "Întrebare" }).first();
   await question.fill("Text nesalvat");
   await expect(section).toContainText("3 (75%)");
-  // The section and the forms of the articles and documents.
   const heading = await watchRender(section.getByRole("heading", { name: "Sondaje" }));
-  const documents = await watchRender(section.getByRole("button", { name: "Adaugă document" }));
-  const articles = await watchRender(section.getByRole("button", { name: "Salvează conținutul" }));
 
   const seen = pollRequests;
   await expect.poll(() => pollRequests, { timeout: 20_000 }).toBeGreaterThanOrEqual(seen + 2);
@@ -277,15 +280,17 @@ test("render efficiency: admin polling renders only what changed and keeps typed
   votes = 9;
   await expect(section).toContainText("9 (90%)", { timeout: 10_000 });
   expect(await heading()).toBe(true);
-  expect(await documents()).toBe(false);
-  expect(await articles()).toBe(false);
   await expect(question).toHaveValue("Text nesalvat");
 
+  expect(await documents()).toBe(false);
+  expect(await articles()).toBe(false);
+
   // The memoised list still reloads after its own actions.
+  await menu.getByRole("link", { name: "Conținut site" }).click();
   page.on("dialog", (dialog) => void dialog.accept());
-  await section.getByRole("button", { name: "Șterge", exact: true }).click();
+  await content.getByRole("button", { name: "Șterge", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Articolul a fost șters." })).toBeVisible();
-  await expect(section.getByText("Articol existent")).toHaveCount(0);
+  await expect(content.getByText("Articol existent")).toHaveCount(0);
 });
 
 test("render efficiency: a new notification does not render the open section again", async ({ page }) => {

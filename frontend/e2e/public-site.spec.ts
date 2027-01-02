@@ -242,7 +242,6 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
       events: true,
       presentation: true,
       siteContent: true,
-      pollsShortcut: false,
     },
     {
       role: "president",
@@ -250,7 +249,6 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
       events: true,
       presentation: true,
       siteContent: false,
-      pollsShortcut: true,
     },
     {
       role: "vice_president",
@@ -258,7 +256,6 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
       events: false,
       presentation: false,
       siteContent: false,
-      pollsShortcut: true,
     },
     {
       role: "secretary",
@@ -266,7 +263,6 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
       events: true,
       presentation: false,
       siteContent: false,
-      pollsShortcut: true,
     },
   ] as const;
 
@@ -347,9 +343,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     await expect(
       navigation.getByRole("link", { name: "Conținut site" }),
     ).toHaveCount(roleCase.siteContent ? 1 : 0);
-    await expect(navigation.getByRole("link", { name: "Sondaje" })).toHaveCount(
-      roleCase.pollsShortcut ? 1 : 0,
-    );
+    await expect(navigation.getByRole("link", { name: "Sondaje" })).toHaveCount(1);
     await expect(navigation.getByRole("link", { name: "Monitorizare" })).toHaveCount(
       roleCase.role === "admin" ? 1 : 0,
     );

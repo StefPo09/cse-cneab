@@ -17,31 +17,23 @@ import { Field, SectionTitle } from "@/components/admin-ui";
 import { MediaField } from "@/components/media-field";
 import {
   createDocument,
-  createPoll,
   deleteAdminDocument,
-  deleteAdminPoll,
   getAdminDocuments,
-  getAdminPolls,
   getAdminPosts,
   updateAdminDocument,
-  updateAdminPoll,
 } from "@/lib/admin-api";
-import type { AdminDocument, AdminPoll, Post } from "@/lib/api";
-import { POLL_INTERVALS } from "@/lib/polling";
+import type { AdminDocument, Post } from "@/lib/api";
 import { useResource } from "@/lib/use-resource";
 
-// Only the administrator manages articles and documents, so others skip them.
-const loadNoPosts = async (): Promise<Post[]> => [];
-const loadNoDocuments = async (): Promise<AdminDocument[]> => [];
 // One empty list each, so the memoised forms see no change.
 const NO_POSTS: Post[] = [];
 const NO_DOCUMENTS: AdminDocument[] = [];
 
-export function AdminContent({ isAdmin }: { isAdmin: boolean }) {
-  const posts = useResource(isAdmin ? getAdminPosts : loadNoPosts);
-  const documents = useResource(isAdmin ? getAdminDocuments : loadNoDocuments);
-  const polls = useResource(getAdminPolls, POLL_INTERVALS.polls);
-  const resources = [posts, documents, polls];
+/** Articles and documents, which only the administrator manages. */
+export function AdminContent() {
+  const posts = useResource(getAdminPosts);
+  const documents = useResource(getAdminDocuments);
+  const resources = [posts, documents];
   const { busy, error, notice, run } = useAdminAction(() =>
     Promise.all(resources.map((resource) => resource.refresh())),
   );
@@ -55,7 +47,7 @@ export function AdminContent({ isAdmin }: { isAdmin: boolean }) {
   if (!shown) {
     return (
       <section id="continut" className="admin-panel scroll-mt-6 p-5 sm:p-7">
-        <SectionTitle title={isAdmin ? "Conținut site" : "Sondaje"} />
+        <SectionTitle title="Conținut site" />
         {settled && loadError ? (
           <LoadError
             message={loadError}
@@ -71,297 +63,25 @@ export function AdminContent({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className="space-y-8">
       <AdminNotice error={error || loadError} notice={notice} />
-      <AdminContentSection
-        busy={busy}
-        posts={posts.data ?? NO_POSTS}
-        documents={documents.data ?? NO_DOCUMENTS}
-        polls={polls.data ?? []}
-        isAdmin={isAdmin}
-        onAction={run}
-      />
-    </div>
-  );
-}
-
-function AdminContentSection({
-  busy,
-  posts,
-  documents,
-  polls,
-  isAdmin,
-  onAction,
-}: {
-  busy: boolean;
-  posts: Post[];
-  documents: AdminDocument[];
-  polls: AdminPoll[];
-  isAdmin: boolean;
-  onAction: OnAction;
-}) {
-  return (
-    <section
-      id="continut"
-      className="admin-panel scroll-mt-6 p-5 sm:p-7"
-    >
-      <SectionTitle
-        eyebrow={isAdmin ? "Administrator" : "Biroul executiv"}
-        title={isAdmin ? "Conținut site" : "Sondaje"}
-        count={
-          !isAdmin
-            ? polls.filter((poll) => poll.status === "open").length
-            : undefined
-        }
-      />
-      {isAdmin && <PublishingChecklist />}
-      <div className="mt-6 grid gap-8">
-        {isAdmin && (
-          <>
-        <AdminPosts busy={busy} posts={posts} onAction={onAction} />
-
-        <AdminDocuments busy={busy} documents={documents} onAction={onAction} />
-          </>
-        )}
-        <div className="border-t border-border-subtle pt-6">
-          <h3 className="font-semibold text-brand-navy">Sondaje</h3>
-          <p className="mt-2 text-sm text-text-secondary">
-            Rezultatele se actualizează automat la fiecare 5 secunde.
-          </p>
-          {polls.length === 0 ? (
-            <p className="mt-4 text-sm text-text-secondary">
-              Nu există sondaje încă.
-            </p>
-          ) : (
-            <div className="mt-4 grid gap-3">
-              {polls.map((poll) => {
-                const totalVotes = poll.options.reduce(
-                  (sum, option) => sum + option.vote_count,
-                  0,
-                );
-                return (
-                  <article
-                    key={poll.id}
-                    className="border border-border-subtle px-3 py-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="font-semibold text-brand-navy">
-                        {poll.question}
-                      </h4>
-                      <span className="text-xs text-text-secondary">
-                        {poll.status}
-                      </span>
-                    </div>
-                    {poll.description && (
-                      <p className="mt-1 text-sm text-text-secondary">
-                        {poll.description}
-                      </p>
-                    )}
-                    {poll.closes_at && (
-                      <p className="mt-2 text-xs text-text-secondary">
-                        Se închide la: {formatDate(poll.closes_at)}
-                      </p>
-                    )}
-                    <ul className="mt-3 grid gap-2">
-                      {poll.options.map((option) => {
-                        const percentage =
-                          totalVotes === 0
-                            ? 0
-                            : Math.round((option.vote_count / totalVotes) * 100);
-                        return (
-                          <li key={option.id} className="text-sm">
-                            <div className="flex justify-between gap-3">
-                              <span>{option.text}</span>
-                              <span className="font-semibold">
-                                {option.vote_count} ({percentage}%)
-                              </span>
-                            </div>
-                            <div className="mt-1 h-2 bg-bg-page">
-                              <div
-                                className="poll-bar h-full bg-brand-navy"
-                                style={{ transform: `scaleX(${percentage / 100})` }}
-                              />
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <p className="mt-2 text-xs text-text-secondary">
-                      Total voturi: {totalVotes}
-                    </p>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-          <form
-            className="mt-4 grid gap-3"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              const values = new FormData(form);
-              const saved = await onAction(
-                () =>
-                  createPoll({
-                    question: String(values.get("question") ?? "").trim(),
-                    description:
-                      String(values.get("description") ?? "").trim() || null,
-                    options: String(values.get("options") ?? "")
-                      .split("\n")
-                      .map((text) => text.trim())
-                      .filter(Boolean)
-                      .map((text) => ({ text })),
-                    status: values.get("is_open") === "on" ? "open" : "draft",
-                    opens_at: localDateTimeToUtc(
-                      String(values.get("opens_at") ?? ""),
-                    ),
-                    closes_at: localDateTimeToUtc(
-                      String(values.get("closes_at") ?? ""),
-                    ),
-                  }),
-                "Sondajul a fost creat.",
-              );
-              if (saved) form.reset();
-            }}
-          >
-            <Field label="Întrebare">
-              <input name="question" required maxLength={300} className="admin-input" />
-            </Field>
-            <Field label="Descriere (opțional)">
-              <textarea name="description" rows={2} className="admin-input resize-y" />
-            </Field>
-            <Field label="Opțiuni (una pe rând, minimum două)">
-              <textarea name="options" required rows={4} className="admin-input resize-y" />
-            </Field>
-            <Field label="Deschide la (opțional)">
-              <input name="opens_at" type="datetime-local" className="admin-input" />
-            </Field>
-            <Field label="Data și ora închiderii (opțional)">
-              <input name="closes_at" type="datetime-local" className="admin-input" />
-            </Field>
-            <p className="text-xs text-text-secondary">
-              După această oră, sondajul nu va mai accepta voturi. Dacă lași
-              câmpul necompletat, închiderea trebuie făcută manual.
-            </p>
-            <label className="flex items-center gap-2 text-sm">
-              <input name="is_open" type="checkbox" />
-              Deschide sondajul imediat
-            </label>
-            <button disabled={busy} className="admin-primary-button w-fit">
-              Creează sondajul
-            </button>
-          </form>
-          <div className="mt-4 grid gap-2">
-            {isAdmin && polls.map((poll) => (
-              <details
-                key={poll.id}
-                className="motion-disclosure border border-border-subtle px-3 py-3"
-              >
-                <summary className="cursor-pointer text-sm font-semibold text-brand-navy">
-                  {poll.question} · {poll.status}
-                </summary>
-                <form
-                  className="mt-3 grid gap-3"
-                  onSubmit={async (event) => {
-                    event.preventDefault();
-                    const values = new FormData(event.currentTarget);
-                    await onAction(
-                      () =>
-                        updateAdminPoll(poll.id, {
-                          question: String(values.get("question") ?? ""),
-                          description:
-                            String(values.get("description") ?? "") || null,
-                          status: String(values.get("status") ?? "draft") as AdminPoll["status"],
-                          opens_at: localDateTimeToUtc(
-                            String(values.get("opens_at") ?? ""),
-                          ),
-                          closes_at: localDateTimeToUtc(
-                            String(values.get("closes_at") ?? ""),
-                          ),
-                        }),
-                      "Sondajul a fost actualizat.",
-                    );
-                  }}
-                >
-                  <Field label="Întrebare">
-                    <input
-                      name="question"
-                      defaultValue={poll.question}
-                      required
-                      className="admin-input"
-                    />
-                  </Field>
-                  <Field label="Descriere">
-                    <textarea
-                      name="description"
-                      defaultValue={poll.description ?? ""}
-                      rows={2}
-                      className="admin-input resize-y"
-                    />
-                  </Field>
-                  <Field label="Status">
-                    <select
-                      name="status"
-                      defaultValue={poll.status}
-                      className="admin-input"
-                    >
-                      <option value="draft">Ciornă</option>
-                      <option value="open">Deschis</option>
-                      <option value="closed">Închis</option>
-                      <option value="archived">Arhivat</option>
-                    </select>
-                  </Field>
-                  <Field label="Deschide la (opțional)">
-                    <input
-                      name="opens_at"
-                      type="datetime-local"
-                      defaultValue={toLocalDateTime(poll.opens_at ?? "")}
-                      className="admin-input"
-                    />
-                  </Field>
-                  <Field label="Data și ora închiderii (opțional)">
-                    <input
-                      name="closes_at"
-                      type="datetime-local"
-                      defaultValue={toLocalDateTime(poll.closes_at ?? "")}
-                      className="admin-input"
-                    />
-                  </Field>
-                  <p className="text-xs text-text-secondary">
-                    Opțiuni și voturi:{" "}
-                    {poll.options
-                      .map((option) => `${option.text} (${option.vote_count})`)
-                      .join(" · ")}
-                  </p>
-                  <button disabled={busy} className="admin-secondary-button w-fit">
-                    Salvează sondajul
-                  </button>
-                </form>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    if (window.confirm("Ștergi acest sondaj și voturile asociate?")) {
-                      void onAction(
-                        () => deleteAdminPoll(poll.id),
-                        "Sondajul a fost șters.",
-                      );
-                    }
-                  }}
-                  className="mt-3 text-xs font-semibold text-alert-red hover:underline"
-                >
-                  Șterge sondajul
-                </button>
-              </details>
-            ))}
-          </div>
+      <section id="continut" className="admin-panel scroll-mt-6 p-5 sm:p-7">
+        <SectionTitle eyebrow="Administrator" title="Conținut site" />
+        <PublishingChecklist />
+        <div className="mt-6 grid gap-8">
+          <AdminPosts busy={busy} posts={posts.data ?? NO_POSTS} onAction={run} />
+          <AdminDocuments
+            busy={busy}
+            documents={documents.data ?? NO_DOCUMENTS}
+            onAction={run}
+          />
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
 type OnAction = (action: () => Promise<unknown>, success: string) => Promise<boolean>;
 
-// Memoised: poll results change often and must not render every document form.
+// Memoised: typing or saving elsewhere in the section must not render every form.
 const AdminDocuments = memo(function AdminDocuments({
   busy,
   documents,

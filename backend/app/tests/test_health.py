@@ -255,10 +255,13 @@ def test_bex_roles_can_create_polls_and_view_vote_totals(login_client) -> None:
 
         updated = manager.patch(
             f"/api/v1/polls/{poll['id']}",
-            json={"question": "Modificare nepermisă"},
+            json={"question": f"Sondaj BEx {index}, modificat"},
         )
-        assert updated.status_code == 403
-        assert admin.delete(f"/api/v1/polls/{poll['id']}").status_code == 204
+        assert updated.status_code == 200
+        assert updated.json()["options"][0]["vote_count"] == 1
+        # Deleting takes the votes with it.
+        assert manager.delete(f"/api/v1/polls/{poll['id']}").status_code == 204
+        assert admin.get(f"/api/v1/polls/{poll['id']}").status_code == 404
 
 
 def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> None:
@@ -1054,3 +1057,28 @@ def test_anonymous_public_reads_hide_unpublished_content() -> None:
         response = client.get(path)
         assert response.status_code == 200, path
         assert "ascuns" not in response.text, path
+
+
+def test_poll_times_keep_their_zone_through_an_edit(login_client) -> None:
+    admin = login_client()
+    created = admin.post(
+        "/api/v1/polls",
+        json={
+            "question": "Poll times?",
+            "opens_at": "2035-01-01T08:00:00.000Z",
+            "closes_at": "2035-01-01T12:00:00+02:00",
+            "options": [{"text": "Yes"}, {"text": "No"}],
+        },
+    ).json()
+
+    stored = admin.get(f"/api/v1/polls/{created['id']}").json()
+    assert stored["opens_at"] == "2035-01-01T08:00:00Z"
+    # Sent with an offset, which SQLite would drop if it were not converted first.
+    assert stored["closes_at"] == "2035-01-01T10:00:00Z"
+
+    saved = admin.patch(
+        f"/api/v1/polls/{created['id']}",
+        json={"opens_at": stored["opens_at"], "closes_at": stored["closes_at"]},
+    ).json()
+    assert (saved["opens_at"], saved["closes_at"]) == (stored["opens_at"], stored["closes_at"])
+    assert admin.delete(f"/api/v1/polls/{created['id']}").status_code == 204
