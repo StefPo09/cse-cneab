@@ -273,7 +273,8 @@ le gestionează în secțiunea „Întrebări frecvente” a panoului: întrebar
 răspuns (text simplu), una dintre cele șase categorii, ordinea în categorie și
 starea (ciornă, publicată sau arhivată). Doar cele publicate sunt vizibile
 public. Data „Actualizat la” se schimbă numai când se modifică întrebarea sau
-răspunsul.
+răspunsul. Președintele vede și el secțiunea și poate adăuga întrebări;
+modificarea și ștergerea rămân la administrator.
 
 Pagina principală arată direct primele cinci întrebări publicate, cu răspunsul
 la un clic, și un buton „Vezi toate întrebările”. Sunt alese cele cu numărul de

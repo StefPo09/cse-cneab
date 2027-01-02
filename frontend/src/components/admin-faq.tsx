@@ -82,7 +82,7 @@ function FaqFields({ faq }: { faq?: Faq }) {
   );
 }
 
-export function AdminFaq() {
+export function AdminFaq({ isAdmin }: { isAdmin: boolean }) {
   const { data, error: loadError, status, refresh } = useResource(getAdminFaqs);
   const { busy, error, notice, run } = useAdminAction(refresh);
   const faqs = [...(data ?? [])].sort(
@@ -94,7 +94,10 @@ export function AdminFaq() {
 
   return (
     <section id="intrebari" className="admin-panel scroll-mt-6 p-5 sm:p-7">
-      <SectionTitle eyebrow="Administrator" title="Întrebări frecvente" />
+      <SectionTitle
+        eyebrow={isAdmin ? "Administrator" : "Președinte"}
+        title="Întrebări frecvente"
+      />
       {!data ? (
         status === "error" ? (
           <LoadError
@@ -110,6 +113,7 @@ export function AdminFaq() {
           <p className="text-sm text-text-secondary">
             Publică doar răspunsuri verificate. Nu include date de contact personale
             fără acordul persoanei.
+            {!isAdmin && " Modificarea și ștergerea întrebărilor rămân la administrator."}
           </p>
           <form
             aria-label="Întrebare nouă"
@@ -142,34 +146,42 @@ export function AdminFaq() {
                     {faq.question} · {FAQ_CATEGORIES[faq.category]} ·{" "}
                     {STATUS_LABELS[faq.status]}
                   </summary>
-                  <form
-                    className="mt-3 grid gap-3"
-                    onSubmit={async (event) => {
-                      event.preventDefault();
-                      const form = event.currentTarget;
-                      await run(
-                        () => updateAdminFaq(faq.id, readForm(form)),
-                        "Întrebarea a fost actualizată.",
-                      );
-                    }}
-                  >
-                    <FaqFields faq={faq} />
-                    <button disabled={busy} className="admin-secondary-button w-fit">
-                      Salvează întrebarea
-                    </button>
-                  </form>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      if (window.confirm("Ștergi definitiv această întrebare?")) {
-                        void run(() => deleteAdminFaq(faq.id), "Întrebarea a fost ștearsă.");
-                      }
-                    }}
-                    className="mt-3 text-xs font-semibold text-alert-red hover:underline"
-                  >
-                    Șterge întrebarea
-                  </button>
+                  {isAdmin ? (
+                    <>
+                      <form
+                        className="mt-3 grid gap-3"
+                        onSubmit={async (event) => {
+                          event.preventDefault();
+                          const form = event.currentTarget;
+                          await run(
+                            () => updateAdminFaq(faq.id, readForm(form)),
+                            "Întrebarea a fost actualizată.",
+                          );
+                        }}
+                      >
+                        <FaqFields faq={faq} />
+                        <button disabled={busy} className="admin-secondary-button w-fit">
+                          Salvează întrebarea
+                        </button>
+                      </form>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (window.confirm("Ștergi definitiv această întrebare?")) {
+                            void run(() => deleteAdminFaq(faq.id), "Întrebarea a fost ștearsă.");
+                          }
+                        }}
+                        className="mt-3 text-xs font-semibold text-alert-red hover:underline"
+                      >
+                        Șterge întrebarea
+                      </button>
+                    </>
+                  ) : (
+                    <p className="mt-3 whitespace-pre-line break-words text-sm text-text-secondary">
+                      {faq.answer}
+                    </p>
+                  )}
                 </details>
               ))
             )}
