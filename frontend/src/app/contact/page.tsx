@@ -70,7 +70,7 @@ export default function ContactPage() {
               </a>
             </ContactRow>
             <ContactRow label="Adresă">
-              Strada Școlii nr. 11, Etaj 2, Sala A2, Brașov, jud. Brașov, România, 500059
+              Brașov, str. Lungă 198, jud. Brașov, 500059, Parter, Sala A2
             </ContactRow>
             <ContactRow label="Website">
               <a className={contactLinkClass} href={`${siteUrl}/`}>
