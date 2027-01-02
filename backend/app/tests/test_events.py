@@ -12,13 +12,16 @@ from app.main import app
 
 ADMIN = ("admin-test", "admin-test-password-123", "admin")
 PRESIDENT = ("president-events", "president-password-123", "president")
+VICE_PRESIDENT = ("vice-events", "vice-password-123", "vice_president")
+SECRETARY = ("secretary-events", "secretary-password-123", "secretary")
+MEMBER = ("member-events", "member-password-123", "user")
 BASE = {"description": "Descriere.", "starts_at": "2035-05-10T10:00:00"}
 
 
 @pytest.fixture
 def sign_in(seed_accounts, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(settings, "auth_secret_key", "test-session-secret-key-that-is-long-enough")
-    seed_accounts((ADMIN, PRESIDENT))
+    seed_accounts((ADMIN, PRESIDENT, VICE_PRESIDENT, SECRETARY, MEMBER))
 
     def login(account=ADMIN) -> TestClient:
         browser = TestClient(app, client=("127.0.0.1", 5000))
@@ -129,12 +132,34 @@ def test_cancelled_events_stay_public_but_drafts_do_not(admin) -> None:
     assert guest.get("/api/v1/events/by-slug/eveniment-ciorna").status_code == 404
 
 
-def test_only_the_administrator_changes_the_schedule_state(admin, sign_in) -> None:
-    event_id = admin.create_event("eveniment-protejat").json()["id"]
-    change = {"status": "cancelled", "rescheduled": True, "change_note": "Mutat."}
+@pytest.mark.parametrize("account", [PRESIDENT, VICE_PRESIDENT, SECRETARY], ids=lambda account: account[2])
+def test_the_whole_board_manages_events_like_the_administrator(admin, sign_in, account) -> None:
+    event_id = admin.create_event("eveniment-bex", status="draft").json()["id"]
+    path = f"/api/v1/events/{event_id}"
+    member = sign_in(account)
 
-    assert TestClient(app).patch(f"/api/v1/events/{event_id}", json=change).status_code == 401
-    assert sign_in(PRESIDENT).patch(f"/api/v1/events/{event_id}", json=change).status_code == 403
+    assert "eveniment-bex" in {event["slug"] for event in member.get("/api/v1/events?limit=100").json()}
+    assert member.get(path).status_code == 200
+    assert member.get("/api/v1/events/by-slug/eveniment-bex").status_code == 200
+    for state in ("published", "cancelled", "archived", "draft"):
+        changed = member.patch(path, json={"status": state})
+        assert changed.status_code == 200
+        assert changed.json()["status"] == state
+    edited = member.patch(path, json={"title": "Titlu nou", "rescheduled": True, "change_note": "Mutat."})
+    assert edited.json()["title"] == "Titlu nou"
+    assert member.delete(path).status_code == 204
+    assert admin.get(path).status_code == 404
+
+
+def test_visitors_and_accounts_without_a_staff_role_cannot_manage_events(admin, sign_in) -> None:
+    event_id = admin.create_event("eveniment-protejat", status="draft").json()["id"]
+    path = f"/api/v1/events/{event_id}"
+
+    for browser, refused in ((TestClient(app), 401), (sign_in(MEMBER), 403)):
+        assert browser.patch(path, json={"status": "published"}).status_code == refused
+        assert browser.delete(path).status_code == refused
+        assert browser.get(path).status_code == 404
+        assert browser.get("/api/v1/events/by-slug/eveniment-protejat").status_code == 404
 
 
 def test_times_with_an_offset_are_stored_as_romanian_time(admin) -> None:

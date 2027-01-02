@@ -13,7 +13,7 @@ function inputTime(value: string | null | undefined): string {
 }
 
 /** The fields shared by the form that creates an event and the one that edits it. */
-export function EventFields({ event }: { event?: Event }) {
+export function EventFields({ event, canUpload }: { event?: Event; canUpload?: boolean }) {
   const [registration, setRegistration] = useState<Event["registration"]>(
     event?.registration ?? "unknown",
   );
@@ -66,6 +66,7 @@ export function EventFields({ event }: { event?: Event }) {
         url={event?.cover_image_url}
         alt={event?.cover_image_alt}
         httpsOnly={!event}
+        canUpload={canUpload}
       />
       <Field label="Descriere" full>
         <textarea

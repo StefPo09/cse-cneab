@@ -13,6 +13,7 @@ from app.core.notifications import add_staff_notifications, describe
 from app.core.pagination import DEFAULT_PAGE_SIZE, MAX_CURSOR_LENGTH, MAX_PAGE_SIZE, paginate
 from app.core.timezones import romanian_now
 from app.models.event import Event
+from app.models.user import STAFF_ROLES
 from app.schemas.event import (
     EventCategory,
     EventCreate,
@@ -133,7 +134,7 @@ async def list_events(
     statement = select(Event).order_by(Event.starts_at.desc(), Event.id.desc())
     if status_filter:
         statement = statement.where(Event.status == status_filter)
-    if user is None or user.role != "admin":
+    if user is None or user.role not in STAFF_ROLES:
         statement = statement.where(Event.status.in_(PUBLIC_STATUSES))
     result = await db.execute(statement.limit(limit).offset(offset))
     return list(result.scalars().all())
@@ -191,7 +192,7 @@ async def get_event(
     event = await db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    if event.status not in PUBLIC_STATUSES and (user is None or user.role != "admin"):
+    if event.status not in PUBLIC_STATUSES and (user is None or user.role not in STAFF_ROLES):
         raise HTTPException(status_code=404, detail="Event not found")
     return event
 
@@ -206,7 +207,7 @@ async def get_event_by_slug(
     event = result.scalar_one_or_none()
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
-    if event.status not in PUBLIC_STATUSES and (user is None or user.role != "admin"):
+    if event.status not in PUBLIC_STATUSES and (user is None or user.role not in STAFF_ROLES):
         raise HTTPException(status_code=404, detail="Event not found")
     return event
 
@@ -215,7 +216,7 @@ async def get_event_by_slug(
 async def update_event(
     event_id: int,
     payload: EventUpdate,
-    user: CurrentUser = Depends(require_roles("admin")),
+    user: CurrentUser = Depends(require_roles(*STAFF_ROLES)),
     db: AsyncSession = Depends(get_db),
 ) -> Event:
     event = await db.get(Event, event_id)
@@ -239,7 +240,7 @@ async def update_event(
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_event(
     event_id: int,
-    user: CurrentUser = Depends(require_roles("admin")),
+    user: CurrentUser = Depends(require_roles(*STAFF_ROLES)),
     db: AsyncSession = Depends(get_db),
 ) -> None:
     event = await db.get(Event, event_id)

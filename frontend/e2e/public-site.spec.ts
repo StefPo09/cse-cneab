@@ -255,7 +255,7 @@ test("admin panel navigation matches each staff role", async ({ page }) => {
     {
       role: "vice_president",
       media: false,
-      events: false,
+      events: true,
       presentation: false,
       siteContent: false,
       pollsShortcut: true,
