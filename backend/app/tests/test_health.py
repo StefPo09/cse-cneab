@@ -255,10 +255,13 @@ def test_bex_roles_can_create_polls_and_view_vote_totals(login_client) -> None:
 
         updated = manager.patch(
             f"/api/v1/polls/{poll['id']}",
-            json={"question": "Modificare nepermisă"},
+            json={"question": f"Sondaj BEx {index}, modificat"},
         )
-        assert updated.status_code == 403
-        assert admin.delete(f"/api/v1/polls/{poll['id']}").status_code == 204
+        assert updated.status_code == 200
+        assert updated.json()["options"][0]["vote_count"] == 1
+        # Deleting takes the votes with it.
+        assert manager.delete(f"/api/v1/polls/{poll['id']}").status_code == 204
+        assert admin.get(f"/api/v1/polls/{poll['id']}").status_code == 404
 
 
 def test_poll_allows_one_vote_per_ip_and_hides_scheduled_polls(login_client) -> None:
