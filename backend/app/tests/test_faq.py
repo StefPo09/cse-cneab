@@ -7,13 +7,14 @@ from app.core.config import settings
 from app.main import app
 
 ADMIN = ("admin-test", "admin-test-password-123", "admin")
-MEMBER = ("president-test", "bex-test-password-1-long", "president")
+MEMBER = ("secretary-test", "bex-test-password-5-long", "secretary")
+PRESIDENT = ("president-test", "bex-test-password-1-long", "president")
 
 
 @pytest.fixture(autouse=True)
 def accounts(monkeypatch: pytest.MonkeyPatch, seed_accounts):
     monkeypatch.setattr(settings, "auth_secret_key", "faq-test-secret-with-at-least-32-chars")
-    seed_accounts([ADMIN, MEMBER])
+    seed_accounts([ADMIN, MEMBER, PRESIDENT])
     yield
     admin = login(ADMIN)
     for entry in admin.get("/api/v1/faq?public_only=false").json():
@@ -55,6 +56,17 @@ def test_only_published_faqs_are_public_and_they_keep_their_order() -> None:
         assert questions(browser, "?public_only=false") == public
     assert questions(admin) == public
     assert questions(admin, "?public_only=false") == ["Ciornă?", "Arhivată?", "Prima?", "A doua?"]
+
+
+def test_president_adds_and_reads_drafts_but_cannot_change_them() -> None:
+    president = login(PRESIDENT)
+    create(president, question="Publicată?", status="published")
+    url = f"/api/v1/faq/{create(president, question='Ciornă?')['id']}"
+
+    assert questions(president) == ["Publicată?"]
+    assert questions(president, "?public_only=false") == ["Publicată?", "Ciornă?"]
+    assert president.patch(url, json={"status": "published"}).status_code == 403
+    assert president.delete(url).status_code == 403
 
 
 def test_admin_publishes_reorders_archives_and_deletes() -> None:
@@ -111,7 +123,7 @@ def test_invalid_faqs_are_rejected(payload: dict) -> None:
     assert admin.patch(url, json={"question": None}).status_code == 422
 
 
-def test_writing_requires_an_administrator_and_a_trusted_origin() -> None:
+def test_writing_requires_an_allowed_role_and_a_trusted_origin() -> None:
     admin = login(ADMIN)
     url = f"/api/v1/faq/{create(admin)['id']}"
     payload = {"question": "Nou?", "answer": "Da.", "category": "about"}

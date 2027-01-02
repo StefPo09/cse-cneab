@@ -20,7 +20,7 @@ async def list_faqs(
     db: AsyncSession = Depends(get_db),
 ) -> list[Faq]:
     statement = select(Faq).order_by(Faq.display_order, Faq.id)
-    if public_only or user is None or user.role != "admin":
+    if public_only or user is None or user.role not in ("admin", "president"):
         statement = statement.where(Faq.status == "published")
     result = await db.execute(statement)
     return list(result.scalars().all())
@@ -29,7 +29,7 @@ async def list_faqs(
 @router.post("", response_model=FaqResponse, status_code=status.HTTP_201_CREATED)
 async def create_faq(
     payload: FaqCreate,
-    user: CurrentUser = Depends(require_roles("admin")),
+    user: CurrentUser = Depends(require_roles("admin", "president")),
     db: AsyncSession = Depends(get_db),
 ) -> Faq:
     faq = Faq(**payload.model_dump())

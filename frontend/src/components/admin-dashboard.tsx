@@ -329,14 +329,17 @@ function StaffPanel({
     preload: loaders.content,
     render: () => <AdminContent isAdmin={isAdmin} />,
   });
+  // The president adds questions; only the administrator changes or deletes them.
+  if (isAdmin || user.role === "president") {
+    sections.push({
+      id: "intrebari",
+      label: "Întrebări frecvente",
+      preload: loaders.faq,
+      render: () => <AdminFaq isAdmin={isAdmin} />,
+    });
+  }
   if (isAdmin) {
     sections.push(
-      {
-        id: "intrebari",
-        label: "Întrebări frecvente",
-        preload: loaders.faq,
-        render: () => <AdminFaq />,
-      },
       {
         id: "conturi",
         label: "Conturi",

@@ -242,8 +242,28 @@ test("faq: the administrator adds, publishes and deletes a question", async ({ p
   await expect.poll(() => revalidated).toEqual([{ tag: "faq" }, { tag: "faq" }, { tag: "faq" }]);
 });
 
+test("faq: the president adds a question but cannot change or delete one", async ({ page }) => {
+  await page.route("**/revalidare", (route) => route.fulfill({ status: 204 }));
+  const sent = await openAdmin(page, "president");
+  const section = page.locator("#intrebari");
+  const form = section.getByRole("form", { name: "Întrebare nouă" });
+
+  await form.getByLabel("Întrebare", { exact: true }).fill("Cine poate participa?");
+  await form.getByLabel("Răspuns").fill("Orice elev.");
+  await form.getByLabel("Stare").selectOption("published");
+  await form.getByRole("button", { name: "Adaugă întrebarea" }).click();
+  await expect(section.getByRole("status")).toHaveText("Întrebarea a fost adăugată.");
+  expect(sent).toMatchObject([{ method: "POST", path: "/faq", body: { status: "published" } }]);
+
+  const card = section.locator("details").filter({ hasText: "Ce este consiliul?" });
+  await card.locator("summary").click();
+  await expect(card.getByText(faqs[1].answer)).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
+  await expect(card.getByRole("textbox")).toHaveCount(0);
+});
+
 test("faq: other staff roles have no FAQ administration", async ({ page }) => {
-  await openAdmin(page, "president");
+  await openAdmin(page, "secretary");
 
   await expect(page.locator("#notificari")).toBeVisible();
   await expect(page.locator("aside nav").getByRole("link", { name: "Întrebări frecvente" })).toHaveCount(0);
