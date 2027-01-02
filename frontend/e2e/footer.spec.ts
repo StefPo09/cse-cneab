@@ -29,7 +29,9 @@ for (const path of pages) {
     await page.goto(path);
     const footer = page.locator("footer");
 
-    await expect(footer.getByText("Strada Școlii nr. 11, Etaj 2, Sala A2")).toBeVisible();
+    await expect(footer.getByText("Brașov, str. Lungă 198, jud. Brașov, 500059")).toBeVisible();
+    // The floor and room are only on the contact page.
+    await expect(footer).not.toContainText("Sala A2");
     await expect(footer.getByRole("link", { name: "contact@csecneab.ro" })).toHaveAttribute(
       "href",
       "mailto:contact@csecneab.ro",
