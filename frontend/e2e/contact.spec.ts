@@ -54,7 +54,7 @@ test("contact page shows the identification data and the president", async ({ pa
   const data = page.getByRole("region", { name: "Date de identificare" });
   await expect(data).toContainText("Președinte Exemplu (Președinte)");
   await expect(data).not.toContainText("Vice Exemplu");
-  await expect(data).toContainText("Strada Școlii nr. 11, Etaj 2, Sala A2");
+  await expect(data).toContainText("Brașov, str. Lungă 198, jud. Brașov, 500059, Parter, Sala A2");
   await expect(data.getByRole("link", { name: "contact@csecneab.ro" })).toHaveAttribute(
     "href",
     "mailto:contact@csecneab.ro",
