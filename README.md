@@ -2,6 +2,8 @@
 
 Platforma pentru Consiliul Școlar al Elevilor de la Colegiul Național Economic „Andrei Bârseanu” din Brașov.
 
+[CSE-CNEAB](https://cse-cneab.adv.ro/)
+
 ## Structura proiectului
 
 - `frontend/` - Next.js, React, TypeScript și Tailwind CSS
