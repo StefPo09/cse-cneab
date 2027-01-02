@@ -21,9 +21,7 @@ export function SiteFooter({ id, children }: { id?: string; children?: React.Rea
             <address className="mt-2 not-italic leading-6 text-white/75">
               Colegiul Național Economic „Andrei Bârseanu”
               <br />
-              Strada Școlii nr. 11, Etaj 2, Sala A2
-              <br />
-              500059 Brașov, jud. Brașov, România
+              Brașov, str. Lungă 198, jud. Brașov, 500059
             </address>
           </div>
           <div className="sm:justify-self-end">
