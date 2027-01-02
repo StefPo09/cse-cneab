@@ -33,25 +33,6 @@ const pillars = [
   },
 ];
 
-const principles = [
-  {
-    title: "Deviză",
-    text: "Ascultăm. Reprezentăm. Construim împreună.",
-  },
-  {
-    title: "Valori",
-    text: "Respect, responsabilitate, colaborare și inițiativă.",
-  },
-  {
-    title: "Misiune",
-    text: "Să reprezentăm interesele elevilor și să încurajăm participarea lor la viața școlii.",
-  },
-  {
-    title: "Viziune",
-    text: "O comunitate în care fiecare elev se simte ascultat și poate contribui.",
-  },
-];
-
 export default function Home() {
   return (
     <main id="top" className="overflow-clip bg-bg-page text-text-primary">
@@ -328,30 +309,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="relative bg-brand-navy px-5 py-16 text-white md:py-20">
-        <div className="scroll-reveal relative mx-auto max-w-7xl">
-          <SectionHeading
-            title="Viziune · Misiune · Valori · Deviză"
-            light
-          />
-          <div className="mt-10 grid gap-0 sm:grid-cols-2 lg:grid-cols-4">
-            {principles.map((principle) => (
-              <article
-                key={principle.title}
-                className="border-t border-white/20 px-5 py-6 text-center first:border-t-0 sm:border-t-0 sm:border-l sm:first:border-l-0"
-              >
-                <h3 className="font-serif text-2xl font-semibold text-brand-gold">
-                  {principle.title}
-                </h3>
-                <p className="mx-auto mt-3 max-w-xs text-sm leading-7 text-white/85">
-                  {principle.text}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
       <section
         id="echipa"
         className="scroll-mt-6 bg-bg-page px-5 py-16 md:py-20"
@@ -486,20 +443,10 @@ export default function Home() {
   );
 }
 
-function SectionHeading({
-  title,
-  light = false,
-}: {
-  title: string;
-  light?: boolean;
-}) {
+function SectionHeading({ title }: { title: string }) {
   return (
     <div className="text-center">
-      <h2
-        className={`font-serif text-3xl font-bold leading-tight sm:text-4xl ${
-          light ? "text-white" : "text-brand-navy"
-        }`}
-      >
+      <h2 className="font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
         {title}
       </h2>
       <span

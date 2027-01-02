@@ -39,6 +39,16 @@ test("homepage keeps the idea and complaint forms separate", async ({ page }) =>
   ).toHaveAttribute("href", "#trimite-sesizare");
 });
 
+test("homepage has no vision, mission, values and motto box", async ({ page }) => {
+  await stubPublicRequests(page);
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Biroul executiv (BEx)" })).toBeVisible();
+  for (const name of [/Viziune/, /Misiune/, /Valori/, /Deviză/]) {
+    await expect(page.getByRole("heading", { name })).toHaveCount(0);
+  }
+});
+
 test("app stays in light mode and exposes no theme switcher", async ({ page }) => {
   await stubPublicRequests(page);
   await page.emulateMedia({ colorScheme: "dark" });
