@@ -401,42 +401,41 @@ export default function Home() {
         </div>
       </section>
 
-      <section
-        id="trimite-idee"
-        className="scroll-mt-6 bg-bg-surface px-5 py-16 md:py-20"
-      >
-        <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-          <div className="pt-2">
-            <h2 className="mt-3 font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
-              Schimbarea începe cu o idee.
-            </h2>
-            <p className="mt-4 max-w-md text-[15px] leading-7 text-text-secondary">
-              Ai o propunere, o întrebare sau o sugestie pentru comunitatea
-              școlii? Scrie-ne. Fiecare mesaj este un punct bun de pornire.
-            </p>
-          </div>
-          <FeedbackForm />
+      <div className="bg-bg-surface px-5 py-16 md:py-20">
+        <div className="mx-auto grid max-w-7xl gap-16 lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8">
+          <section
+            id="trimite-idee"
+            className="grid scroll-mt-6 content-start gap-8 lg:row-span-2 lg:grid-rows-subgrid"
+          >
+            <div className="pt-2">
+              <h2 className="font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
+                Schimbarea începe cu o idee.
+              </h2>
+              <p className="mt-4 max-w-md text-[15px] leading-7 text-text-secondary">
+                Ai o propunere, o întrebare sau o sugestie pentru comunitatea
+                școlii? Scrie-ne. Fiecare mesaj este un punct bun de pornire.
+              </p>
+            </div>
+            <FeedbackForm />
+          </section>
+          <section
+            id="trimite-sesizare"
+            className="grid scroll-mt-6 content-start gap-8 lg:row-span-2 lg:grid-rows-subgrid"
+          >
+            <div className="pt-2">
+              <h2 className="font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
+                Ai o sesizare?
+              </h2>
+              <p className="mt-4 max-w-md text-[15px] leading-7 text-text-secondary">
+                Trimite-ne detaliile și datele tale de contact. Administratorul
+                și Biroul executiv vor putea analiza sesizarea și actualiza
+                stadiul ei.
+              </p>
+            </div>
+            <ComplaintForm />
+          </section>
         </div>
-      </section>
-
-      <section
-        id="trimite-sesizare"
-        className="scroll-mt-6 bg-bg-page px-5 py-16 md:py-20"
-      >
-        <div className="mx-auto grid max-w-7xl items-start gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-          <div className="pt-2">
-            <h2 className="mt-3 font-serif text-3xl font-bold leading-tight text-brand-navy sm:text-4xl">
-              Ai o sesizare?
-            </h2>
-            <p className="mt-4 max-w-md text-[15px] leading-7 text-text-secondary">
-              Trimite-ne detaliile și datele tale de contact. Administratorul
-              și Biroul executiv vor putea analiza sesizarea și actualiza
-              stadiul ei.
-            </p>
-          </div>
-          <ComplaintForm />
-        </div>
-      </section>
+      </div>
 
       <SiteFooter id="contact">
         <nav
