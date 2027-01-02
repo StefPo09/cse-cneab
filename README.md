@@ -175,7 +175,8 @@ Adminul poate gestiona toate resursele. Membrii BEx pot citi și actualiza
 statusul sesizărilor și își pot edita propriul profil: biografie,
 responsabilități, proiecte, realizări și date de contact opționale. Datele de
 contact completate sunt publice pe profilul membrului. Președintele și
-secretarul executiv pot adăuga evenimente. Președintele poate edita prezentarea
+secretarul executiv pot adăuga evenimente. Toți membrii BEx pot, ca și adminul,
+să le editeze, să le schimbe starea și să le șteargă. Președintele poate edita prezentarea
 și ordinea/funcțiile/fotografiile echipei; administratorul poate gestiona toate
 profilurile. Sesiunile sunt cookie-uri HTTP-only,
 semnate și cu expirare; API-ul aplică permisiunile independent de interfață.
@@ -253,8 +254,9 @@ adăugare în Google Calendar și descărcarea unui fișier calendar (`.ics`).
 Orele evenimentelor sunt ora României, indiferent de fusul orar al vizitatorului.
 Organizatorii pot completa opțional categoria, publicul vizat, informațiile de
 înscriere (doar pe un site extern), un link oficial și un contact public.
-Administratorul poate marca un eveniment ca anulat sau reprogramat, cu o
-explicație; un eveniment anulat rămâne public. Site-ul nu primește înscrieri și
+Administratorul și membrii BEx pot marca un eveniment ca anulat sau reprogramat,
+cu o explicație. Starea este „Publicat”, „Ciornă”, „Anulat (vizibil public)” sau
+„Anulat”, care ascunde evenimentul de pe site. Site-ul nu primește înscrieri și
 nu colectează date personale ale elevilor pentru evenimente.
 
 Formularele de feedback acceptă cel mult cinci trimiteri valide per adresă IP

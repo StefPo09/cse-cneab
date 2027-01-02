@@ -255,3 +255,48 @@ test("admin explains a rescheduled event from the edit form", async ({ page }) =
     starts_at: "2099-07-10T12:00",
   });
 });
+
+test("a vice-president changes, edits and deletes events, but adds none", async ({ page }) => {
+  const sent: { method: string; body: unknown }[] = [];
+  await page.route("**/api/v1/**", (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (path.endsWith("/auth/me")) {
+      return route.fulfill(
+        json({ username: "vice", display_name: "Vice", role: "vice_president", member_id: null }),
+      );
+    }
+    if (request.method() === "PATCH" || request.method() === "DELETE") {
+      sent.push({ method: request.method(), body: request.postDataJSON() });
+      return route.fulfill(json(open));
+    }
+    return route.fulfill(json(path.endsWith("/events") ? [open] : []));
+  });
+  await page.goto("/admin#evenimente");
+
+  const section = page.locator("#evenimente");
+  const state = section.getByLabel("Statusul evenimentului");
+  await expect(state.locator("option")).toHaveText([
+    "Publicat",
+    "Ciornă",
+    "Anulat (vizibil public)",
+    "Anulat",
+  ]);
+  await expect(section.getByRole("button", { name: "Adaugă eveniment" })).toHaveCount(0);
+
+  await state.selectOption({ label: "Anulat" });
+  await expect(page.getByRole("status")).toContainText("Statusul evenimentului a fost schimbat.");
+
+  await section.getByText("Editează").click();
+  // Vice-presidents may not upload files, so the library is not offered.
+  await expect(section.getByRole("button", { name: /bibliotecă/ })).toHaveCount(0);
+  await section.getByRole("button", { name: "Salvează" }).click();
+  await expect(page.getByRole("status")).toContainText("Evenimentul a fost actualizat.");
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await section.getByRole("button", { name: "Șterge" }).click();
+  await expect(page.getByRole("status")).toContainText("Evenimentul a fost șters.");
+
+  expect(sent.map((request) => request.method)).toEqual(["PATCH", "PATCH", "DELETE"]);
+  expect(sent[0].body).toEqual({ status: "archived" });
+});

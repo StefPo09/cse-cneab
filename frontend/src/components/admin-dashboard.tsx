@@ -287,15 +287,13 @@ function StaffPanel({
       preload: loaders.feedback,
       render: () => <AdminFeedback kind="ideas" isAdmin={isAdmin} />,
     },
-  ];
-  if (canCreateEvents) {
-    sections.push({
+    {
       id: "evenimente",
       label: "Evenimente",
       preload: loaders.events,
-      render: () => <AdminEvents isAdmin={isAdmin} siteUrl={siteUrl} />,
-    });
-  }
+      render: () => <AdminEvents canCreate={canCreateEvents} siteUrl={siteUrl} />,
+    },
+  ];
   const memberId = user.member_id;
   if (memberId) {
     sections.push({

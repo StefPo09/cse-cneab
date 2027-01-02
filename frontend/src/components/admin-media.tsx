@@ -10,6 +10,7 @@ export function ImageFields({
   alt = "",
   httpsOnly = false,
   full = false,
+  canUpload,
 }: {
   urlName: string;
   altName: string;
@@ -19,6 +20,7 @@ export function ImageFields({
   /** Only for new content: saved links may predate the HTTPS rule. */
   httpsOnly?: boolean;
   full?: boolean;
+  canUpload?: boolean;
 }) {
   return (
     <>
@@ -30,6 +32,7 @@ export function ImageFields({
         defaultValue={url}
         httpsOnly={httpsOnly}
         full={full}
+        canUpload={canUpload}
       />
       <Field label="Descriere imagine (text alternativ)" full={full}>
         <input
